@@ -118,6 +118,15 @@ EOF
 
 cleanup() {
   "$WALLPAPERD_BIN" --stop >/dev/null 2>&1 || true
+  local log_path
+  for log_path in "$DEBUG_RUNTIME_DIR"/hypr/*/hyprland.log; do
+    if [[ -f "$log_path" ]]; then
+      if cp -- "$log_path" "$ISOLATION_ROOT/hyprland.log"; then
+        printf 'Hyprland log saved: %s/hyprland.log\n' "$ISOLATION_ROOT"
+      fi
+      break
+    fi
+  done
   rm -rf -- "$DEBUG_RUNTIME_DIR"
 }
 trap cleanup EXIT
