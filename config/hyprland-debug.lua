@@ -35,6 +35,15 @@ hl.bind("ALT + SUPER + RETURN", hl.dsp.exec_cmd("wezterm"))
 hl.bind("ALT + SUPER + A", hl.dsp.exec_cmd([["$LATTICE_APPEARANCE_BIN"]]))
 hl.bind("ALT + SUPER + Q", hl.dsp.window.close())
 hl.bind("ALT + SUPER + SHIFT + Q", hl.dsp.exit())
+hl.bind("ALT + SUPER + LEFT", hl.dsp.focus({ workspace = "e-1" }))
+hl.bind("ALT + SUPER + RIGHT", hl.dsp.focus({ workspace = "e+1" }))
+
+for workspace = 1, 9 do
+    local key = tostring(workspace)
+    hl.bind("ALT + SUPER + " .. key, hl.dsp.focus({ workspace = workspace }))
+    hl.bind("ALT + SUPER + SHIFT + " .. key,
+        hl.dsp.window.move({ workspace = workspace }))
+end
 
 hl.on("hyprland.start", function()
     hl.exec_cmd("wezterm")

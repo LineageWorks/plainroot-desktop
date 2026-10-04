@@ -39,10 +39,13 @@ fetch or update dependencies as a side effect.
 `config/hyprland-debug.lua`, without loading the normal user config. The small
 config disables animations, blur, and shadows, starts WezTerm, and launches the
 build-tree `lattice-wallpaperd`. `ALT + SUPER + RETURN` opens WezTerm and
-`ALT + SUPER + A` opens the build-tree `lattice-appearance`. The wallpaper
-daemon is stopped when the debug compositor exits. Run the recipe from a spare
-TTY for a separate compositor session. Set `HYPRLAND_BIN` to select a locally
-built compositor, for example:
+`ALT + SUPER + A` opens the build-tree `lattice-appearance`.
+`ALT + SUPER + 1..9` switches workspaces, `ALT + SUPER + LEFT/RIGHT` moves
+between adjacent workspaces, and adding `SHIFT` to a number shortcut moves the
+focused window to that workspace. `ALT + SUPER + SHIFT + Q` exits the debug
+session. The wallpaper daemon is stopped when the debug compositor exits. Run
+the recipe from a spare TTY for a separate compositor session. Set
+`HYPRLAND_BIN` to select a locally built compositor, for example:
 
 ```sh
 HYPRLAND_BIN=/mnt/store/myos/Hyprland/auto-build/Hyprland just debug-session
