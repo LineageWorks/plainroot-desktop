@@ -22,7 +22,8 @@ just              # list available tasks
 just build        # configure and build all Meson components
 just test         # build, then run each component's Meson tests
 just stage        # install to .stage/usr without sudo or system changes
-just run-showcase # run with staged runtime paths from the debug Hyprland session
+just run-showcase # build incrementally and run from the build tree
+just run-staged PROGRAM [ARGS...] # run with staged runtime paths after `just stage`
 just status       # show pinned submodule commits
 just update       # update submodules to their configured branches
 ```
@@ -33,11 +34,13 @@ consumer use its freshly built dependencies without installing between builds.
 The build is deterministic with respect to the submodule pins; it does not
 fetch or update dependencies as a side effect.
 
-`just stage` uses `/usr` as the configured prefix and stages the package tree
-under `.stage/`. `just run-showcase` adds the staged library and data paths to
-the process environment. Run it from a terminal inside the dedicated debug
-Hyprland session to exercise the installed runtime libraries without replacing
-system packages.
+`just run-showcase` builds incrementally and runs the showcase directly from
+the build tree; Meson embeds paths to its build-tree shared libraries, so no
+stage or reinstall is needed while developing. Run it from a terminal inside
+the dedicated debug Hyprland session. `just stage` uses `/usr` as the
+configured prefix and stages the package tree under `.stage/`; use
+`just run-staged PROGRAM [ARGS...]` to exercise that staged install without
+replacing system packages.
 
 Set `LATTICE_BUILD_ROOT`, `LATTICE_BUILD_TYPE`, `LATTICE_BUILD_JOBS`,
 `LATTICE_PREFIX`, or `LATTICE_STAGE_ROOT` to override the corresponding local

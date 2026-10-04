@@ -15,10 +15,14 @@ test:
 stage:
     ./scripts/workspace.sh stage
 
-# Run the Vulkan toolkit showcase with staged libraries and data paths.
+# Build the workspace incrementally and run the showcase from the build tree.
 # Invoke this recipe from a terminal inside the debug Hyprland session.
-run-showcase:
-    ./scripts/run-staged.sh build/lattice-toolkit/lattice-toolkit-showcase
+run-showcase: build
+    ./build/lattice-toolkit/lattice-toolkit-showcase
+
+# Run any program using the staged prefix after `just stage`.
+run-staged *args:
+    ./scripts/run-staged.sh {{args}}
 
 # Update submodules to their configured branches; review and commit the pins.
 update:
