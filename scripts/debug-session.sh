@@ -5,10 +5,37 @@ ROOT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)"
 HYPRLAND_BIN="${HYPRLAND_BIN:-Hyprland}"
 WALLPAPERD_BIN="${LATTICE_WALLPAPERD_BIN:-$ROOT_DIR/build/lattice-wallpaperd/lattice-wallpaperd}"
 APPEARANCE_BIN="${LATTICE_APPEARANCE_BIN:-$ROOT_DIR/build/lattice-appearance/lattice-appearance}"
-CONFIG_HOME="${XDG_CONFIG_HOME:-${HOME:?HOME must be set}/.config}"
-WALLPAPERD_CONFIG="${LATTICE_WALLPAPERD_CONFIG:-$CONFIG_HOME/lattice-wallpaperd/01-calm-coast.lua}"
+SETTINGSD_BIN="${LATTICE_SETTINGSD_BIN:-$ROOT_DIR/build/lattice-settingsd/lattice-settingsd}"
+HOST_CONFIG_HOME="${XDG_CONFIG_HOME:-${HOME:?HOME must be set}/.config}"
+HOST_RUNTIME_DIR="${XDG_RUNTIME_DIR:-}"
+PARENT_WAYLAND_DISPLAY="${WAYLAND_DISPLAY:-}"
+WALLPAPERD_CONFIG="${LATTICE_WALLPAPERD_CONFIG:-$HOST_CONFIG_HOME/lattice-wallpaperd/01-calm-coast.lua}"
 if [[ "$WALLPAPERD_CONFIG" != /* ]]; then
   WALLPAPERD_CONFIG="$ROOT_DIR/$WALLPAPERD_CONFIG"
+fi
+
+if [[ -z "$HOST_RUNTIME_DIR" || ! -d "$HOST_RUNTIME_DIR" ]]; then
+  printf 'error: debug-session must start inside an active Wayland session\n' >&2
+  exit 1
+fi
+if [[ -z "$PARENT_WAYLAND_DISPLAY" ]]; then
+  printf 'error: WAYLAND_DISPLAY is required; debug-session only runs nested\n' >&2
+  exit 1
+fi
+if [[ "$PARENT_WAYLAND_DISPLAY" = /* ]]; then
+  PARENT_WAYLAND_SOCKET="$PARENT_WAYLAND_DISPLAY"
+else
+  PARENT_WAYLAND_SOCKET="$HOST_RUNTIME_DIR/$PARENT_WAYLAND_DISPLAY"
+fi
+if [[ ! -S "$PARENT_WAYLAND_SOCKET" ]]; then
+  printf 'error: host Wayland socket is unavailable: %s\n' \
+    "$PARENT_WAYLAND_SOCKET" >&2
+  exit 1
+fi
+if [[ "$(stat -c '%u' -- "$HOST_RUNTIME_DIR")" != "$UID" ]]; then
+  printf 'error: XDG_RUNTIME_DIR is not owned by the current user: %s\n' \
+    "$HOST_RUNTIME_DIR" >&2
+  exit 1
 fi
 
 if [[ "$HYPRLAND_BIN" != */* ]]; then
@@ -31,10 +58,22 @@ if [[ ! -x "$APPEARANCE_BIN" ]]; then
     "$APPEARANCE_BIN" >&2
   exit 1
 fi
+if [[ ! -x "$SETTINGSD_BIN" ]]; then
+  printf 'error: build-tree lattice-settingsd not found: %s\nRun `just build` first.\n' \
+    "$SETTINGSD_BIN" >&2
+  exit 1
+fi
 if ! command -v wezterm >/dev/null 2>&1; then
   printf 'error: wezterm is required for the debug session\n' >&2
   exit 1
 fi
+for command_name in dbus-run-session gdbus; do
+  if ! command -v "$command_name" >/dev/null 2>&1; then
+    printf 'error: %s is required for an isolated debug session\n' \
+      "$command_name" >&2
+    exit 1
+  fi
+done
 if [[ ! -f "$WALLPAPERD_CONFIG" ]]; then
   printf 'error: wallpaperd config not found: %s\nSet LATTICE_WALLPAPERD_CONFIG to override it.\n' \
     "$WALLPAPERD_CONFIG" >&2
@@ -46,16 +85,78 @@ export LATTICE_APPEARANCE_BIN="$APPEARANCE_BIN"
 export LATTICE_WALLPAPERD_CONFIG="$WALLPAPERD_CONFIG"
 export LATTICE_WALLPAPERD_INSTANCE_ID="lattice-debug"
 
-printf 'Starting debug Hyprland: %s\n' "$HYPRLAND_BIN"
+STATE_HOME="${XDG_STATE_HOME:-$HOME/.local/state}"
+ISOLATION_ROOT="$STATE_HOME/lattice-desktop/debug-session"
+mkdir -p \
+  "$ISOLATION_ROOT/config" \
+  "$ISOLATION_ROOT/data" \
+  "$ISOLATION_ROOT/cache" \
+  "$ISOLATION_ROOT/state"
+chmod 700 "$ISOLATION_ROOT" "$ISOLATION_ROOT"/{config,data,cache,state}
+
+DEBUG_RUNTIME_DIR="$(mktemp -d "$HOST_RUNTIME_DIR/lattice-desktop-debug.XXXXXX")"
+chmod 700 "$DEBUG_RUNTIME_DIR"
+
+cleanup() {
+  "$WALLPAPERD_BIN" --stop >/dev/null 2>&1 || true
+  rm -rf -- "$DEBUG_RUNTIME_DIR"
+}
+trap cleanup EXIT
+
+export XDG_RUNTIME_DIR="$DEBUG_RUNTIME_DIR"
+export XDG_CONFIG_HOME="$ISOLATION_ROOT/config"
+export XDG_DATA_HOME="$ISOLATION_ROOT/data"
+export XDG_CACHE_HOME="$ISOLATION_ROOT/cache"
+export XDG_STATE_HOME="$ISOLATION_ROOT/state"
+export GSETTINGS_BACKEND=memory
+export HYPRLAND_NO_SD_VARS=1
+export HYPRLAND_NO_SD_TARGET=1
+export HYPRLAND_NO_SD_NOTIFY=1
+# libseat 0.9.1 rejects unknown explicit backends. Aquamarine then skips its
+# optional DRM/session backend, leaving this compositor nested on Wayland only.
+export LIBSEAT_BACKEND=none
+# Aquamarine connects to this host socket as its nested display backend. The
+# compositor then publishes its own Wayland socket inside DEBUG_RUNTIME_DIR.
+export WAYLAND_DISPLAY="$PARENT_WAYLAND_SOCKET"
+
+printf 'Starting nested debug Hyprland: %s\n' "$HYPRLAND_BIN"
 printf 'Hyprland config: %s/config/hyprland-debug.lua\n' "$ROOT_DIR"
 printf 'Wallpaper config: %s\n' "$WALLPAPERD_CONFIG"
-printf 'Use a spare TTY for a separate compositor session.\n'
+printf 'Runtime and user data: %s\n' "$DEBUG_RUNTIME_DIR"
 
-if "$HYPRLAND_BIN" --config "$ROOT_DIR/config/hyprland-debug.lua"; then
-  session_status=0
-else
-  session_status=$?
-fi
+dbus-run-session -- bash -euo pipefail -c '
+  settingsd_bin=$1
+  hyprland_bin=$2
+  hyprland_config=$3
 
-"$WALLPAPERD_BIN" --stop >/dev/null 2>&1 || true
-exit "$session_status"
+  "$settingsd_bin" &
+  settingsd_pid=$!
+  cleanup_settingsd() {
+    kill "$settingsd_pid" 2>/dev/null || true
+    wait "$settingsd_pid" 2>/dev/null || true
+  }
+  trap cleanup_settingsd EXIT
+
+  ready=false
+  for _ in {1..50}; do
+    if ! kill -0 "$settingsd_pid" 2>/dev/null; then
+      printf "error: isolated lattice-settingsd exited during startup\\n" >&2
+      exit 1
+    fi
+    if gdbus call --session --dest org.freedesktop.DBus \
+        --object-path /org/freedesktop/DBus \
+        --method org.freedesktop.DBus.NameHasOwner org.lattice.Settingsd \
+        2>/dev/null | grep -Fq "(true,)"; then
+      ready=true
+      break
+    fi
+    sleep 0.1
+  done
+  if [[ "$ready" != true ]]; then
+    printf "error: isolated lattice-settingsd did not acquire its D-Bus name\\n" >&2
+    exit 1
+  fi
+
+  "$hyprland_bin" --config "$hyprland_config"
+' lattice-debug "$SETTINGSD_BIN" "$HYPRLAND_BIN" \
+  "$ROOT_DIR/config/hyprland-debug.lua"

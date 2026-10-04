@@ -22,7 +22,7 @@ just              # list available tasks
 just build        # configure and build all Meson components
 just test         # build, then run each component's Meson tests
 just stage        # install to .stage/usr without sudo or system changes
-just debug-session # build and start a separate Hyprland session
+just debug-session # build and start an isolated nested Hyprland session
 just run-showcase # build incrementally and run from the build tree
 just run-staged PROGRAM [ARGS...] # run with staged runtime paths after `just stage`
 just status       # show pinned submodule commits
@@ -35,16 +35,25 @@ consumer use its freshly built dependencies without installing between builds.
 The build is deterministic with respect to the submodule pins; it does not
 fetch or update dependencies as a side effect.
 
-`just debug-session` builds the workspace and starts Hyprland with
-`config/hyprland-debug.lua`, without loading the normal user config. The small
-config disables animations, blur, and shadows, starts WezTerm, and launches the
-build-tree `lattice-wallpaperd`. `ALT + SUPER + RETURN` opens WezTerm and
-`ALT + SUPER + A` opens the build-tree `lattice-appearance`.
+`just debug-session` builds the workspace and starts Hyprland nested inside the
+current Wayland session, using `config/hyprland-debug.lua` without loading the
+normal user config. Run it from a terminal inside the host Wayland session; the
+debug compositor appears as a separate window. It uses its own Wayland runtime
+directory, XDG config/data/cache/state directories, D-Bus session, settings
+database, and in-memory GSettings backend. Hyprland's systemd environment import,
+session target, and readiness notification are disabled. The launcher also
+sets `LIBSEAT_BACKEND=none`: with libseat 0.9.1, this makes seat creation fail,
+so Aquamarine skips its optional DRM/session backend. The nested compositor
+gets display and input only through the host Wayland socket. These checks
+intentionally make the recipe fail outside a Wayland session.
+
+The small config disables animations, blur, and shadows, starts WezTerm, and
+launches the build-tree `lattice-wallpaperd`. `ALT + SUPER + RETURN` opens
+WezTerm and `ALT + SUPER + A` opens the build-tree `lattice-appearance`.
 `ALT + SUPER + 1..9` switches workspaces, `ALT + SUPER + LEFT/RIGHT` moves
 between adjacent workspaces, and adding `SHIFT` to a number shortcut moves the
 focused window to that workspace. `ALT + SUPER + SHIFT + Q` exits the debug
-session. The wallpaper daemon is stopped when the debug compositor exits. Run
-the recipe from a spare TTY for a separate compositor session. Set
+session. The wallpaper daemon is stopped when the debug compositor exits. Set
 `HYPRLAND_BIN` to select a locally built compositor, for example:
 
 ```sh
