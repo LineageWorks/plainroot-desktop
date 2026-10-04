@@ -4,6 +4,7 @@ set -Eeuo pipefail
 ROOT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)"
 HYPRLAND_BIN="${HYPRLAND_BIN:-Hyprland}"
 WALLPAPERD_BIN="${LATTICE_WALLPAPERD_BIN:-$ROOT_DIR/build/lattice-wallpaperd/lattice-wallpaperd}"
+APPEARANCE_BIN="${LATTICE_APPEARANCE_BIN:-$ROOT_DIR/build/lattice-appearance/lattice-appearance}"
 CONFIG_HOME="${XDG_CONFIG_HOME:-${HOME:?HOME must be set}/.config}"
 WALLPAPERD_CONFIG="${LATTICE_WALLPAPERD_CONFIG:-$CONFIG_HOME/lattice-wallpaperd/01-calm-coast.lua}"
 if [[ "$WALLPAPERD_CONFIG" != /* ]]; then
@@ -25,6 +26,11 @@ if [[ ! -x "$WALLPAPERD_BIN" ]]; then
     "$WALLPAPERD_BIN" >&2
   exit 1
 fi
+if [[ ! -x "$APPEARANCE_BIN" ]]; then
+  printf 'error: build-tree lattice-appearance not found: %s\nRun `just build` first.\n' \
+    "$APPEARANCE_BIN" >&2
+  exit 1
+fi
 if ! command -v wezterm >/dev/null 2>&1; then
   printf 'error: wezterm is required for the debug session\n' >&2
   exit 1
@@ -36,6 +42,7 @@ if [[ ! -f "$WALLPAPERD_CONFIG" ]]; then
 fi
 
 export LATTICE_WALLPAPERD_BIN="$WALLPAPERD_BIN"
+export LATTICE_APPEARANCE_BIN="$APPEARANCE_BIN"
 export LATTICE_WALLPAPERD_CONFIG="$WALLPAPERD_CONFIG"
 export LATTICE_WALLPAPERD_INSTANCE_ID="lattice-debug"
 

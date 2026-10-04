@@ -32,6 +32,7 @@ hl.config({
 })
 
 hl.bind("ALT + SUPER + RETURN", hl.dsp.exec_cmd("wezterm"))
+hl.bind("ALT + SUPER + A", hl.dsp.exec_cmd([["$LATTICE_APPEARANCE_BIN"]]))
 hl.bind("ALT + SUPER + Q", hl.dsp.window.close())
 hl.bind("ALT + SUPER + SHIFT + Q", hl.dsp.exit())
 
