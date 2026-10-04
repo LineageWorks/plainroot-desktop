@@ -31,9 +31,9 @@ hl.config({
     },
 })
 
-hl.bind("SUPER + RETURN", hl.dsp.exec_cmd("wezterm"))
-hl.bind("SUPER + Q", hl.dsp.window.close())
-hl.bind("SUPER + SHIFT + Q", hl.dsp.exit())
+hl.bind("ALT + SUPER + RETURN", hl.dsp.exec_cmd("wezterm"))
+hl.bind("ALT + SUPER + Q", hl.dsp.window.close())
+hl.bind("ALT + SUPER + SHIFT + Q", hl.dsp.exit())
 
 hl.on("hyprland.start", function()
     hl.exec_cmd("wezterm")
