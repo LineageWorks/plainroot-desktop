@@ -1,0 +1,68 @@
+[submodule "lattice-about"]
+	path = lattice-about
+	url = git@github.com:PraxionLinux/lattice-about.git
+	branch = main
+[submodule "lattice-appearance"]
+	path = lattice-appearance
+	url = git@github.com:PraxionLinux/lattice-appearance.git
+	branch = main
+[submodule "lattice-art"]
+	path = lattice-art
+	url = git@github.com:PraxionLinux/lattice-art.git
+	branch = main
+[submodule "lattice-config"]
+	path = lattice-config
+	url = git@github.com:PraxionLinux/lattice-config.git
+	branch = main
+[submodule "lattice-core"]
+	path = lattice-core
+	url = git@github.com:PraxionLinux/lattice-core.git
+	branch = main
+[submodule "lattice-docs"]
+	path = lattice-docs
+	url = git@github.com:PraxionLinux/lattice-docs.git
+	branch = main
+[submodule "lattice-gfx-vulkan"]
+	path = lattice-gfx-vulkan
+	url = git@github.com:PraxionLinux/lattice-gfx-vulkan.git
+	branch = main
+[submodule "lattice-image"]
+	path = lattice-image
+	url = git@github.com:PraxionLinux/lattice-image.git
+	branch = main
+[submodule "lattice-render"]
+	path = lattice-render
+	url = git@github.com:PraxionLinux/lattice-render.git
+	branch = main
+[submodule "lattice-settings-client"]
+	path = lattice-settings-client
+	url = git@github.com:PraxionLinux/lattice-settings-client.git
+	branch = main
+[submodule "lattice-settingsd"]
+	path = lattice-settingsd
+	url = git@github.com:PraxionLinux/lattice-settingsd.git
+	branch = main
+[submodule "lattice-toolkit"]
+	path = lattice-toolkit
+	url = git@github.com:PraxionLinux/lattice-toolkit.git
+	branch = main
+[submodule "lattice-ui"]
+	path = lattice-ui
+	url = git@github.com:PraxionLinux/lattice-ui.git
+	branch = main
+[submodule "lattice-ui-mdviewer"]
+	path = lattice-ui-mdviewer
+	url = git@github.com:PraxionLinux/lattice-ui-mdviewer.git
+	branch = main
+[submodule "lattice-wallpaperd"]
+	path = lattice-wallpaperd
+	url = git@github.com:PraxionLinux/lattice-wallpaperd.git
+	branch = main
+[submodule "lattice-wayland"]
+	path = lattice-wayland
+	url = git@github.com:PraxionLinux/lattice-wayland.git
+	branch = main
+[submodule "md4c"]
+	path = third_party/md4c
+	url = https://github.com/mity/md4c.git
+	branch = master

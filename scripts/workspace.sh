@@ -1,0 +1,138 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+
+ROOT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)"
+BUILD_ROOT="${LATTICE_BUILD_ROOT:-$ROOT_DIR/build}"
+STAGE_ROOT="${LATTICE_STAGE_ROOT:-$ROOT_DIR/.stage}"
+PREFIX="${LATTICE_PREFIX:-/usr}"
+BUILD_TYPE="${LATTICE_BUILD_TYPE:-debugoptimized}"
+MD4C_SOURCE_DIR="$ROOT_DIR/third_party/md4c"
+
+PROJECTS=(
+  lattice-core
+  lattice-config
+  lattice-image
+  lattice-render
+  lattice-gfx-vulkan
+  lattice-wayland
+  lattice-settings-client
+  lattice-settingsd
+  lattice-ui
+  lattice-ui-mdviewer
+  lattice-toolkit
+  lattice-wallpaperd
+  lattice-about
+  lattice-appearance
+)
+
+usage() {
+  printf 'Usage: %s {build|test|stage}\n' "${0##*/}"
+}
+
+if (($# != 1)); then
+  usage >&2
+  exit 2
+fi
+
+ACTION="$1"
+case "$ACTION" in
+  build|test|stage) ;;
+  *) usage >&2; exit 2 ;;
+esac
+
+if [[ "$BUILD_ROOT" != /* ]]; then
+  BUILD_ROOT="$ROOT_DIR/$BUILD_ROOT"
+fi
+if [[ "$STAGE_ROOT" != /* ]]; then
+  STAGE_ROOT="$ROOT_DIR/$STAGE_ROOT"
+fi
+
+for path in "$BUILD_ROOT" "$STAGE_ROOT"; do
+  if [[ "$path" == / || -z "$path" ]]; then
+    printf 'error: refusing unsafe build/stage path: %s\n' "$path" >&2
+    exit 2
+  fi
+done
+
+if ! command -v meson >/dev/null 2>&1; then
+  printf 'error: Meson is required but was not found in PATH\n' >&2
+  exit 1
+fi
+
+if [[ -n "${LATTICE_BUILD_JOBS:-}" ]]; then
+  JOBS="$LATTICE_BUILD_JOBS"
+else
+  JOBS="$(getconf _NPROCESSORS_ONLN 2>/dev/null || printf '2')"
+fi
+if [[ ! "$JOBS" =~ ^[1-9][0-9]*$ ]]; then
+  printf 'error: LATTICE_BUILD_JOBS must be a positive integer\n' >&2
+  exit 2
+fi
+
+LOCAL_PKGCONFIG_PATH=""
+for project in "${PROJECTS[@]}"; do
+  pc_dir="$BUILD_ROOT/$project/meson-uninstalled"
+  LOCAL_PKGCONFIG_PATH+="${LOCAL_PKGCONFIG_PATH:+:}$pc_dir"
+done
+if [[ -n "${PKG_CONFIG_PATH:-}" ]]; then
+  LOCAL_PKGCONFIG_PATH+="${LOCAL_PKGCONFIG_PATH:+:}$PKG_CONFIG_PATH"
+fi
+export PKG_CONFIG_PATH="$LOCAL_PKGCONFIG_PATH"
+
+configure_and_build() {
+  local project="$1"
+  local project_dir="$ROOT_DIR/$project"
+  local build_dir="$BUILD_ROOT/$project"
+  local meson_args=(--prefix "$PREFIX" --buildtype "$BUILD_TYPE")
+
+  if [[ ! -f "$project_dir/meson.build" ]]; then
+    printf 'error: missing Meson project: %s\n' "$project_dir" >&2
+    exit 1
+  fi
+  if [[ "$project" == lattice-ui-mdviewer ]]; then
+    meson_args+=("-Dmd4c_source_dir=$MD4C_SOURCE_DIR")
+  elif [[ "$project" == lattice-toolkit ]]; then
+    meson_args+=(-Dbuild_showcase=true)
+  fi
+
+  printf '\n==> Configure and build %s\n' "$project"
+  if [[ -f "$build_dir/meson-private/coredata.dat" ]]; then
+    meson configure "$build_dir" "${meson_args[@]}"
+  else
+    meson setup "$build_dir" "$project_dir" "${meson_args[@]}"
+  fi
+  meson compile -C "$build_dir" -j "$JOBS"
+}
+
+build_all() {
+  for project in "${PROJECTS[@]}"; do
+    configure_and_build "$project"
+  done
+}
+
+test_all() {
+  build_all
+  for project in "${PROJECTS[@]}"; do
+    printf '\n==> Test %s\n' "$project"
+    meson test -C "$BUILD_ROOT/$project" --print-errorlogs
+  done
+}
+
+stage_all() {
+  build_all
+  for project in "${PROJECTS[@]}"; do
+    printf '\n==> Stage %s under %s\n' "$project" "$STAGE_ROOT"
+    meson install -C "$BUILD_ROOT/$project" --no-rebuild \
+      --destdir "$STAGE_ROOT"
+  done
+}
+
+printf 'Workspace: %s\nBuild tree: %s\nPrefix: %s\n' \
+  "$ROOT_DIR" "$BUILD_ROOT" "$PREFIX"
+printf 'Parallel jobs: %s\n' "$JOBS"
+
+case "$ACTION" in
+  build) build_all ;;
+  test) test_all ;;
+  stage) stage_all ;;
+esac
