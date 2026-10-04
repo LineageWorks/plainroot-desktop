@@ -94,8 +94,27 @@ mkdir -p \
   "$ISOLATION_ROOT/state"
 chmod 700 "$ISOLATION_ROOT" "$ISOLATION_ROOT"/{config,data,cache,state}
 
-DEBUG_RUNTIME_DIR="$(mktemp -d "$HOST_RUNTIME_DIR/lattice-desktop-debug.XXXXXX")"
+DEBUG_RUNTIME_DIR="$(mktemp -d "$HOST_RUNTIME_DIR/d.XXXXXX")"
 chmod 700 "$DEBUG_RUNTIME_DIR"
+if (( ${#DEBUG_RUNTIME_DIR} + 82 >= 108 )); then
+  printf 'error: runtime directory is too long for Hyprland IPC sockets: %s\n' \
+    "$DEBUG_RUNTIME_DIR" >&2
+  rmdir -- "$DEBUG_RUNTIME_DIR"
+  exit 1
+fi
+
+cat > "$DEBUG_RUNTIME_DIR/dbus-session.conf" <<EOF
+<busconfig>
+  <type>session</type>
+  <listen>unix:dir=$DEBUG_RUNTIME_DIR</listen>
+  <auth>EXTERNAL</auth>
+  <policy context="default">
+    <allow send_destination="*" eavesdrop="true"/>
+    <allow eavesdrop="true"/>
+    <allow own="*"/>
+  </policy>
+</busconfig>
+EOF
 
 cleanup() {
   "$WALLPAPERD_BIN" --stop >/dev/null 2>&1 || true
@@ -123,8 +142,10 @@ printf 'Starting nested debug Hyprland: %s\n' "$HYPRLAND_BIN"
 printf 'Hyprland config: %s/config/hyprland-debug.lua\n' "$ROOT_DIR"
 printf 'Wallpaper config: %s\n' "$WALLPAPERD_CONFIG"
 printf 'Runtime and user data: %s\n' "$DEBUG_RUNTIME_DIR"
+printf 'Private XDG data: %s\n' "$ISOLATION_ROOT"
 
-dbus-run-session -- bash -euo pipefail -c '
+dbus-run-session --config-file="$DEBUG_RUNTIME_DIR/dbus-session.conf" -- \
+  bash -euo pipefail -c '
   settingsd_bin=$1
   hyprland_bin=$2
   hyprland_config=$3

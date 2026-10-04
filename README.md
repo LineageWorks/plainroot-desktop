@@ -40,12 +40,14 @@ current Wayland session, using `config/hyprland-debug.lua` without loading the
 normal user config. Run it from a terminal inside the host Wayland session; the
 debug compositor appears as a separate window. It uses its own Wayland runtime
 directory, XDG config/data/cache/state directories, D-Bus session, settings
-database, and in-memory GSettings backend. Hyprland's systemd environment import,
-session target, and readiness notification are disabled. The launcher also
+database, and in-memory GSettings backend. Its private D-Bus configuration does
+not activate the host desktop portal services. Hyprland's systemd environment
+import, session target, and readiness notification are disabled. The launcher also
 sets `LIBSEAT_BACKEND=none`: with libseat 0.9.1, this makes seat creation fail,
 so Aquamarine skips its optional DRM/session backend. The nested compositor
 gets display and input only through the host Wayland socket. These checks
 intentionally make the recipe fail outside a Wayland session.
+The runtime path stays short enough for Hyprland's Unix-domain IPC socket.
 
 The small config disables animations, blur, and shadows, starts WezTerm, and
 launches the build-tree `lattice-wallpaperd`. `ALT + SUPER + RETURN` opens
