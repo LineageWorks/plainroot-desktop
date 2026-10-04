@@ -15,8 +15,12 @@ test:
 stage:
     ./scripts/workspace.sh stage
 
+# Build locally, then run a separate Hyprland session with the debug Lua config.
+debug-session: build
+    ./scripts/debug-session.sh
+
 # Build the workspace incrementally and run the showcase from the build tree.
-# Invoke this recipe from a terminal inside the debug Hyprland session.
+# Invoke this recipe from WezTerm inside the debug Hyprland session.
 run-showcase: build
     ./build/lattice-toolkit/lattice-toolkit-showcase
 

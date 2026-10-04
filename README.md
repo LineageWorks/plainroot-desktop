@@ -22,6 +22,7 @@ just              # list available tasks
 just build        # configure and build all Meson components
 just test         # build, then run each component's Meson tests
 just stage        # install to .stage/usr without sudo or system changes
+just debug-session # build and start a separate Hyprland session
 just run-showcase # build incrementally and run from the build tree
 just run-staged PROGRAM [ARGS...] # run with staged runtime paths after `just stage`
 just status       # show pinned submodule commits
@@ -34,13 +35,27 @@ consumer use its freshly built dependencies without installing between builds.
 The build is deterministic with respect to the submodule pins; it does not
 fetch or update dependencies as a side effect.
 
-`just run-showcase` builds incrementally and runs the showcase directly from
-the build tree; Meson embeds paths to its build-tree shared libraries, so no
-stage or reinstall is needed while developing. Run it from a terminal inside
-the dedicated debug Hyprland session. `just stage` uses `/usr` as the
-configured prefix and stages the package tree under `.stage/`; use
-`just run-staged PROGRAM [ARGS...]` to exercise that staged install without
-replacing system packages.
+`just debug-session` builds the workspace and starts Hyprland with
+`config/hyprland-debug.lua`, without loading the normal user config. The small
+config disables animations, blur, and shadows, starts WezTerm, and launches the
+build-tree `lattice-wallpaperd`. The wallpaper daemon is stopped when the
+debug compositor exits. Run the recipe from a spare TTY for a separate
+compositor session. Set `HYPRLAND_BIN` to select a locally built compositor,
+for example:
+
+```sh
+HYPRLAND_BIN=/mnt/store/myos/Hyprland/auto-build/Hyprland just debug-session
+```
+
+The wallpaper config defaults to
+`$XDG_CONFIG_HOME/lattice-wallpaperd/01-calm-coast.lua` (or
+`~/.config/lattice-wallpaperd/01-calm-coast.lua`); override it with
+`LATTICE_WALLPAPERD_CONFIG`. `just run-showcase` can then be run from WezTerm
+inside the debug session. It uses the build-tree shared libraries, so no stage
+or reinstall is needed while developing. `just stage` remains available for a
+later staged-install workflow and writes under `.stage/usr` without replacing
+system packages. Run `just run-staged PROGRAM [ARGS...]` to launch staged
+programs.
 
 Set `LATTICE_BUILD_ROOT`, `LATTICE_BUILD_TYPE`, `LATTICE_BUILD_JOBS`,
 `LATTICE_PREFIX`, or `LATTICE_STAGE_ROOT` to override the corresponding local
