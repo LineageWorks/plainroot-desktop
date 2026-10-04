@@ -39,9 +39,7 @@ fetch or update dependencies as a side effect.
 `config/hyprland-debug.lua`, without loading the normal user config. The small
 config disables animations, blur, and shadows, starts WezTerm, and launches the
 build-tree `lattice-wallpaperd`. `ALT + SUPER + RETURN` opens WezTerm and
-`ALT + SUPER + A` opens the build-tree `lattice-appearance`. Reusing either
-shortcut focuses its existing window, and rapid repeated launches are ignored
-while the first window is starting.
+`ALT + SUPER + A` opens the build-tree `lattice-appearance`.
 `ALT + SUPER + 1..9` switches workspaces, `ALT + SUPER + LEFT/RIGHT` moves
 between adjacent workspaces, and adding `SHIFT` to a number shortcut moves the
 focused window to that workspace. `ALT + SUPER + SHIFT + Q` exits the debug
