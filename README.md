@@ -85,3 +85,7 @@ resulting submodule changes, then commit the compatible set of pins.
 The submodules include the shared libraries, applications, documentation, and
 art assets. `third_party/md4c` pins the upstream Markdown parser required by
 `lattice-ui-mdviewer`.
+
+## License
+
+Copyright © 2026 Alexei Nasra. This project is licensed under the GNU General Public License, version 3 or any later version. See [LICENSE](LICENSE).
