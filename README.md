@@ -83,8 +83,11 @@ resulting submodule changes, then commit the compatible set of pins.
 ## Components
 
 The submodules include the shared libraries, applications, documentation, and
-art assets. `third_party/md4c` pins the upstream Markdown parser required by
-`lattice-ui-mdviewer`.
+art assets. The workspace also builds `lattice-system-info` for read-only host
+metrics, `lattice-audio-visualizer` for renderer-neutral audio visualization,
+and `lattice-canvas-lua` for reusable Lua-driven 2D views. The build order
+places each library before its consumers. `third_party/md4c` pins the upstream
+Markdown parser required by `lattice-ui-mdviewer`.
 
 ## License
 

@@ -10,6 +10,14 @@
 	path = lattice-art
 	url = git@github.com:PraxionLinux/lattice-art.git
 	branch = main
+[submodule "lattice-audio-visualizer"]
+	path = lattice-audio-visualizer
+	url = git@github.com:PraxionLinux/lattice-audio-visualizer.git
+	branch = main
+[submodule "lattice-canvas-lua"]
+	path = lattice-canvas-lua
+	url = git@github.com:PraxionLinux/lattice-canvas-lua.git
+	branch = main
 [submodule "lattice-config"]
 	path = lattice-config
 	url = git@github.com:PraxionLinux/lattice-config.git
@@ -41,6 +49,10 @@
 [submodule "lattice-settingsd"]
 	path = lattice-settingsd
 	url = git@github.com:PraxionLinux/lattice-settingsd.git
+	branch = main
+[submodule "lattice-system-info"]
+	path = lattice-system-info
+	url = git@github.com:PraxionLinux/lattice-system-info.git
 	branch = main
 [submodule "lattice-toolkit"]
 	path = lattice-toolkit

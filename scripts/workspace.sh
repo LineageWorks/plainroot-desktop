@@ -13,6 +13,9 @@ PROJECTS=(
   lattice-config
   lattice-image
   lattice-render
+  lattice-system-info
+  lattice-audio-visualizer
+  lattice-canvas-lua
   lattice-gfx-vulkan
   lattice-wayland
   lattice-settings-client
