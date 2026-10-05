@@ -77,21 +77,39 @@ for project in "${PROJECTS[@]}"; do
   pc_dir="$BUILD_ROOT/$project/meson-uninstalled"
   LOCAL_PKGCONFIG_PATH+="${LOCAL_PKGCONFIG_PATH:+:}$pc_dir"
 done
-if [[ -n "${PKG_CONFIG_PATH:-}" ]]; then
-  LOCAL_PKGCONFIG_PATH+="${LOCAL_PKGCONFIG_PATH:+:}$PKG_CONFIG_PATH"
-fi
+# Keep caller-provided pkg-config paths out of workspace builds. Meson still
+# searches its platform paths for system dependencies, after these build-tree
+# package directories.
 export PKG_CONFIG_PATH="$LOCAL_PKGCONFIG_PATH"
 
 configure_and_build() {
   local project="$1"
   local project_dir="$ROOT_DIR/$project"
   local build_dir="$BUILD_ROOT/$project"
-  local meson_args=(--prefix "$PREFIX" --buildtype "$BUILD_TYPE")
+  local meson_args=(
+    --prefix "$PREFIX"
+    --buildtype "$BUILD_TYPE"
+    --pkg-config-path "$LOCAL_PKGCONFIG_PATH"
+  )
+  local -a local_dependencies=()
+  local dependency
 
   if [[ ! -f "$project_dir/meson.build" ]]; then
     printf 'error: missing Meson project: %s\n' "$project_dir" >&2
     exit 1
   fi
+  mapfile -t local_dependencies < <(
+    sed -nE "s/.*dependency\\(['\"](lattice-[[:alnum:]-]+)['\"].*/\\1/p" \
+      "$project_dir/meson.build" | sort -u
+  )
+  for dependency in "${local_dependencies[@]}"; do
+    local pc_file="$BUILD_ROOT/$dependency/meson-uninstalled/$dependency-uninstalled.pc"
+    if [[ ! -f "$pc_file" ]]; then
+      printf 'error: %s requires %s from the workspace build, but its uninstalled package is missing: %s\n' \
+        "$project" "$dependency" "$pc_file" >&2
+      exit 1
+    fi
+  done
   if [[ "$project" == lattice-ui-mdviewer ]]; then
     meson_args+=("-Dmd4c_source_dir=$MD4C_SOURCE_DIR")
   elif [[ "$project" == lattice-toolkit ]]; then
@@ -100,11 +118,24 @@ configure_and_build() {
 
   printf '\n==> Configure and build %s\n' "$project"
   if [[ -f "$build_dir/meson-private/coredata.dat" ]]; then
-    meson configure "$build_dir" "${meson_args[@]}"
+    meson configure "$build_dir" --clearcache "${meson_args[@]}"
   else
     meson setup "$build_dir" "$project_dir" "${meson_args[@]}"
   fi
   meson compile -C "$build_dir" -j "$JOBS"
+
+  if ((${#local_dependencies[@]})); then
+    local dependency_info expected_build_dir
+    dependency_info="$(meson introspect --dependencies "$build_dir")"
+    for dependency in "${local_dependencies[@]}"; do
+      expected_build_dir="$(cd -- "$BUILD_ROOT/$dependency" && pwd -P)"
+      if ! grep -Fq "$expected_build_dir/" <<<"$dependency_info"; then
+        printf 'error: %s did not resolve %s from its workspace build directory: %s\n' \
+          "$project" "$dependency" "$expected_build_dir" >&2
+        exit 1
+      fi
+    done
+  fi
 }
 
 build_all() {
