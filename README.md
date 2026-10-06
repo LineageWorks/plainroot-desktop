@@ -23,7 +23,7 @@ just build        # configure and build all Meson components
 just test         # build, then run each component's Meson tests
 just stage        # install to .stage/usr without sudo or system changes
 just debug-session # build and start an isolated nested Hyprland session
-just run-showcase # build incrementally and run from the build tree
+just run-showcase # build workspace if needed, then run from the build tree
 just run-staged PROGRAM [ARGS...] # build, stage, then run
 just status       # show pinned submodule commits
 just update       # update submodules to their configured branches
@@ -38,6 +38,13 @@ default. Set `LATTICE_UPDATE_REPOS=1` when invoking a run task to advance
 submodules to their configured branches before building and launching, for
 example `LATTICE_UPDATE_REPOS=1 just run-showcase` or
 `LATTICE_UPDATE_REPOS=1 just run-staged PROGRAM [ARGS...]`.
+Run tasks build the workspace by default. Set `LATTICE_REBUILD=0` to make the
+workspace build optional and reuse an existing complete build; if the build
+tree is missing or incomplete, it is built automatically. For example,
+`LATTICE_REBUILD=0 just run-showcase` skips the build when all project build
+directories are configured. The staged run still refreshes `.stage/usr` from
+those build outputs. Set `LATTICE_REBUILD=1` to explicitly build the workspace
+before either run task.
 
 `just debug-session` builds the workspace and starts Hyprland nested inside the
 current Wayland session, using `config/hyprland-debug.lua` without loading the

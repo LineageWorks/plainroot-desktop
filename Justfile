@@ -19,14 +19,14 @@ stage:
 debug-session: build
     ./scripts/debug-session.sh
 
-# Build the workspace incrementally and run the showcase from the build tree.
+# Build if needed and run the showcase from the build tree.
 # Invoke this recipe from WezTerm inside the debug Hyprland session.
 run-showcase:
     ./scripts/update-repos-if-requested.sh
-    ./scripts/workspace.sh build
+    ./scripts/workspace.sh build-if-needed
     ./build/lattice-toolkit/lattice-toolkit-showcase
 
-# Optionally update repositories, rebuild, refresh the stage, and run with staged libraries.
+# Optionally update repositories and build; refresh the stage before running.
 run-staged *args:
     ./scripts/run-staged.sh {{args}}
 

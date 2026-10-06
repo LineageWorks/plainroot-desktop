@@ -29,7 +29,7 @@ PROJECTS=(
 )
 
 usage() {
-  printf 'Usage: %s {build|test|stage}\n' "${0##*/}"
+  printf 'Usage: %s {build|build-if-needed|test|stage}\n' "${0##*/}"
 }
 
 if (($# != 1)); then
@@ -39,9 +39,15 @@ fi
 
 ACTION="$1"
 case "$ACTION" in
-  build|test|stage) ;;
+  build|build-if-needed|test|stage) ;;
   *) usage >&2; exit 2 ;;
 esac
+
+LATTICE_REBUILD="${LATTICE_REBUILD:-1}"
+if [[ "$LATTICE_REBUILD" != "0" && "$LATTICE_REBUILD" != "1" ]]; then
+  printf 'error: LATTICE_REBUILD must be 0 or 1\n' >&2
+  exit 2
+fi
 
 if [[ "$BUILD_ROOT" != /* ]]; then
   BUILD_ROOT="$ROOT_DIR/$BUILD_ROOT"
@@ -153,11 +159,25 @@ test_all() {
 }
 
 stage_all() {
-  build_all
+  if [[ "$LATTICE_REBUILD" == "1" ]] || ! build_tree_exists; then
+    build_all
+  else
+    printf '\n==> Reusing existing workspace build (LATTICE_REBUILD=0)\n'
+  fi
   for project in "${PROJECTS[@]}"; do
     printf '\n==> Stage %s under %s\n' "$project" "$STAGE_ROOT"
     meson install -C "$BUILD_ROOT/$project" --no-rebuild \
       --destdir "$STAGE_ROOT"
+  done
+}
+
+build_tree_exists() {
+  local project
+  for project in "${PROJECTS[@]}"; do
+    if [[ ! -f "$BUILD_ROOT/$project/meson-private/coredata.dat" ]]; then
+      printf '==> Build tree is incomplete: %s is not configured\n' "$project"
+      return 1
+    fi
   done
 }
 
@@ -167,6 +187,13 @@ printf 'Parallel jobs: %s\n' "$JOBS"
 
 case "$ACTION" in
   build) build_all ;;
+  build-if-needed)
+    if [[ "$LATTICE_REBUILD" == "1" ]] || ! build_tree_exists; then
+      build_all
+    else
+      printf '\n==> Reusing existing workspace build (LATTICE_REBUILD=0)\n'
+    fi
+    ;;
   test) test_all ;;
   stage) stage_all ;;
 esac
