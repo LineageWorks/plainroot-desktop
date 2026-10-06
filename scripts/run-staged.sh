@@ -4,9 +4,14 @@ set -Eeuo pipefail
 ROOT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)"
 STAGE_ROOT="${LATTICE_STAGE_ROOT:-$ROOT_DIR/.stage}"
 PREFIX="${LATTICE_PREFIX:-/usr}"
+LATTICE_STAGE="${LATTICE_STAGE:-1}"
 
 if (($# == 0)); then
   printf 'Usage: %s PROGRAM [ARG ...]\n' "${0##*/}" >&2
+  exit 2
+fi
+if [[ "$LATTICE_STAGE" != "0" && "$LATTICE_STAGE" != "1" ]]; then
+  printf 'error: LATTICE_STAGE must be 0 or 1\n' >&2
   exit 2
 fi
 if [[ "$STAGE_ROOT" != /* ]]; then
@@ -15,12 +20,18 @@ fi
 
 "$ROOT_DIR/scripts/update-repos-if-requested.sh"
 
-printf '==> Rebuilding and refreshing the staged prefix\n'
-"$ROOT_DIR/scripts/workspace.sh" stage
+printf '==> Preparing the workspace build\n'
+"$ROOT_DIR/scripts/workspace.sh" build-if-needed
+if [[ "$LATTICE_STAGE" == "1" ]]; then
+  printf '==> Refreshing the staged prefix\n'
+  "$ROOT_DIR/scripts/workspace.sh" stage-only
+else
+  printf '==> Reusing the existing staged prefix (LATTICE_STAGE=0)\n'
+fi
 
 STAGED_PREFIX="$STAGE_ROOT/${PREFIX#/}"
 if [[ ! -d "$STAGED_PREFIX" ]]; then
-  printf 'error: workspace staging did not produce its prefix: %s\n' \
+  printf 'error: staged prefix is missing: %s\n' \
     "$STAGED_PREFIX" >&2
   exit 1
 fi

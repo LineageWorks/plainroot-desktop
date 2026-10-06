@@ -44,7 +44,10 @@ tree is missing or incomplete, it is built automatically. For example,
 `LATTICE_REBUILD=0 just run-showcase` skips the build when all project build
 directories are configured. The staged run still refreshes `.stage/usr` from
 those build outputs. Set `LATTICE_REBUILD=1` to explicitly build the workspace
-before either run task.
+before either run task. For `run-staged`, set `LATTICE_STAGE=0` to skip
+refreshing `.stage/usr` and reuse its current contents; the staged prefix must
+already exist. `LATTICE_STAGE=1` (the default) refreshes it from the workspace
+build outputs.
 
 `just debug-session` builds the workspace and starts Hyprland nested inside the
 current Wayland session, using `config/hyprland-debug.lua` without loading the
@@ -83,9 +86,10 @@ The wallpaper config defaults to
 inside the debug session. It uses the build-tree shared libraries, so no stage
 or reinstall is needed while developing. `just stage` remains available for a
 later staged-install workflow and writes under `.stage/usr` without replacing
-system packages. Run `just run-staged PROGRAM [ARGS...]` to update component
-repositories, rebuild and restage the workspace, then launch the requested
-program with the staged libraries.
+system packages. Run `just run-staged PROGRAM [ARGS...]` to build the workspace,
+refresh the staged prefix, then launch with staged libraries. The update,
+rebuild, and staging steps can each be controlled with their environment
+options described above.
 
 Set `LATTICE_BUILD_ROOT`, `LATTICE_BUILD_TYPE`, `LATTICE_BUILD_JOBS`,
 `LATTICE_PREFIX`, or `LATTICE_STAGE_ROOT` to override the corresponding local

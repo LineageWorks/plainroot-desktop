@@ -29,7 +29,7 @@ PROJECTS=(
 )
 
 usage() {
-  printf 'Usage: %s {build|build-if-needed|test|stage}\n' "${0##*/}"
+  printf 'Usage: %s {build|build-if-needed|test|stage|stage-only}\n' "${0##*/}"
 }
 
 if (($# != 1)); then
@@ -39,7 +39,7 @@ fi
 
 ACTION="$1"
 case "$ACTION" in
-  build|build-if-needed|test|stage) ;;
+  build|build-if-needed|test|stage|stage-only) ;;
   *) usage >&2; exit 2 ;;
 esac
 
@@ -158,17 +158,21 @@ test_all() {
   done
 }
 
+stage_outputs() {
+  for project in "${PROJECTS[@]}"; do
+    printf '\n==> Stage %s under %s\n' "$project" "$STAGE_ROOT"
+    meson install -C "$BUILD_ROOT/$project" --no-rebuild \
+      --destdir "$STAGE_ROOT"
+  done
+}
+
 stage_all() {
   if [[ "$LATTICE_REBUILD" == "1" ]] || ! build_tree_exists; then
     build_all
   else
     printf '\n==> Reusing existing workspace build (LATTICE_REBUILD=0)\n'
   fi
-  for project in "${PROJECTS[@]}"; do
-    printf '\n==> Stage %s under %s\n' "$project" "$STAGE_ROOT"
-    meson install -C "$BUILD_ROOT/$project" --no-rebuild \
-      --destdir "$STAGE_ROOT"
-  done
+  stage_outputs
 }
 
 build_tree_exists() {
@@ -196,4 +200,5 @@ case "$ACTION" in
     ;;
   test) test_all ;;
   stage) stage_all ;;
+  stage-only) stage_outputs ;;
 esac
