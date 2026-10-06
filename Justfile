@@ -24,7 +24,7 @@ debug-session: build
 run-showcase: build
     ./build/lattice-toolkit/lattice-toolkit-showcase
 
-# Run any program using the staged prefix after `just stage`.
+# Update repositories, rebuild, refresh the stage, and run with staged libraries.
 run-staged *args:
     ./scripts/run-staged.sh {{args}}
 

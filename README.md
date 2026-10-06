@@ -24,7 +24,7 @@ just test         # build, then run each component's Meson tests
 just stage        # install to .stage/usr without sudo or system changes
 just debug-session # build and start an isolated nested Hyprland session
 just run-showcase # build incrementally and run from the build tree
-just run-staged PROGRAM [ARGS...] # run with staged runtime paths after `just stage`
+just run-staged PROGRAM [ARGS...] # update repos, build, stage, then run
 just status       # show pinned submodule commits
 just update       # update submodules to their configured branches
 ```
@@ -32,8 +32,10 @@ just update       # update submodules to their configured branches
 Meson remains the build system for each project. Build directories are kept in
 the workspace's `build/` directory. Build-tree pkg-config metadata lets each
 consumer use its freshly built dependencies without installing between builds.
-The build is deterministic with respect to the submodule pins; it does not
-fetch or update dependencies as a side effect.
+`just build`, `just test`, and `just stage` use the checked-out submodule
+revisions without fetching. `just run-staged` first advances submodules to
+their configured branches, then rebuilds and stages the workspace before
+launching the requested program.
 
 `just debug-session` builds the workspace and starts Hyprland nested inside the
 current Wayland session, using `config/hyprland-debug.lua` without loading the
@@ -72,13 +74,16 @@ The wallpaper config defaults to
 inside the debug session. It uses the build-tree shared libraries, so no stage
 or reinstall is needed while developing. `just stage` remains available for a
 later staged-install workflow and writes under `.stage/usr` without replacing
-system packages. Run `just run-staged PROGRAM [ARGS...]` to launch staged
-programs.
+system packages. Run `just run-staged PROGRAM [ARGS...]` to update component
+repositories, rebuild and restage the workspace, then launch the requested
+program with the staged libraries.
 
 Set `LATTICE_BUILD_ROOT`, `LATTICE_BUILD_TYPE`, `LATTICE_BUILD_JOBS`,
 `LATTICE_PREFIX`, or `LATTICE_STAGE_ROOT` to override the corresponding local
-defaults. Component updates are explicit: run `just update`, inspect the
-resulting submodule changes, then commit the compatible set of pins.
+defaults. `just run-staged` updates the submodule worktrees automatically;
+review and commit the resulting gitlink changes when the updated set is ready.
+Use `just update` when you want to advance the component worktrees without
+building and launching a staged program.
 
 ## Components
 

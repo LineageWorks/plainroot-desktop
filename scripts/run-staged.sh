@@ -13,9 +13,15 @@ if [[ "$STAGE_ROOT" != /* ]]; then
   STAGE_ROOT="$ROOT_DIR/$STAGE_ROOT"
 fi
 
+printf '==> Updating component repositories\n'
+git -C "$ROOT_DIR" submodule update --remote --merge
+
+printf '==> Rebuilding and refreshing the staged prefix\n'
+"$ROOT_DIR/scripts/workspace.sh" stage
+
 STAGED_PREFIX="$STAGE_ROOT/${PREFIX#/}"
 if [[ ! -d "$STAGED_PREFIX" ]]; then
-  printf 'error: staged prefix does not exist: %s\nRun `just stage` first.\n' \
+  printf 'error: workspace staging did not produce its prefix: %s\n' \
     "$STAGED_PREFIX" >&2
   exit 1
 fi
