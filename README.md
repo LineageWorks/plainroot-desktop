@@ -24,7 +24,7 @@ just test         # build, then run each component's Meson tests
 just stage        # install to .stage/usr without sudo or system changes
 just debug-session # build and start an isolated nested Hyprland session
 just run-showcase # build incrementally and run from the build tree
-just run-staged PROGRAM [ARGS...] # update repos, build, stage, then run
+just run-staged PROGRAM [ARGS...] # build, stage, then run
 just status       # show pinned submodule commits
 just update       # update submodules to their configured branches
 ```
@@ -33,9 +33,11 @@ Meson remains the build system for each project. Build directories are kept in
 the workspace's `build/` directory. Build-tree pkg-config metadata lets each
 consumer use its freshly built dependencies without installing between builds.
 `just build`, `just test`, and `just stage` use the checked-out submodule
-revisions without fetching. `just run-staged` first advances submodules to
-their configured branches, then rebuilds and stages the workspace before
-launching the requested program.
+revisions without fetching. Run tasks also use the checked-out revisions by
+default. Set `LATTICE_UPDATE_REPOS=1` when invoking a run task to advance
+submodules to their configured branches before building and launching, for
+example `LATTICE_UPDATE_REPOS=1 just run-showcase` or
+`LATTICE_UPDATE_REPOS=1 just run-staged PROGRAM [ARGS...]`.
 
 `just debug-session` builds the workspace and starts Hyprland nested inside the
 current Wayland session, using `config/hyprland-debug.lua` without loading the
@@ -80,10 +82,10 @@ program with the staged libraries.
 
 Set `LATTICE_BUILD_ROOT`, `LATTICE_BUILD_TYPE`, `LATTICE_BUILD_JOBS`,
 `LATTICE_PREFIX`, or `LATTICE_STAGE_ROOT` to override the corresponding local
-defaults. `just run-staged` updates the submodule worktrees automatically;
-review and commit the resulting gitlink changes when the updated set is ready.
-Use `just update` when you want to advance the component worktrees without
-building and launching a staged program.
+defaults. `LATTICE_UPDATE_REPOS=1` updates component worktrees before
+`run-showcase` or `run-staged`; review and commit the resulting gitlink changes
+when the updated set is ready. Use `just update` to advance component
+worktrees without building and launching a program.
 
 ## Components
 

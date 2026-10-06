@@ -13,8 +13,7 @@ if [[ "$STAGE_ROOT" != /* ]]; then
   STAGE_ROOT="$ROOT_DIR/$STAGE_ROOT"
 fi
 
-printf '==> Updating component repositories\n'
-git -C "$ROOT_DIR" submodule update --remote --merge
+"$ROOT_DIR/scripts/update-repos-if-requested.sh"
 
 printf '==> Rebuilding and refreshing the staged prefix\n'
 "$ROOT_DIR/scripts/workspace.sh" stage
