@@ -29,7 +29,7 @@ PROJECTS=(
 )
 
 usage() {
-  printf 'Usage: %s {build|build-if-needed|test|stage|stage-only}\n' "${0##*/}"
+  printf 'Usage: %s {build|build-if-needed|build-audio-visualizer-test|test|stage|stage-only}\n' "${0##*/}"
 }
 
 if (($# != 1)); then
@@ -39,7 +39,7 @@ fi
 
 ACTION="$1"
 case "$ACTION" in
-  build|build-if-needed|test|stage|stage-only) ;;
+  build|build-if-needed|build-audio-visualizer-test|test|stage|stage-only) ;;
   *) usage >&2; exit 2 ;;
 esac
 
@@ -144,6 +144,49 @@ configure_and_build() {
   fi
 }
 
+configure_and_build_audio_visualizer_test() {
+  local project='lattice-audio-visualizer-test'
+  local project_dir="$ROOT_DIR/lattice-audio-visualizer/examples/audio-visualizer-test"
+  local build_dir="$BUILD_ROOT/$project"
+  local meson_args=(
+    --prefix "$PREFIX"
+    --buildtype "$BUILD_TYPE"
+    --pkg-config-path "$LOCAL_PKGCONFIG_PATH"
+  )
+  local dependency dependency_info expected_build_dir
+
+  if [[ ! -f "$project_dir/meson.build" ]]; then
+    printf 'error: missing audio visualizer test app: %s\n' "$project_dir" >&2
+    exit 1
+  fi
+  for dependency in lattice-audio-visualizer lattice-toolkit lattice-ui; do
+    local pc_file="$BUILD_ROOT/$dependency/meson-uninstalled/$dependency-uninstalled.pc"
+    if [[ ! -f "$pc_file" ]]; then
+      printf 'error: %s requires the workspace build of %s; missing %s\n' \
+        "$project" "$dependency" "$pc_file" >&2
+      exit 1
+    fi
+  done
+
+  printf '\n==> Configure and build %s\n' "$project"
+  if [[ -f "$build_dir/meson-private/coredata.dat" ]]; then
+    meson configure "$build_dir" --clearcache "${meson_args[@]}"
+  else
+    meson setup "$build_dir" "$project_dir" "${meson_args[@]}"
+  fi
+  meson compile -C "$build_dir" -j "$JOBS"
+
+  dependency_info="$(meson introspect --dependencies "$build_dir")"
+  for dependency in lattice-audio-visualizer lattice-toolkit lattice-ui; do
+    expected_build_dir="$(cd -- "$BUILD_ROOT/$dependency" && pwd -P)"
+    if ! grep -Fq "$expected_build_dir/" <<<"$dependency_info"; then
+      printf 'error: %s did not resolve %s from its workspace build directory: %s\n' \
+        "$project" "$dependency" "$expected_build_dir" >&2
+      exit 1
+    fi
+  done
+}
+
 build_all() {
   for project in "${PROJECTS[@]}"; do
     configure_and_build "$project"
@@ -198,6 +241,7 @@ case "$ACTION" in
       printf '\n==> Reusing existing workspace build (LATTICE_REBUILD=0)\n'
     fi
     ;;
+  build-audio-visualizer-test) configure_and_build_audio_visualizer_test ;;
   test) test_all ;;
   stage) stage_all ;;
   stage-only) stage_outputs ;;
