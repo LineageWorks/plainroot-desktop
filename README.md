@@ -1,8 +1,6 @@
 # lattice-desktop
 
-`lattice-desktop` coordinates the independent LatticeDesktop repositories,
-similar to the COSMIC Epoch workspace. Component code remains in its own
-repository; this repository pins known-compatible commits as Git submodules
+`lattice-desktop` coordinates the independent LatticeDesktop repositories, Component code remains in its own repository; this repository pins known-compatible commits as Git submodules
 and provides top-level developer tasks with `just`.
 
 ## Checkout
