@@ -6,10 +6,6 @@
 	path = lattice-appearance
 	url = git@github.com:PraxionLinux/lattice-appearance.git
 	branch = main
-[submodule "lattice-art"]
-	path = lattice-art
-	url = git@github.com:PraxionLinux/lattice-art.git
-	branch = main
 [submodule "lattice-audio-visualizer"]
 	path = lattice-audio-visualizer
 	url = git@github.com:PraxionLinux/lattice-audio-visualizer.git
