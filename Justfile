@@ -26,13 +26,13 @@ run-showcase:
     ./scripts/workspace.sh build-if-needed
     ./build/lattice-toolkit/lattice-toolkit-showcase
 
-# Build if needed and run the standalone audio visualizer test app.
+# Build if needed and run the standalone audio visualizer test app with debug logs.
 # Invoke this recipe from WezTerm inside the debug Hyprland session.
 audio-visualizer-test:
     ./scripts/update-repos-if-requested.sh
     ./scripts/workspace.sh build-if-needed
     ./scripts/workspace.sh build-audio-visualizer-test
-    ./build/lattice-audio-visualizer-test/lattice-audio-visualizer-test
+    ./build/lattice-audio-visualizer-test/lattice-audio-visualizer-test --debug
 
 # Optionally update repositories and build; refresh the stage before running.
 run-staged *args:
