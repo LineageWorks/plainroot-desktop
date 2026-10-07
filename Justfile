@@ -37,3 +37,11 @@ update:
 # Show the pinned commits for every component and external source dependency.
 status:
     git submodule status
+
+# Push clean first-party project branches over HTTPS before publishing pins.
+# Vendored third-party sources such as md4c are excluded from the push loop.
+push:
+    test -z "$(git status --porcelain)" || { echo "Commit or stash workspace changes before pushing." >&2; exit 1; }
+    git submodule foreach 'case "$displaypath" in lattice-*) if test -n "$(git status --porcelain)"; then echo "Commit or stash changes in $displaypath before pushing." >&2; exit 1; fi; if test -z "$(git branch --show-current)"; then echo "Detached HEAD in $displaypath; switch to a branch before pushing." >&2; exit 1; fi ;; esac'
+    git submodule foreach 'case "$displaypath" in lattice-*) git -c "url.https://github.com/.insteadOf=git@github.com:" push --set-upstream origin HEAD ;; esac'
+    git -c "url.https://github.com/.insteadOf=git@github.com:" push --set-upstream origin HEAD
