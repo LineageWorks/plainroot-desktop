@@ -11,6 +11,7 @@ MD4C_SOURCE_DIR="$ROOT_DIR/third_party/md4c"
 PROJECTS=(
   lattice-core
   lattice-config
+  lattice-audio
   lattice-image
   lattice-render
   lattice-system-info
@@ -159,7 +160,7 @@ configure_and_build_audio_visualizer_test() {
     printf 'error: missing audio visualizer test app: %s\n' "$project_dir" >&2
     exit 1
   fi
-  for dependency in lattice-audio-visualizer lattice-toolkit lattice-ui; do
+  for dependency in lattice-audio lattice-audio-visualizer lattice-toolkit lattice-ui; do
     local pc_file="$BUILD_ROOT/$dependency/meson-uninstalled/$dependency-uninstalled.pc"
     if [[ ! -f "$pc_file" ]]; then
       printf 'error: %s requires the workspace build of %s; missing %s\n' \
@@ -177,7 +178,7 @@ configure_and_build_audio_visualizer_test() {
   meson compile -C "$build_dir" -j "$JOBS"
 
   dependency_info="$(meson introspect --dependencies "$build_dir")"
-  for dependency in lattice-audio-visualizer lattice-toolkit lattice-ui; do
+  for dependency in lattice-audio lattice-audio-visualizer lattice-toolkit lattice-ui; do
     expected_build_dir="$(cd -- "$BUILD_ROOT/$dependency" && pwd -P)"
     if ! grep -Fq "$expected_build_dir/" <<<"$dependency_info"; then
       printf 'error: %s did not resolve %s from its workspace build directory: %s\n' \
