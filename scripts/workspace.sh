@@ -125,7 +125,13 @@ configure_and_build() {
 
   printf '\n==> Configure and build %s\n' "$project"
   if [[ -f "$build_dir/meson-private/coredata.dat" ]]; then
-    meson configure "$build_dir" --clearcache "${meson_args[@]}"
+    if [[ -f "$build_dir/build.ninja" ]]; then
+      meson configure "$build_dir" --clearcache "${meson_args[@]}"
+    else
+      # Meson's coredata can remain after generated backend files are removed.
+      # Reconfigure the existing tree to recreate build.ninja before compiling.
+      meson setup --reconfigure "$build_dir" "$project_dir" "${meson_args[@]}"
+    fi
   else
     meson setup "$build_dir" "$project_dir" "${meson_args[@]}"
   fi
@@ -171,7 +177,11 @@ configure_and_build_audio_visualizer_test() {
 
   printf '\n==> Configure and build %s\n' "$project"
   if [[ -f "$build_dir/meson-private/coredata.dat" ]]; then
-    meson configure "$build_dir" --clearcache "${meson_args[@]}"
+    if [[ -f "$build_dir/build.ninja" ]]; then
+      meson configure "$build_dir" --clearcache "${meson_args[@]}"
+    else
+      meson setup --reconfigure "$build_dir" "$project_dir" "${meson_args[@]}"
+    fi
   else
     meson setup "$build_dir" "$project_dir" "${meson_args[@]}"
   fi
@@ -222,8 +232,9 @@ stage_all() {
 build_tree_exists() {
   local project
   for project in "${PROJECTS[@]}"; do
-    if [[ ! -f "$BUILD_ROOT/$project/meson-private/coredata.dat" ]]; then
-      printf '==> Build tree is incomplete: %s is not configured\n' "$project"
+    if [[ ! -f "$BUILD_ROOT/$project/meson-private/coredata.dat" ||
+          ! -f "$BUILD_ROOT/$project/build.ninja" ]]; then
+      printf '==> Build tree is incomplete: %s needs Meson setup\n' "$project"
       return 1
     fi
   done
