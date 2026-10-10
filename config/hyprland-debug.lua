@@ -46,9 +46,5 @@ for workspace = 1, 9 do
 end
 
 hl.on("hyprland.start", function()
-    hl.exec_cmd("wezterm")
-    hl.exec_cmd([[
-        "$LATTICE_WALLPAPERD_BIN" --run --headless --debug \
-            --config "$LATTICE_WALLPAPERD_CONFIG"
-    ]])
+    hl.exec_cmd([["$LATTICE_DEBUG_MONITOR_SETUP"]])
 end)

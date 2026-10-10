@@ -20,7 +20,7 @@ just              # list available tasks
 just build        # configure and build all Meson components
 just test         # build, then run each component's Meson tests
 just stage        # install to .stage/usr without sudo or system changes
-just debug-session # build and start an isolated nested Hyprland session
+just debug-session [--monitors COUNT] # build and start an isolated nested Hyprland session
 just run-showcase # build workspace if needed, then run from the build tree
 just run-staged PROGRAM [ARGS...] # build, stage, then run
 just status       # show pinned submodule commits
@@ -50,7 +50,12 @@ build outputs.
 `just debug-session` builds the workspace and starts Hyprland nested inside the
 current Wayland session, using `config/hyprland-debug.lua` without loading the
 normal user config. Run it from a terminal inside the host Wayland session; the
-debug compositor appears as a separate window. It uses its own Wayland runtime
+debug compositor appears as a separate window. Pass `--monitors COUNT` to set
+the total monitor count from 1 to 8; the nested display is the first monitor,
+and any additional monitors are created as 1920x1080 headless outputs named
+`lattice-debug-2`, `lattice-debug-3`, and so on. For example,
+`just debug-session --monitors 3` starts the nested display plus two virtual
+monitors. It uses its own Wayland runtime
 directory, XDG config/data/cache/state directories, D-Bus session, settings
 database, and in-memory GSettings backend. Its private D-Bus configuration does
 not activate the host desktop portal services. Hyprland's systemd environment

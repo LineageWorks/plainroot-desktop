@@ -16,8 +16,8 @@ stage:
     ./scripts/workspace.sh stage
 
 # Build locally, then run a separate Hyprland session with the debug Lua config.
-debug-session: build
-    ./scripts/debug-session.sh
+debug-session *args: build
+    ./scripts/debug-session.sh {{args}}
 
 # Build if needed and run the showcase from the build tree.
 # Invoke this recipe from WezTerm inside the debug Hyprland session.

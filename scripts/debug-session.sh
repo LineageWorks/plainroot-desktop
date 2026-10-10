@@ -3,6 +3,40 @@ set -Eeuo pipefail
 
 ROOT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)"
 HYPRLAND_BIN="${HYPRLAND_BIN:-Hyprland}"
+MONITOR_COUNT="${LATTICE_DEBUG_MONITOR_COUNT:-1}"
+usage() {
+  printf 'Usage: %s [--monitors COUNT]\n' "${0##*/}"
+  printf '  COUNT includes the nested display and may be from 1 to 8 (default: 1).\n'
+}
+while (($#)); do
+  case "$1" in
+    --monitors|-m)
+      if (($# < 2)); then
+        usage >&2
+        exit 2
+      fi
+      MONITOR_COUNT="$2"
+      shift 2
+      ;;
+    --monitors=*)
+      MONITOR_COUNT="${1#*=}"
+      shift
+      ;;
+    --help|-h)
+      usage
+      exit 0
+      ;;
+    *)
+      printf 'error: unknown argument: %s\n' "$1" >&2
+      usage >&2
+      exit 2
+      ;;
+  esac
+done
+if [[ ! "$MONITOR_COUNT" =~ ^[1-8]$ ]]; then
+  printf 'error: monitor count must be an integer from 1 to 8\n' >&2
+  exit 2
+fi
 WALLPAPERD_BIN="${LATTICE_WALLPAPERD_BIN:-$ROOT_DIR/build/lattice-wallpaperd/lattice-wallpaperd}"
 APPEARANCE_BIN="${LATTICE_APPEARANCE_BIN:-$ROOT_DIR/build/lattice-appearance/lattice-appearance}"
 SETTINGSD_BIN="${LATTICE_SETTINGSD_BIN:-$ROOT_DIR/build/lattice-settingsd/lattice-settingsd}"
@@ -93,6 +127,8 @@ export LATTICE_WALLPAPERD_BIN="$WALLPAPERD_BIN"
 export LATTICE_APPEARANCE_BIN="$APPEARANCE_BIN"
 export LATTICE_WALLPAPERD_CONFIG="$WALLPAPERD_CONFIG"
 export LATTICE_WALLPAPERD_INSTANCE_ID="lattice-debug"
+export LATTICE_DEBUG_MONITOR_COUNT="$MONITOR_COUNT"
+export LATTICE_DEBUG_MONITOR_SETUP="$ROOT_DIR/scripts/debug-session-monitors.sh"
 
 STATE_HOME="${XDG_STATE_HOME:-$HOME/.local/state}"
 ISOLATION_ROOT="$STATE_HOME/lattice-desktop/debug-session"
@@ -159,6 +195,7 @@ export WAYLAND_DISPLAY="$PARENT_WAYLAND_SOCKET"
 printf 'Starting nested debug Hyprland: %s\n' "$HYPRLAND_BIN"
 printf 'Hyprland config: %s/config/hyprland-debug.lua\n' "$ROOT_DIR"
 printf 'Wallpaper config: %s\n' "$WALLPAPERD_CONFIG"
+printf 'Nested monitor count: %s\n' "$MONITOR_COUNT"
 printf 'Runtime and user data: %s\n' "$DEBUG_RUNTIME_DIR"
 printf 'Private XDG data: %s\n' "$ISOLATION_ROOT"
 
