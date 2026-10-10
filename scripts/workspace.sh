@@ -218,6 +218,9 @@ stage_outputs() {
     meson install -C "$BUILD_ROOT/$project" --no-rebuild \
       --destdir "$STAGE_ROOT"
   done
+  printf '\n==> Stage workspace wallpaperd config under %s\n' "$STAGE_ROOT"
+  install -D -m 0644 "$ROOT_DIR/config/wallpaperd-config.lua" \
+    "$STAGE_ROOT/etc/lattice/wallpaperd-config.lua"
 }
 
 stage_all() {

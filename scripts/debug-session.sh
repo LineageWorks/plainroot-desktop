@@ -6,13 +6,19 @@ HYPRLAND_BIN="${HYPRLAND_BIN:-Hyprland}"
 WALLPAPERD_BIN="${LATTICE_WALLPAPERD_BIN:-$ROOT_DIR/build/lattice-wallpaperd/lattice-wallpaperd}"
 APPEARANCE_BIN="${LATTICE_APPEARANCE_BIN:-$ROOT_DIR/build/lattice-appearance/lattice-appearance}"
 SETTINGSD_BIN="${LATTICE_SETTINGSD_BIN:-$ROOT_DIR/build/lattice-settingsd/lattice-settingsd}"
-HOST_CONFIG_HOME="${XDG_CONFIG_HOME:-${HOME:?HOME must be set}/.config}"
 HOST_RUNTIME_DIR="${XDG_RUNTIME_DIR:-}"
 PARENT_WAYLAND_DISPLAY="${WAYLAND_DISPLAY:-}"
-WALLPAPERD_CONFIG="${LATTICE_WALLPAPERD_CONFIG:-$HOST_CONFIG_HOME/lattice-wallpaperd/01-calm-coast.lua}"
-if [[ "$WALLPAPERD_CONFIG" != /* ]]; then
-  WALLPAPERD_CONFIG="$ROOT_DIR/$WALLPAPERD_CONFIG"
+if [[ -n "${LATTICE_WALLPAPERD_CONFIG:-}" ]]; then
+  WALLPAPERD_CONFIG="$LATTICE_WALLPAPERD_CONFIG"
+  if [[ "$WALLPAPERD_CONFIG" != /* ]]; then
+    WALLPAPERD_CONFIG="$ROOT_DIR/$WALLPAPERD_CONFIG"
+  fi
+else
+  WALLPAPERD_CONFIG="$ROOT_DIR/.stage/etc/lattice/wallpaperd-config.lua"
+  install -D -m 0644 "$ROOT_DIR/config/wallpaperd-config.lua" \
+    "$WALLPAPERD_CONFIG"
 fi
+cd -- "$ROOT_DIR"
 
 if [[ -z "$HOST_RUNTIME_DIR" || ! -d "$HOST_RUNTIME_DIR" ]]; then
   printf 'error: debug-session must start inside an active Wayland session\n' >&2

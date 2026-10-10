@@ -54,4 +54,30 @@ fi
 if [[ "$1" != /* ]]; then
   set -- "$ROOT_DIR/$1" "${@:2}"
 fi
+
+if [[ "${1##*/}" == "lattice-wallpaperd" ]]; then
+  has_run=false
+  has_config=false
+  for argument in "$@"; do
+    case "$argument" in
+      --run) has_run=true ;;
+      --config) has_config=true ;;
+    esac
+  done
+
+  if [[ "$has_run" == true && "$has_config" == false ]]; then
+    wallpaperd_config="${LATTICE_WALLPAPERD_CONFIG:-$STAGE_ROOT/etc/lattice/wallpaperd-config.lua}"
+    if [[ "$wallpaperd_config" != /* ]]; then
+      wallpaperd_config="$ROOT_DIR/$wallpaperd_config"
+    fi
+    if [[ ! -f "$wallpaperd_config" ]]; then
+      printf 'error: staged wallpaperd config is missing: %s\nRun just stage first.\n' \
+        "$wallpaperd_config" >&2
+      exit 1
+    fi
+    printf '==> Using wallpaperd config: %s\n' "$wallpaperd_config"
+    set -- "$@" --config "$wallpaperd_config"
+  fi
+fi
+
 exec "$@"
