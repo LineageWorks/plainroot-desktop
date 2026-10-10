@@ -23,6 +23,7 @@ return {
         spectrum_high_cutoff = 10000,
         gap = 4,
         corner_radius = 6,
+        -- Exposed to Lua views as ctx.theme.colors.primary.
         color_r = 0.25,
         color_g = 0.8,
         color_b = 1.0,
