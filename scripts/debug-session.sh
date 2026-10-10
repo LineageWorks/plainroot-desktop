@@ -14,9 +14,12 @@ if [[ -n "${LATTICE_WALLPAPERD_CONFIG:-}" ]]; then
     WALLPAPERD_CONFIG="$ROOT_DIR/$WALLPAPERD_CONFIG"
   fi
 else
-  WALLPAPERD_CONFIG="$ROOT_DIR/.stage/etc/lattice/wallpaperd-config.lua"
-  install -D -m 0644 "$ROOT_DIR/config/wallpaperd-config.lua" \
-    "$WALLPAPERD_CONFIG"
+  STAGE_ROOT="${LATTICE_STAGE_ROOT:-$ROOT_DIR/.stage}"
+  if [[ "$STAGE_ROOT" != /* ]]; then
+    STAGE_ROOT="$ROOT_DIR/$STAGE_ROOT"
+  fi
+  "$ROOT_DIR/scripts/stage-wallpaperd-config.sh" "$STAGE_ROOT"
+  WALLPAPERD_CONFIG="$STAGE_ROOT/etc/lattice/wallpaperd-config.lua"
 fi
 cd -- "$ROOT_DIR"
 

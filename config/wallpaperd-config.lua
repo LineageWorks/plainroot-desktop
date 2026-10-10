@@ -1,15 +1,16 @@
 -- Workspace wallpaperd configuration used by the nested Hyprland session.
--- This file is copied to .stage/etc/lattice, so paths resolve from there.
+-- Paths in this source config are relative to this file. Staging replaces the
+-- plugin path with its absolute workspace build-tree location.
 return {
   default = {
     image = "/usr/share/backgrounds/forest-6706559_1920.jpg",
-    audio_reactive = false,
-    audio_gain = 1.0,
+    audio_reactive = true,
+    audio_gain = 2.0,
     background = { r = 0.015, g = 0.02, b = 0.04, a = 1.0 },
   },
   plugins = {
     {
-      path = "../../../build/lattice-wallpaperd/liblattice-sound-visualizer.so",
+      path = "../build/lattice-wallpaperd/liblattice-sound-visualizer.so",
       settings = {
         view = "bars",
         output = "eDP-1",
