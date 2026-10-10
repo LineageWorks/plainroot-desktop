@@ -20,12 +20,12 @@ debug-session *args: build
     ./scripts/debug-session.sh {{args}}
 
 # Capture a still image from a monitor in the active debug session.
-debug-screenshot monitor output:
-    grim -o "{{monitor}}" "{{output}}"
+debug-screenshot monitor:
+    mkdir -p "$HOME/lattice-debug-data" && grim -o "{{monitor}}" "$HOME/lattice-debug-data/screenshot-{{monitor}}-$(date +%Y%m%d-%H%M%S).png"
 
 # Record a monitor in the active debug session; press Ctrl+C to stop.
-debug-record monitor output:
-    wf-recorder -o "{{monitor}}" -f "{{output}}"
+debug-record monitor:
+    mkdir -p "$HOME/lattice-debug-data" && wf-recorder -o "{{monitor}}" -f "$HOME/lattice-debug-data/recording-{{monitor}}-$(date +%Y%m%d-%H%M%S).mp4"
 
 # Build if needed and run the showcase from the build tree.
 # Invoke this recipe from WezTerm inside the debug Hyprland session.
