@@ -7,6 +7,7 @@ STAGE_ROOT="${LATTICE_STAGE_ROOT:-$ROOT_DIR/.stage}"
 PREFIX="${LATTICE_PREFIX:-/usr}"
 BUILD_TYPE="${LATTICE_BUILD_TYPE:-debugoptimized}"
 MD4C_SOURCE_DIR="$ROOT_DIR/third_party/md4c"
+MCU_SOURCE_DIR="$ROOT_DIR/third_party/material-color-utilities"
 
 PROJECTS=(
   lattice-core
@@ -119,6 +120,13 @@ configure_and_build() {
   done
   if [[ "$project" == lattice-ui-mdviewer ]]; then
     meson_args+=("-Dmd4c_source_dir=$MD4C_SOURCE_DIR")
+  elif [[ "$project" == lattice-appearance ]]; then
+    if [[ ! -f "$MCU_SOURCE_DIR/LICENSE" ]]; then
+      printf 'error: Material Color Utilities source is missing: %s\n' "$MCU_SOURCE_DIR" >&2
+      printf 'Initialize it with: git submodule update --init third_party/material-color-utilities\n' >&2
+      exit 1
+    fi
+    meson_args+=("-Dmaterial_color_utilities_source_dir=$MCU_SOURCE_DIR")
   elif [[ "$project" == lattice-toolkit ]]; then
     meson_args+=(-Dbuild_showcase=true)
   fi
