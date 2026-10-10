@@ -52,26 +52,107 @@ debug-screenshot monitor delay_seconds="0":
 debug-record monitor:
     mkdir -p "$HOME/lattice-debug-data" && wf-recorder -o "{{monitor}}" -f "$HOME/lattice-debug-data/recording-{{monitor}}-$(date +%Y%m%d-%H%M%S).mp4"
 
-# Build if needed and run the showcase from the build tree.
-# Invoke this recipe from WezTerm inside the debug Hyprland session.
-run-showcase:
+# Prepare the uninstalled workspace dependencies before launching a build-tree
+# executable. Set LATTICE_REBUILD=0 to reuse the current build.
+_prepare-run:
     ./scripts/update-repos-if-requested.sh
     ./scripts/workspace.sh build-if-needed
-    ./build/lattice-toolkit/lattice-toolkit-showcase
+
+# Run an application executable from the workspace build tree.
+run-about *args: _prepare-run
+    ./build/lattice-about/lattice-about {{args}}
+
+run-appearance *args: _prepare-run
+    ./build/lattice-appearance/lattice-appearance {{args}}
+
+run-settingsd *args: _prepare-run
+    ./build/lattice-settingsd/lattice-settingsd {{args}}
+
+run-wallpaperd *args: _prepare-run
+    ./build/lattice-wallpaperd/lattice-wallpaperd {{args}}
+
+# Invoke the showcase from WezTerm inside the debug Hyprland session.
+run-showcase *args: _prepare-run
+    ./build/lattice-toolkit/lattice-toolkit-showcase {{args}}
 
 # Build if needed and run the empty top panel on every connected output.
-run-panel:
-    ./scripts/update-repos-if-requested.sh
-    ./scripts/workspace.sh build-if-needed
-    ./build/lattice-panel/lattice-panel
+run-panel *args: _prepare-run
+    ./build/lattice-panel/lattice-panel {{args}}
 
-# Build if needed and run the standalone audio visualizer test app with debug logs.
-# Invoke this recipe from WezTerm inside the debug Hyprland session.
-audio-visualizer-test:
-    ./scripts/update-repos-if-requested.sh
-    ./scripts/workspace.sh build-if-needed
+# Build and run the standalone audio visualizer test app with debug logs.
+run-audio-visualizer-test *args: _prepare-run
     ./scripts/workspace.sh build-audio-visualizer-test
-    ./build/lattice-audio-visualizer-test/lattice-audio-visualizer-test --debug
+    ./build/lattice-audio-visualizer-test/lattice-audio-visualizer-test --debug {{args}}
+
+# Keep the previous command name available.
+alias audio-visualizer-test := run-audio-visualizer-test
+
+# Run an individual existing test executable for focused debugging.
+run-core-log-api-test *args: _prepare-run
+    ./build/lattice-core/lattice-core-log-api-test {{args}}
+
+run-core-log-concurrency-test *args: _prepare-run
+    ./build/lattice-core/lattice-core-log-concurrency-test {{args}}
+
+run-gfx-vulkan-polygon-mesh-tests *args: _prepare-run
+    ./build/lattice-gfx-vulkan/lattice-gfx-vulkan-polygon-mesh-tests {{args}}
+
+run-gfx-vulkan-shape-frame-tests *args: _prepare-run
+    ./build/lattice-gfx-vulkan/lattice-gfx-vulkan-shape-frame-tests {{args}}
+
+run-gfx-vulkan-shape-render-tests *args: _prepare-run
+    ./build/lattice-gfx-vulkan/lattice-gfx-vulkan-shape-render-tests {{args}}
+
+run-gfx-vulkan-solid-shape-tests *args: _prepare-run
+    ./build/lattice-gfx-vulkan/lattice-gfx-vulkan-solid-shape-tests {{args}}
+
+run-gfx-vulkan-text-tests *args: _prepare-run
+    ./build/lattice-gfx-vulkan/lattice-gfx-vulkan-text-tests {{args}}
+
+run-render-shape-command-tests *args: _prepare-run
+    ./build/lattice-render/lattice-render-shape-command-tests {{args}}
+
+run-settingsd-stale-client *args: _prepare-run
+    ./build/lattice-settingsd/stale-settings-client {{args}}
+
+run-settingsd-test-settings *args: _prepare-run
+    ./build/lattice-settingsd/test-settings {{args}}
+
+run-toolkit-shortcut-tests *args: _prepare-run
+    ./build/lattice-toolkit/lattice-toolkit-shortcut-tests {{args}}
+
+run-ui-dropdown-tests *args: _prepare-run
+    ./build/lattice-ui/lattice-ui-dropdown-tests {{args}}
+
+run-ui-input-handling-tests *args: _prepare-run
+    ./build/lattice-ui/lattice-ui-input-handling-tests {{args}}
+
+run-ui-layout-tests *args: _prepare-run
+    ./build/lattice-ui/lattice-ui-layout-tests {{args}}
+
+run-ui-rich-text-rtl-tests *args: _prepare-run
+    ./build/lattice-ui/lattice-ui-rich-text-rtl-tests {{args}}
+
+run-ui-views-tests *args: _prepare-run
+    ./build/lattice-ui/lattice-ui-views-tests {{args}}
+
+run-ui-widgets-tests *args: _prepare-run
+    ./build/lattice-ui/lattice-ui-widgets-tests {{args}}
+
+run-wallpaperd-config-tests *args: _prepare-run
+    ./build/lattice-wallpaperd/lattice-wallpaperd-config-tests {{args}}
+
+run-wallpaperd-layout-tests *args: _prepare-run
+    ./build/lattice-wallpaperd/lattice-wallpaperd-layout-tests {{args}}
+
+run-wallpaperd-plugin-loader-tests *args: _prepare-run
+    ./build/lattice-wallpaperd/lattice-wallpaperd-plugin-loader-tests {{args}}
+
+run-wallpaperd-scene-tests *args: _prepare-run
+    ./build/lattice-wallpaperd/lattice-wallpaperd-scene-tests {{args}}
+
+run-wallpaperd-ui-scene-tests *args: _prepare-run
+    ./build/lattice-wallpaperd/lattice-wallpaperd-ui-scene-tests {{args}}
 
 # Optionally update repositories and build; refresh the stage before running.
 run-staged *args:

@@ -23,12 +23,21 @@ just stage        # install to .stage/usr without sudo or system changes
 just debug-session [--monitors COUNT] # build and start an isolated nested Hyprland session
 just debug-screenshot MONITOR [DELAY_SECONDS] # capture one debug-session monitor after an optional delay
 just debug-record MONITOR # record one debug-session monitor
+just run-about     # run the About application
+just run-appearance # run the appearance application
+just run-settingsd # run the settings service in the foreground
+just run-wallpaperd [ARGS...] # run wallpaperd with the supplied options
 just run-showcase # build workspace if needed, then run from the build tree
 just run-panel   # build workspace if needed, then run the black panel
+just run-audio-visualizer-test # run the standalone visualizer demo
 just run-staged PROGRAM [ARGS...] # build, stage, then run
 just status       # show pinned submodule commits
 just update       # update submodules to their configured branches
 ```
+
+`just --list` also shows a matching `run-*` command for each currently
+configured test executable. These commands run one binary for focused
+debugging; `just test` runs the full test suites.
 
 Meson remains the build system for each project. Build directories are kept in
 the workspace's `build/` directory. Build-tree pkg-config metadata lets each
