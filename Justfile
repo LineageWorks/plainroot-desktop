@@ -60,7 +60,7 @@ _prepare-run:
 
 # Run an application executable from the workspace build tree.
 run-about *args: _prepare-run
-    ./build/lattice-about/lattice-about {{args}}
+    LATTICE_I18N_LOCALE_DIR="$PWD/build/lattice-about/po" ./build/lattice-about/lattice-about {{args}}
 
 run-appearance *args: _prepare-run
     ./build/lattice-appearance/lattice-appearance {{args}}

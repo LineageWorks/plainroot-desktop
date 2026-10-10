@@ -47,6 +47,7 @@ export PATH="$STAGED_PREFIX/bin:$PATH"
 export LD_LIBRARY_PATH="${staged_library_path}${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 export XDG_DATA_DIRS="$STAGED_PREFIX/share:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
 export XDG_CONFIG_DIRS="$STAGED_PREFIX/etc/xdg:${XDG_CONFIG_DIRS:-/etc/xdg}"
+export LATTICE_I18N_LOCALE_DIR="${LATTICE_I18N_LOCALE_DIR:-$STAGED_PREFIX/share/locale}"
 export LATTICE_GFX_VULKAN_SHADER_DIR="${LATTICE_GFX_VULKAN_SHADER_DIR:-$STAGED_PREFIX/share/lattice-gfx-vulkan/shaders}"
 if [[ -d "$STAGED_PREFIX/share/glib-2.0/schemas" ]]; then
   export GSETTINGS_SCHEMA_DIR="$STAGED_PREFIX/share/glib-2.0/schemas"

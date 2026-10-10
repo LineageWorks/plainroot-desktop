@@ -11,6 +11,7 @@ MCU_SOURCE_DIR="$ROOT_DIR/third_party/material-color-utilities"
 
 PROJECTS=(
   lattice-core
+  lattice-i18n
   lattice-config
   lattice-audio
   lattice-image

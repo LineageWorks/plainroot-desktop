@@ -38,6 +38,10 @@
 	path = lattice-image
 	url = git@github.com:LineageWorks/lattice-image.git
 	branch = main
+[submodule "lattice-i18n"]
+	path = lattice-i18n
+	url = git@github.com:LineageWorks/lattice-i18n.git
+	branch = main
 [submodule "lattice-render"]
 	path = lattice-render
 	url = git@github.com:LineageWorks/lattice-render.git
