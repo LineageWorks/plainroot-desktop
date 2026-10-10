@@ -21,7 +21,7 @@ just build        # configure and build all Meson components
 just test         # build, then run each component's Meson tests
 just stage        # install to .stage/usr without sudo or system changes
 just debug-session [--monitors COUNT] # build and start an isolated nested Hyprland session
-just debug-screenshot MONITOR # capture one debug-session monitor
+just debug-screenshot MONITOR [DELAY_MS] # capture one debug-session monitor after an optional delay
 just debug-record MONITOR # record one debug-session monitor
 just run-showcase # build workspace if needed, then run from the build tree
 just run-staged PROGRAM [ARGS...] # build, stage, then run
@@ -75,11 +75,14 @@ From WezTerm inside that debug session, capture or record a specific output:
 
 ```sh
 just debug-screenshot lattice-debug-2
+just debug-screenshot lattice-debug-2 750
 just debug-record lattice-debug-2
 ```
 
-Both save timestamped files under `$HOME/lattice-debug-data`. Press `Ctrl+C`
-to stop recording. These recipes use `grim` and `wf-recorder` respectively.
+Screenshots accept an optional delay in milliseconds (default `0`), useful for
+capturing a transient UI after it appears. Both recipes save timestamped files
+under `$HOME/lattice-debug-data`. Press `Ctrl+C` to stop recording. They use
+`grim` and `wf-recorder` respectively.
 
 The small config disables animations, blur, and shadows, starts WezTerm, and
 launches the build-tree `lattice-wallpaperd`. `ALT + SUPER + RETURN` opens
