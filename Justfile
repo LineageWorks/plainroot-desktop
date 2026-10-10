@@ -20,18 +20,15 @@ debug-session *args: build
     ./scripts/debug-session.sh {{args}}
 
 # Capture a still image from a monitor in the active debug session.
-debug-screenshot monitor delay_ms="0":
+debug-screenshot monitor delay_seconds="0":
     #!/usr/bin/env bash
     set -euo pipefail
-    delay_ms="{{delay_ms}}"
-    if [[ ! "$delay_ms" =~ ^[0-9]{1,9}$ ]]; then
-        echo "delay must be an integer from 0 to 999999999 milliseconds" >&2
+    delay_seconds="{{delay_seconds}}"
+    if [[ ! "$delay_seconds" =~ ^[0-9]{1,9}([.][0-9]{1,3})?$ ]]; then
+        echo "delay must be seconds, optionally with up to three decimal places" >&2
         exit 2
     fi
-    delay_ms=$((10#$delay_ms))
-    if ((delay_ms > 0)); then
-        sleep "$(printf '%d.%03d' "$((delay_ms / 1000))" "$((delay_ms % 1000))")"
-    fi
+    sleep "$delay_seconds"
     mkdir -p "$HOME/lattice-debug-data"
     grim -o "{{monitor}}" "$HOME/lattice-debug-data/screenshot-{{monitor}}-$(date +%Y%m%d-%H%M%S).png"
 
