@@ -1,5 +1,8 @@
 set shell := ["bash", "-euo", "pipefail", "-c"]
 
+# Locale selector for lattice-about: system, en, de, or ar.
+locale := "system"
+
 default:
     @just --list
 
@@ -60,7 +63,25 @@ _prepare-run:
 
 # Run an application executable from the workspace build tree.
 run-about *args: _prepare-run
-    LATTICE_I18N_LOCALE_DIR="$PWD/build/lattice-about/po" ./build/lattice-about/lattice-about {{args}}
+    #!/usr/bin/env bash
+    set -euo pipefail
+    locale={{quote(locale)}}
+    app="./build/lattice-about/lattice-about"
+    locale_dir="$PWD/build/lattice-about/po"
+    if [[ "$locale" == "system" ]]; then
+        export LATTICE_I18N_LOCALE_DIR="$locale_dir"
+        exec "$app" {{args}}
+    fi
+    case "$locale" in
+        en) selected_locale="en_US.utf8" ;;
+        de) selected_locale="de_DE.utf8" ;;
+        ar) selected_locale="ar_EG.utf8" ;;
+        *)
+            echo "Unsupported locale '$locale' (choose system, en, de, or ar)." >&2
+            exit 2
+            ;;
+    esac
+    exec env -u LC_ALL -u LANGUAGE LC_MESSAGES="$selected_locale" LATTICE_I18N_LOCALE_DIR="$locale_dir" "$app" {{args}}
 
 run-appearance *args: _prepare-run
     ./build/lattice-appearance/lattice-appearance {{args}}
