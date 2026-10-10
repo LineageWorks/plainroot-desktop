@@ -1,5 +1,5 @@
 -- Workspace wallpaperd configuration used by the nested Hyprland session.
--- The plugin path is relative to the lattice-desktop development root.
+-- This file is copied to .stage/etc/lattice, so paths resolve from there.
 return {
   default = {
     image = "/usr/share/backgrounds/forest-6706559_1920.jpg",
@@ -9,7 +9,7 @@ return {
   },
   plugins = {
     {
-      path = "build/lattice-wallpaperd/liblattice-sound-visualizer.so",
+      path = "../../../build/lattice-wallpaperd/liblattice-sound-visualizer.so",
       settings = {
         view = "bars",
         output = "eDP-1",
