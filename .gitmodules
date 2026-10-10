@@ -1,78 +1,78 @@
 [submodule "lattice-about"]
 	path = lattice-about
-	url = git@github.com:PraxionLinux/lattice-about.git
+	url = git@github.com:LineageWorks/lattice-about.git
 	branch = main
 [submodule "lattice-appearance"]
 	path = lattice-appearance
-	url = git@github.com:PraxionLinux/lattice-appearance.git
+	url = git@github.com:LineageWorks/lattice-appearance.git
 	branch = main
 [submodule "lattice-audio"]
 	path = lattice-audio
-	url = git@github.com:PraxionLinux/lattice-audio.git
+	url = git@github.com:LineageWorks/lattice-audio.git
 	branch = main
 [submodule "lattice-audio-visualizer"]
 	path = lattice-audio-visualizer
-	url = git@github.com:PraxionLinux/lattice-audio-visualizer.git
+	url = git@github.com:LineageWorks/lattice-audio-visualizer.git
 	branch = main
 [submodule "lattice-canvas-lua"]
 	path = lattice-canvas-lua
-	url = git@github.com:PraxionLinux/lattice-canvas-lua.git
+	url = git@github.com:LineageWorks/lattice-canvas-lua.git
 	branch = main
 [submodule "lattice-config"]
 	path = lattice-config
-	url = git@github.com:PraxionLinux/lattice-config.git
+	url = git@github.com:LineageWorks/lattice-config.git
 	branch = main
 [submodule "lattice-core"]
 	path = lattice-core
-	url = git@github.com:PraxionLinux/lattice-core.git
+	url = git@github.com:LineageWorks/lattice-core.git
 	branch = main
 [submodule "lattice-docs"]
 	path = lattice-docs
-	url = git@github.com:PraxionLinux/lattice-docs.git
+	url = git@github.com:LineageWorks/lattice-docs.git
 	branch = main
 [submodule "lattice-gfx-vulkan"]
 	path = lattice-gfx-vulkan
-	url = git@github.com:PraxionLinux/lattice-gfx-vulkan.git
+	url = git@github.com:LineageWorks/lattice-gfx-vulkan.git
 	branch = main
 [submodule "lattice-image"]
 	path = lattice-image
-	url = git@github.com:PraxionLinux/lattice-image.git
+	url = git@github.com:LineageWorks/lattice-image.git
 	branch = main
 [submodule "lattice-render"]
 	path = lattice-render
-	url = git@github.com:PraxionLinux/lattice-render.git
+	url = git@github.com:LineageWorks/lattice-render.git
 	branch = main
 [submodule "lattice-settings-client"]
 	path = lattice-settings-client
-	url = git@github.com:PraxionLinux/lattice-settings-client.git
+	url = git@github.com:LineageWorks/lattice-settings-client.git
 	branch = main
 [submodule "lattice-settingsd"]
 	path = lattice-settingsd
-	url = git@github.com:PraxionLinux/lattice-settingsd.git
+	url = git@github.com:LineageWorks/lattice-settingsd.git
 	branch = main
 [submodule "lattice-system-info"]
 	path = lattice-system-info
-	url = git@github.com:PraxionLinux/lattice-system-info.git
+	url = git@github.com:LineageWorks/lattice-system-info.git
 	branch = main
 [submodule "lattice-toolkit"]
 	path = lattice-toolkit
-	url = git@github.com:PraxionLinux/lattice-toolkit.git
+	url = git@github.com:LineageWorks/lattice-toolkit.git
 	branch = main
 [submodule "lattice-ui"]
 	path = lattice-ui
-	url = git@github.com:PraxionLinux/lattice-ui.git
+	url = git@github.com:LineageWorks/lattice-ui.git
 	branch = main
 [submodule "lattice-ui-mdviewer"]
 	path = lattice-ui-mdviewer
-	url = git@github.com:PraxionLinux/lattice-ui-mdviewer.git
+	url = git@github.com:LineageWorks/lattice-ui-mdviewer.git
 	branch = main
 [submodule "lattice-wallpaperd"]
 	path = lattice-wallpaperd
-	url = git@github.com:PraxionLinux/lattice-wallpaperd.git
+	url = git@github.com:LineageWorks/lattice-wallpaperd.git
 	branch = main
 [submodule "lattice-wayland"]
 	path = lattice-wayland
-	url = git@github.com:PraxionLinux/lattice-wayland.git
+	url = git@github.com:LineageWorks/lattice-wayland.git
 	branch = main
 [submodule "md4c"]
 	path = third_party/md4c
