@@ -25,6 +25,7 @@ PROJECTS=(
   lattice-ui
   lattice-ui-mdviewer
   lattice-toolkit
+  lattice-panel
   lattice-wallpaperd
   lattice-about
   lattice-appearance

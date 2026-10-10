@@ -58,6 +58,10 @@
 	path = lattice-toolkit
 	url = git@github.com:LineageWorks/lattice-toolkit.git
 	branch = main
+[submodule "lattice-panel"]
+	path = lattice-panel
+	url = git@github.com:LineageWorks/lattice-panel.git
+	branch = main
 [submodule "lattice-ui"]
 	path = lattice-ui
 	url = git@github.com:LineageWorks/lattice-ui.git

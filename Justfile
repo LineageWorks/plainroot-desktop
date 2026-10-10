@@ -59,6 +59,12 @@ run-showcase:
     ./scripts/workspace.sh build-if-needed
     ./build/lattice-toolkit/lattice-toolkit-showcase
 
+# Build if needed and run the empty top panel on every connected output.
+run-panel:
+    ./scripts/update-repos-if-requested.sh
+    ./scripts/workspace.sh build-if-needed
+    ./build/lattice-panel/lattice-panel
+
 # Build if needed and run the standalone audio visualizer test app with debug logs.
 # Invoke this recipe from WezTerm inside the debug Hyprland session.
 audio-visualizer-test:

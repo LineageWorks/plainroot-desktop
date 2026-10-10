@@ -24,6 +24,7 @@ just debug-session [--monitors COUNT] # build and start an isolated nested Hyprl
 just debug-screenshot MONITOR [DELAY_SECONDS] # capture one debug-session monitor after an optional delay
 just debug-record MONITOR # record one debug-session monitor
 just run-showcase # build workspace if needed, then run from the build tree
+just run-panel   # build workspace if needed, then run the black panel
 just run-staged PROGRAM [ARGS...] # build, stage, then run
 just status       # show pinned submodule commits
 just update       # update submodules to their configured branches
@@ -119,11 +120,12 @@ worktrees without building and launching a program.
 ## Components
 
 The submodules include the shared libraries, applications, documentation, and
-art assets. The workspace also builds `lattice-system-info` for read-only host
-metrics, `lattice-audio-visualizer` for renderer-neutral audio visualization,
-and `lattice-canvas-lua` for reusable Lua-driven 2D views. The build order
-places each library before its consumers. `third_party/md4c` pins the upstream
-Markdown parser required by `lattice-ui-mdviewer`.
+art assets. `lattice-panel` currently provides an empty black top panel on each
+available output. The workspace also builds `lattice-system-info` for read-only
+host metrics, `lattice-audio-visualizer` for renderer-neutral audio
+visualization, and `lattice-canvas-lua` for reusable Lua-driven 2D views. The
+build order places each library before its consumers. `third_party/md4c` pins
+the upstream Markdown parser required by `lattice-ui-mdviewer`.
 
 ## License
 
