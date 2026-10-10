@@ -19,6 +19,14 @@ stage:
 debug-session *args: build
     ./scripts/debug-session.sh {{args}}
 
+# Capture a still image from a monitor in the active debug session.
+debug-screenshot monitor output:
+    grim -o "{{monitor}}" "{{output}}"
+
+# Record a monitor in the active debug session; press Ctrl+C to stop.
+debug-record monitor output:
+    wf-recorder -o "{{monitor}}" -f "{{output}}"
+
 # Build if needed and run the showcase from the build tree.
 # Invoke this recipe from WezTerm inside the debug Hyprland session.
 run-showcase:
