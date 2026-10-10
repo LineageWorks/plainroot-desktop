@@ -79,6 +79,27 @@ if [[ "${1##*/}" == "lattice-wallpaperd" ]]; then
     printf '==> Using wallpaperd config: %s\n' "$wallpaperd_config"
     set -- "$@" --config "$wallpaperd_config"
   fi
+elif [[ "${1##*/}" == "lattice-panel" ]]; then
+  has_config=false
+  for argument in "$@"; do
+    case "$argument" in
+      --config) has_config=true ;;
+    esac
+  done
+
+  if [[ "$has_config" == false ]]; then
+    panel_config="${LATTICE_PANEL_CONFIG:-$STAGE_ROOT/etc/lattice/panels.lua}"
+    if [[ "$panel_config" != /* ]]; then
+      panel_config="$ROOT_DIR/$panel_config"
+    fi
+    if [[ ! -f "$panel_config" ]]; then
+      printf 'error: staged panel config is missing: %s\nRun just stage first.\n' \
+        "$panel_config" >&2
+      exit 1
+    fi
+    printf '==> Using panel config: %s\n' "$panel_config"
+    set -- "$@" --config "$panel_config"
+  fi
 fi
 
 exec "$@"

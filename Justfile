@@ -75,7 +75,7 @@ run-wallpaperd *args: _prepare-run
 run-showcase *args: _prepare-run
     ./build/lattice-toolkit/lattice-toolkit-showcase {{args}}
 
-# Build if needed and run the empty top panel on every connected output.
+# Build if needed and run panels from the panel's optional configuration.
 run-panel *args: _prepare-run
     ./build/lattice-panel/lattice-panel {{args}}
 
