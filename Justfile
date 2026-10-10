@@ -15,6 +15,22 @@ test:
 stage:
     ./scripts/workspace.sh stage
 
+# Install settingsd with its D-Bus activation file and both systemd user units.
+install-services:
+    test -f .stage/usr/share/dbus-1/services/org.lattice.Settingsd.service || { echo "Run just stage first." >&2; exit 1; }
+    test -f .stage/usr/share/systemd/user/lattice-settingsd.service || { echo "Run just stage first." >&2; exit 1; }
+    test -f .stage/usr/share/systemd/user/lattice-wallpaperd.service || { echo "Run just stage first." >&2; exit 1; }
+    test -x .stage/usr/bin/lattice-settingsd || { echo "Run just stage first." >&2; exit 1; }
+    sudo install -Dm755 .stage/usr/bin/lattice-settingsd /usr/bin/lattice-settingsd
+    sudo install -Dm644 .stage/usr/share/dbus-1/services/org.lattice.Settingsd.service /usr/share/dbus-1/services/org.lattice.Settingsd.service
+    sudo install -Dm644 .stage/usr/share/systemd/user/lattice-settingsd.service /usr/share/systemd/user/lattice-settingsd.service
+    sudo install -Dm644 .stage/usr/share/systemd/user/lattice-wallpaperd.service /usr/share/systemd/user/lattice-wallpaperd.service
+    systemctl --user daemon-reload
+
+# Reload the user systemd manager after service files change.
+reload-services:
+    systemctl --user daemon-reload
+
 # Build locally, then run a separate Hyprland session with the debug Lua config.
 debug-session *args: build
     ./scripts/debug-session.sh {{args}}
