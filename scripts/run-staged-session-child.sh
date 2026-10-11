@@ -15,7 +15,9 @@ export XDG_CONFIG_HOME="$session_root/config"
 export XDG_DATA_HOME="$session_root/data"
 export XDG_CACHE_HOME="$session_root/cache"
 export XDG_STATE_HOME="$session_root/state"
-export GSETTINGS_BACKEND=memory
+# Share GSettings between session apps while keeping all writes in this
+# session's temporary XDG config directory, away from the host settings.
+export GSETTINGS_BACKEND=keyfile
 mkdir -p "$XDG_CONFIG_HOME" "$XDG_DATA_HOME" "$XDG_CACHE_HOME" "$XDG_STATE_HOME"
 
 "$settingsd_bin" &

@@ -67,8 +67,11 @@ Use `just run-staged-session PROGRAM [ARGS...]` when an application needs
 launches `.stage/usr/bin/plainroot-settingsd`, and gives both processes temporary
 XDG config/data/cache/state directories. Those settings and compatibility files
 are removed when the application exits, leaving the host session bus and saved
-settings untouched. This runner does not start a full desktop session or its
-portal services; use `just debug-session` for nested Hyprland testing.
+settings untouched. Its temporary keyfile GSettings backend shares settings
+between apps in the staged session, so GTK apps can read Appearance's selected
+theme. Restart GTK apps that do not support live theme updates. This runner does
+not start a full desktop session or its portal services; use `just debug-session`
+for nested Hyprland testing.
 For a session where you can launch several staged programs against the same
 settingsd, run `just staged-session`. In that shell, for example, start
 wallpaperd in the background and then open Appearance:
