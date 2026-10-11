@@ -56,7 +56,14 @@ if [[ -d "$STAGED_PREFIX/share/glib-2.0/schemas" ]]; then
 fi
 
 if [[ "$1" != /* ]]; then
-  set -- "$ROOT_DIR/$1" "${@:2}"
+  if [[ "$1" == */* ]]; then
+    set -- "$ROOT_DIR/$1" "${@:2}"
+  elif executable="$(type -P -- "$1")"; then
+    set -- "$executable" "${@:2}"
+  else
+    printf 'error: program is not on the staged or host PATH: %s\n' "$1" >&2
+    exit 127
+  fi
 fi
 
 if [[ "${1##*/}" == "plainroot-wallpaperd" ]]; then

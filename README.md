@@ -30,7 +30,7 @@ just run-wallpaperd [ARGS...] # run wallpaperd with the supplied options
 just run-showcase # build workspace if needed, then run from the build tree
 just run-panel   # build workspace if needed, then run the black panel
 just run-audio-visualizer-test # run the standalone visualizer demo
-just run-staged PROGRAM [ARGS...] # build, stage, then run
+just run-staged PROGRAM [ARGS...] # build, stage, then run (bare names resolve via PATH)
 just run-staged-session PROGRAM [ARGS...] # run staged with private D-Bus/settingsd
 just staged-session # open a shell in a persistent staged session
 just stop-staged-session # stop it from another terminal
