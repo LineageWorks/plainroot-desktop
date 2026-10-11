@@ -36,6 +36,7 @@ if [[ ! -d "$STAGED_PREFIX" ]]; then
   exit 1
 fi
 export PLAINROOT_STAGED_PREFIX="$STAGED_PREFIX"
+export PLAINROOT_STAGE_ROOT="$STAGE_ROOT"
 
 library_paths=()
 for directory in "$STAGED_PREFIX/lib" "$STAGED_PREFIX/lib64" \

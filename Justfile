@@ -185,6 +185,10 @@ run-staged *args:
 run-staged-session *args:
     ./scripts/run-staged-session.sh {{args}}
 
+# Open a shell that keeps the staged D-Bus/settingsd session alive.
+staged-session:
+    ./scripts/run-staged-session.sh bash
+
 # Update submodules to their configured branches; review and commit the pins.
 update:
     git submodule update --remote --merge

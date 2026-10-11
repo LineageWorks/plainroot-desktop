@@ -32,6 +32,7 @@ just run-panel   # build workspace if needed, then run the black panel
 just run-audio-visualizer-test # run the standalone visualizer demo
 just run-staged PROGRAM [ARGS...] # build, stage, then run
 just run-staged-session PROGRAM [ARGS...] # run staged with private D-Bus/settingsd
+just staged-session # open a shell in a persistent staged session
 just status       # show pinned submodule commits
 just update       # update submodules to their configured branches
 ```
@@ -67,6 +68,19 @@ XDG config/data/cache/state directories. Those settings and compatibility files
 are removed when the application exits, leaving the host session bus and saved
 settings untouched. This runner does not start a full desktop session or its
 portal services; use `just debug-session` for nested Hyprland testing.
+For a session where you can launch several staged programs against the same
+settingsd, run `just staged-session`. In that shell, for example, start
+wallpaperd in the background and then open Appearance:
+
+```sh
+plainroot-wallpaperd --run --config \
+  "$PLAINROOT_STAGE_ROOT/etc/plainroot/wallpaperd-config.lua" --debug &
+plainroot-appearance --debug
+```
+
+The private bus and temporary settings remain available until you exit that
+shell. Set `PLAINROOT_REBUILD=0 PLAINROOT_STAGE=0` before `just staged-session`
+to reuse the existing build and stage.
 
 `just debug-session` builds the workspace and starts Hyprland nested inside the
 current Wayland session, using `config/hyprland-debug.lua` without loading the
