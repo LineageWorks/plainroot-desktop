@@ -110,7 +110,7 @@ On exit, the last Hyprland log is saved to
 `$XDG_STATE_HOME/plainroot/desktop/debug-session/hyprland.log` (or
 `~/.local/state/plainroot/desktop/debug-session/hyprland.log`).
 
-From WezTerm inside that debug session, capture or record a specific output:
+From a terminal inside that debug session, capture or record a specific output:
 
 ```sh
 just debug-screenshot plainroot-debug-2
@@ -123,9 +123,10 @@ fractional values such as `0.75`, useful for capturing transient UI. Both
 recipes save timestamped files under `$HOME/plainroot-debug-data`. Press `Ctrl+C`
 to stop recording. They use `grim` and `wf-recorder` respectively.
 
-The small config disables animations, blur, and shadows, starts WezTerm, and
-launches the build-tree `plainroot-wallpaperd`. `ALT + SUPER + RETURN` opens
-WezTerm and `ALT + SUPER + A` opens the build-tree `plainroot-appearance`.
+The small config disables animations, blur, and shadows, starts a terminal
+(WezTerm in the current config), and launches the build-tree
+`plainroot-wallpaperd`. `ALT + SUPER + RETURN` opens the configured terminal and
+`ALT + SUPER + A` opens the build-tree `plainroot-appearance`.
 `ALT + SUPER + 1..9` switches workspaces, `ALT + SUPER + LEFT/RIGHT` moves
 between adjacent workspaces, and adding `SHIFT` to a number shortcut moves the
 focused window to that workspace. `ALT + SUPER + SHIFT + Q` exits the debug
@@ -139,14 +140,14 @@ HYPRLAND_BIN=/mnt/store/myos/Hyprland/auto-build/Hyprland just debug-session
 The wallpaper config defaults to
 `$XDG_CONFIG_HOME/plainroot/wallpaperd/01-calm-coast.lua` (or
 `~/.config/plainroot/wallpaperd/01-calm-coast.lua`); override it with
-`PLAINROOT_WALLPAPERD_CONFIG`. `just run-showcase` can then be run from WezTerm
-inside the debug session. It uses the build-tree shared libraries, so no stage
-or reinstall is needed while developing. `just stage` remains available for a
-later staged-install workflow and writes under `.stage/usr` without replacing
-system packages. Run `just run-staged PROGRAM [ARGS...]` to build the workspace,
-refresh the staged prefix, then launch with staged libraries. The update,
-rebuild, and staging steps can each be controlled with their environment
-options described above.
+`PLAINROOT_WALLPAPERD_CONFIG`. `just run-showcase` can then be run from a
+terminal inside the debug session. It uses the build-tree shared libraries, so
+no stage or reinstall is needed while developing. `just stage` remains
+available for a later staged-install workflow and writes under `.stage/usr`
+without replacing system packages. Run `just run-staged PROGRAM [ARGS...]` to
+build the workspace, refresh the staged prefix, then launch with staged
+libraries. The update, rebuild, and staging steps can each be controlled with
+their environment options described above.
 
 Set `PLAINROOT_BUILD_ROOT`, `PLAINROOT_BUILD_TYPE`, `PLAINROOT_BUILD_JOBS`,
 `PLAINROOT_PREFIX`, or `PLAINROOT_STAGE_ROOT` to override the corresponding local
