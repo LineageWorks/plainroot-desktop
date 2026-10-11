@@ -1,86 +1,86 @@
-[submodule "lattice-about"]
-	path = lattice-about
-	url = git@github.com:LineageWorks/lattice-about.git
+[submodule "plainroot-about"]
+	path = plainroot-about
+	url = git@github.com:LineageWorks/plainroot-about.git
 	branch = main
-[submodule "lattice-appearance"]
-	path = lattice-appearance
-	url = git@github.com:LineageWorks/lattice-appearance.git
+[submodule "plainroot-appearance"]
+	path = plainroot-appearance
+	url = git@github.com:LineageWorks/plainroot-appearance.git
 	branch = main
-[submodule "lattice-audio"]
-	path = lattice-audio
-	url = git@github.com:LineageWorks/lattice-audio.git
+[submodule "plainroot-audio"]
+	path = plainroot-audio
+	url = git@github.com:LineageWorks/plainroot-audio.git
 	branch = main
-[submodule "lattice-audio-visualizer"]
-	path = lattice-audio-visualizer
-	url = git@github.com:LineageWorks/lattice-audio-visualizer.git
+[submodule "plainroot-audio-visualizer"]
+	path = plainroot-audio-visualizer
+	url = git@github.com:LineageWorks/plainroot-audio-visualizer.git
 	branch = main
-[submodule "lattice-canvas-lua"]
-	path = lattice-canvas-lua
-	url = git@github.com:LineageWorks/lattice-canvas-lua.git
+[submodule "plainroot-canvas-lua"]
+	path = plainroot-canvas-lua
+	url = git@github.com:LineageWorks/plainroot-canvas-lua.git
 	branch = main
-[submodule "lattice-config"]
-	path = lattice-config
-	url = git@github.com:LineageWorks/lattice-config.git
+[submodule "plainroot-config"]
+	path = plainroot-config
+	url = git@github.com:LineageWorks/plainroot-config.git
 	branch = main
-[submodule "lattice-core"]
-	path = lattice-core
-	url = git@github.com:LineageWorks/lattice-core.git
+[submodule "plainroot-core"]
+	path = plainroot-core
+	url = git@github.com:LineageWorks/plainroot-core.git
 	branch = main
-[submodule "lattice-docs"]
-	path = lattice-docs
-	url = git@github.com:LineageWorks/lattice-docs.git
+[submodule "plainroot-docs"]
+	path = plainroot-docs
+	url = git@github.com:LineageWorks/plainroot-docs.git
 	branch = main
-[submodule "lattice-gfx-vulkan"]
-	path = lattice-gfx-vulkan
-	url = git@github.com:LineageWorks/lattice-gfx-vulkan.git
+[submodule "plainroot-gfx-vulkan"]
+	path = plainroot-gfx-vulkan
+	url = git@github.com:LineageWorks/plainroot-gfx-vulkan.git
 	branch = main
-[submodule "lattice-image"]
-	path = lattice-image
-	url = git@github.com:LineageWorks/lattice-image.git
+[submodule "plainroot-image"]
+	path = plainroot-image
+	url = git@github.com:LineageWorks/plainroot-image.git
 	branch = main
-[submodule "lattice-i18n"]
-	path = lattice-i18n
-	url = git@github.com:LineageWorks/lattice-i18n.git
+[submodule "plainroot-i18n"]
+	path = plainroot-i18n
+	url = git@github.com:LineageWorks/plainroot-i18n.git
 	branch = main
-[submodule "lattice-render"]
-	path = lattice-render
-	url = git@github.com:LineageWorks/lattice-render.git
+[submodule "plainroot-render"]
+	path = plainroot-render
+	url = git@github.com:LineageWorks/plainroot-render.git
 	branch = main
-[submodule "lattice-settings-client"]
-	path = lattice-settings-client
-	url = git@github.com:LineageWorks/lattice-settings-client.git
+[submodule "plainroot-settings-client"]
+	path = plainroot-settings-client
+	url = git@github.com:LineageWorks/plainroot-settings-client.git
 	branch = main
-[submodule "lattice-settingsd"]
-	path = lattice-settingsd
-	url = git@github.com:LineageWorks/lattice-settingsd.git
+[submodule "plainroot-settingsd"]
+	path = plainroot-settingsd
+	url = git@github.com:LineageWorks/plainroot-settingsd.git
 	branch = main
-[submodule "lattice-system-info"]
-	path = lattice-system-info
-	url = git@github.com:LineageWorks/lattice-system-info.git
+[submodule "plainroot-system-info"]
+	path = plainroot-system-info
+	url = git@github.com:LineageWorks/plainroot-system-info.git
 	branch = main
-[submodule "lattice-toolkit"]
-	path = lattice-toolkit
-	url = git@github.com:LineageWorks/lattice-toolkit.git
+[submodule "plainroot-toolkit"]
+	path = plainroot-toolkit
+	url = git@github.com:LineageWorks/plainroot-toolkit.git
 	branch = main
-[submodule "lattice-panel"]
-	path = lattice-panel
-	url = git@github.com:LineageWorks/lattice-panel.git
+[submodule "plainroot-panel"]
+	path = plainroot-panel
+	url = git@github.com:LineageWorks/plainroot-panel.git
 	branch = main
-[submodule "lattice-ui"]
-	path = lattice-ui
-	url = git@github.com:LineageWorks/lattice-ui.git
+[submodule "plainroot-ui"]
+	path = plainroot-ui
+	url = git@github.com:LineageWorks/plainroot-ui.git
 	branch = main
-[submodule "lattice-ui-mdviewer"]
-	path = lattice-ui-mdviewer
-	url = git@github.com:LineageWorks/lattice-ui-mdviewer.git
+[submodule "plainroot-ui-mdviewer"]
+	path = plainroot-ui-mdviewer
+	url = git@github.com:LineageWorks/plainroot-ui-mdviewer.git
 	branch = main
-[submodule "lattice-wallpaperd"]
-	path = lattice-wallpaperd
-	url = git@github.com:LineageWorks/lattice-wallpaperd.git
+[submodule "plainroot-wallpaperd"]
+	path = plainroot-wallpaperd
+	url = git@github.com:LineageWorks/plainroot-wallpaperd.git
 	branch = main
-[submodule "lattice-wayland"]
-	path = lattice-wayland
-	url = git@github.com:LineageWorks/lattice-wayland.git
+[submodule "plainroot-wayland"]
+	path = plainroot-wayland
+	url = git@github.com:LineageWorks/plainroot-wayland.git
 	branch = main
 [submodule "md4c"]
 	path = third_party/md4c

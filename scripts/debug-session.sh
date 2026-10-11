@@ -3,7 +3,7 @@ set -Eeuo pipefail
 
 ROOT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)"
 HYPRLAND_BIN="${HYPRLAND_BIN:-Hyprland}"
-MONITOR_COUNT="${LATTICE_DEBUG_MONITOR_COUNT:-1}"
+MONITOR_COUNT="${PLAINROOT_DEBUG_MONITOR_COUNT:-1}"
 usage() {
   printf 'Usage: %s [--monitors COUNT]\n' "${0##*/}"
   printf '  COUNT includes the nested display and may be from 1 to 8 (default: 1).\n'
@@ -37,23 +37,23 @@ if [[ ! "$MONITOR_COUNT" =~ ^[1-8]$ ]]; then
   printf 'error: monitor count must be an integer from 1 to 8\n' >&2
   exit 2
 fi
-WALLPAPERD_BIN="${LATTICE_WALLPAPERD_BIN:-$ROOT_DIR/build/lattice-wallpaperd/lattice-wallpaperd}"
-APPEARANCE_BIN="${LATTICE_APPEARANCE_BIN:-$ROOT_DIR/build/lattice-appearance/lattice-appearance}"
-SETTINGSD_BIN="${LATTICE_SETTINGSD_BIN:-$ROOT_DIR/build/lattice-settingsd/lattice-settingsd}"
+WALLPAPERD_BIN="${PLAINROOT_WALLPAPERD_BIN:-$ROOT_DIR/build/plainroot-wallpaperd/plainroot-wallpaperd}"
+APPEARANCE_BIN="${PLAINROOT_APPEARANCE_BIN:-$ROOT_DIR/build/plainroot-appearance/plainroot-appearance}"
+SETTINGSD_BIN="${PLAINROOT_SETTINGSD_BIN:-$ROOT_DIR/build/plainroot-settingsd/plainroot-settingsd}"
 HOST_RUNTIME_DIR="${XDG_RUNTIME_DIR:-}"
 PARENT_WAYLAND_DISPLAY="${WAYLAND_DISPLAY:-}"
-if [[ -n "${LATTICE_WALLPAPERD_CONFIG:-}" ]]; then
-  WALLPAPERD_CONFIG="$LATTICE_WALLPAPERD_CONFIG"
+if [[ -n "${PLAINROOT_WALLPAPERD_CONFIG:-}" ]]; then
+  WALLPAPERD_CONFIG="$PLAINROOT_WALLPAPERD_CONFIG"
   if [[ "$WALLPAPERD_CONFIG" != /* ]]; then
     WALLPAPERD_CONFIG="$ROOT_DIR/$WALLPAPERD_CONFIG"
   fi
 else
-  STAGE_ROOT="${LATTICE_STAGE_ROOT:-$ROOT_DIR/.stage}"
+  STAGE_ROOT="${PLAINROOT_STAGE_ROOT:-$ROOT_DIR/.stage}"
   if [[ "$STAGE_ROOT" != /* ]]; then
     STAGE_ROOT="$ROOT_DIR/$STAGE_ROOT"
   fi
   "$ROOT_DIR/scripts/stage-wallpaperd-config.sh" "$STAGE_ROOT"
-  WALLPAPERD_CONFIG="$STAGE_ROOT/etc/lattice/wallpaperd-config.lua"
+  WALLPAPERD_CONFIG="$STAGE_ROOT/etc/plainroot/wallpaperd-config.lua"
 fi
 cd -- "$ROOT_DIR"
 
@@ -97,12 +97,12 @@ if [[ ! -x "$WALLPAPERD_BIN" ]]; then
   exit 1
 fi
 if [[ ! -x "$APPEARANCE_BIN" ]]; then
-  printf 'error: build-tree lattice-appearance not found: %s\nRun `just build` first.\n' \
+  printf 'error: build-tree plainroot-appearance not found: %s\nRun `just build` first.\n' \
     "$APPEARANCE_BIN" >&2
   exit 1
 fi
 if [[ ! -x "$SETTINGSD_BIN" ]]; then
-  printf 'error: build-tree lattice-settingsd not found: %s\nRun `just build` first.\n' \
+  printf 'error: build-tree plainroot-settingsd not found: %s\nRun `just build` first.\n' \
     "$SETTINGSD_BIN" >&2
   exit 1
 fi
@@ -118,20 +118,20 @@ for command_name in dbus-run-session gdbus; do
   fi
 done
 if [[ ! -f "$WALLPAPERD_CONFIG" ]]; then
-  printf 'error: wallpaperd config not found: %s\nSet LATTICE_WALLPAPERD_CONFIG to override it.\n' \
+  printf 'error: wallpaperd config not found: %s\nSet PLAINROOT_WALLPAPERD_CONFIG to override it.\n' \
     "$WALLPAPERD_CONFIG" >&2
   exit 1
 fi
 
-export LATTICE_WALLPAPERD_BIN="$WALLPAPERD_BIN"
-export LATTICE_APPEARANCE_BIN="$APPEARANCE_BIN"
-export LATTICE_WALLPAPERD_CONFIG="$WALLPAPERD_CONFIG"
-export LATTICE_WALLPAPERD_INSTANCE_ID="lattice-debug"
-export LATTICE_DEBUG_MONITOR_COUNT="$MONITOR_COUNT"
-export LATTICE_DEBUG_MONITOR_SETUP="$ROOT_DIR/scripts/debug-session-monitors.sh"
+export PLAINROOT_WALLPAPERD_BIN="$WALLPAPERD_BIN"
+export PLAINROOT_APPEARANCE_BIN="$APPEARANCE_BIN"
+export PLAINROOT_WALLPAPERD_CONFIG="$WALLPAPERD_CONFIG"
+export PLAINROOT_WALLPAPERD_INSTANCE_ID="plainroot-debug"
+export PLAINROOT_DEBUG_MONITOR_COUNT="$MONITOR_COUNT"
+export PLAINROOT_DEBUG_MONITOR_SETUP="$ROOT_DIR/scripts/debug-session-monitors.sh"
 
 STATE_HOME="${XDG_STATE_HOME:-$HOME/.local/state}"
-ISOLATION_ROOT="$STATE_HOME/lattice-desktop/debug-session"
+ISOLATION_ROOT="$STATE_HOME/plainroot/desktop/debug-session"
 mkdir -p \
   "$ISOLATION_ROOT/config" \
   "$ISOLATION_ROOT/data" \
@@ -216,12 +216,12 @@ dbus-run-session --config-file="$DEBUG_RUNTIME_DIR/dbus-session.conf" -- \
   ready=false
   for _ in {1..50}; do
     if ! kill -0 "$settingsd_pid" 2>/dev/null; then
-      printf "error: isolated lattice-settingsd exited during startup\\n" >&2
+      printf "error: isolated plainroot-settingsd exited during startup\\n" >&2
       exit 1
     fi
     if gdbus call --session --dest org.freedesktop.DBus \
         --object-path /org/freedesktop/DBus \
-        --method org.freedesktop.DBus.NameHasOwner org.lattice.Settingsd \
+        --method org.freedesktop.DBus.NameHasOwner org.plainroot.Settingsd \
         2>/dev/null | grep -Fq "(true,)"; then
       ready=true
       break
@@ -229,10 +229,10 @@ dbus-run-session --config-file="$DEBUG_RUNTIME_DIR/dbus-session.conf" -- \
     sleep 0.1
   done
   if [[ "$ready" != true ]]; then
-    printf "error: isolated lattice-settingsd did not acquire its D-Bus name\\n" >&2
+    printf "error: isolated plainroot-settingsd did not acquire its D-Bus name\\n" >&2
     exit 1
   fi
 
   "$hyprland_bin" --config "$hyprland_config"
-' lattice-debug "$SETTINGSD_BIN" "$HYPRLAND_BIN" \
+' plainroot-debug "$SETTINGSD_BIN" "$HYPRLAND_BIN" \
   "$ROOT_DIR/config/hyprland-debug.lua"

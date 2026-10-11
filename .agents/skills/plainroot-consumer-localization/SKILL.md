@@ -1,13 +1,13 @@
 ---
-name: lattice-consumer-localization
-description: Localize user-facing Lattice consumer applications with the required English, German, Russian, Arabic, and Hebrew language coverage.
+name: plainroot-consumer-localization
+description: Localize user-facing PlainrootDE consumer applications with the required English, German, Russian, Arabic, and Hebrew language coverage.
 ---
 
-# Lattice Consumer Localization
+# PlainrootDE Consumer Localization
 
-Use this skill when creating or extending a Lattice application that presents
+Use this skill when creating or extending a PlainrootDE application that presents
 user-facing text. Each consumer owns its message catalog and gettext domain.
-Follow the [Lattice localization roadmap](../../../lattice-docs/lattice-i18n-roadmap.md)
+Follow the [PlainrootDE localization roadmap](../../../plainroot-docs/plainroot-i18n-roadmap.md)
 for runtime and packaging decisions.
 
 ## Required language coverage
@@ -27,7 +27,7 @@ for runtime and packaging decisions.
 
 ## Catalog and runtime integration
 
-- Use `lattice-i18n` for locale initialization and domain-based lookup. Do not
+- Use `plainroot-i18n` for locale initialization and domain-based lookup. Do not
   change gettext's process-global default domain from an application library.
 - Give each application its own gettext domain and catalogs under `po/`.
   Integrate them through Meson's gettext module, keep `LINGUAS` and the Meson
@@ -50,8 +50,8 @@ for runtime and packaging decisions.
 - Check the complete interface in both RTL locales, including keyboard order,
   alignment, dialogs, numbers, product names, and mixed Arabic/Hebrew plus
   Latin text. Confirm Arabic letters use joining forms in mixed-script labels.
-- Use the direction and shaping support available in `lattice-ui` and
-  `lattice-render`. Do not insert invisible bidi control characters unless
+- Use the direction and shaping support available in `plainroot-ui` and
+  `plainroot-render`. Do not insert invisible bidi control characters unless
   those APIs explicitly support them. If mixed-direction ordering is not
   supported by the current UI stack, record that limitation and avoid claiming
   full RTL support.
@@ -59,12 +59,12 @@ for runtime and packaging decisions.
 ## Completion checks
 
 - Review all translated strings for completeness, natural phrasing, correct
-  plural forms, and preserved placeholders. Keep approved Lattice terminology
+  plural forms, and preserved placeholders. Keep approved PlainrootDE terminology
   consistent across catalogs.
 - Check that all five languages are represented by the English source and the
   four required catalogs, with no unfinished visible messages.
 - Validate catalog syntax and format placeholders with the available gettext
   tools, then build and exercise the consumer in the workspace's staged
   environment for English, German, Russian, Arabic, and Hebrew.
-- Ensure runs resolve Lattice libraries and catalogs from the workspace build
+- Ensure runs resolve PlainrootDE libraries and catalogs from the workspace build
   or staged prefix rather than unrelated host installations.

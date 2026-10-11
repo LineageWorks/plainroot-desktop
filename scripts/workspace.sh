@@ -2,34 +2,34 @@
 set -Eeuo pipefail
 
 ROOT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)"
-BUILD_ROOT="${LATTICE_BUILD_ROOT:-$ROOT_DIR/build}"
-STAGE_ROOT="${LATTICE_STAGE_ROOT:-$ROOT_DIR/.stage}"
-PREFIX="${LATTICE_PREFIX:-/usr}"
-BUILD_TYPE="${LATTICE_BUILD_TYPE:-debugoptimized}"
+BUILD_ROOT="${PLAINROOT_BUILD_ROOT:-$ROOT_DIR/build}"
+STAGE_ROOT="${PLAINROOT_STAGE_ROOT:-$ROOT_DIR/.stage}"
+PREFIX="${PLAINROOT_PREFIX:-/usr}"
+BUILD_TYPE="${PLAINROOT_BUILD_TYPE:-debugoptimized}"
 MD4C_SOURCE_DIR="$ROOT_DIR/third_party/md4c"
 MCU_SOURCE_DIR="$ROOT_DIR/third_party/material-color-utilities"
 
 PROJECTS=(
-  lattice-core
-  lattice-i18n
-  lattice-config
-  lattice-audio
-  lattice-image
-  lattice-render
-  lattice-system-info
-  lattice-audio-visualizer
-  lattice-canvas-lua
-  lattice-gfx-vulkan
-  lattice-wayland
-  lattice-settings-client
-  lattice-settingsd
-  lattice-ui
-  lattice-ui-mdviewer
-  lattice-toolkit
-  lattice-panel
-  lattice-wallpaperd
-  lattice-about
-  lattice-appearance
+  plainroot-core
+  plainroot-i18n
+  plainroot-config
+  plainroot-audio
+  plainroot-image
+  plainroot-render
+  plainroot-system-info
+  plainroot-audio-visualizer
+  plainroot-canvas-lua
+  plainroot-gfx-vulkan
+  plainroot-wayland
+  plainroot-settings-client
+  plainroot-settingsd
+  plainroot-ui
+  plainroot-ui-mdviewer
+  plainroot-toolkit
+  plainroot-panel
+  plainroot-wallpaperd
+  plainroot-about
+  plainroot-appearance
 )
 
 usage() {
@@ -47,9 +47,9 @@ case "$ACTION" in
   *) usage >&2; exit 2 ;;
 esac
 
-LATTICE_REBUILD="${LATTICE_REBUILD:-1}"
-if [[ "$LATTICE_REBUILD" != "0" && "$LATTICE_REBUILD" != "1" ]]; then
-  printf 'error: LATTICE_REBUILD must be 0 or 1\n' >&2
+PLAINROOT_REBUILD="${PLAINROOT_REBUILD:-1}"
+if [[ "$PLAINROOT_REBUILD" != "0" && "$PLAINROOT_REBUILD" != "1" ]]; then
+  printf 'error: PLAINROOT_REBUILD must be 0 or 1\n' >&2
   exit 2
 fi
 
@@ -72,13 +72,13 @@ if ! command -v meson >/dev/null 2>&1; then
   exit 1
 fi
 
-if [[ -n "${LATTICE_BUILD_JOBS:-}" ]]; then
-  JOBS="$LATTICE_BUILD_JOBS"
+if [[ -n "${PLAINROOT_BUILD_JOBS:-}" ]]; then
+  JOBS="$PLAINROOT_BUILD_JOBS"
 else
   JOBS="$(getconf _NPROCESSORS_ONLN 2>/dev/null || printf '2')"
 fi
 if [[ ! "$JOBS" =~ ^[1-9][0-9]*$ ]]; then
-  printf 'error: LATTICE_BUILD_JOBS must be a positive integer\n' >&2
+  printf 'error: PLAINROOT_BUILD_JOBS must be a positive integer\n' >&2
   exit 2
 fi
 
@@ -109,7 +109,7 @@ configure_and_build() {
     exit 1
   fi
   mapfile -t local_dependencies < <(
-    sed -nE "s/.*dependency\\(['\"](lattice-[[:alnum:]-]+)['\"].*/\\1/p" \
+    sed -nE "s/.*dependency\\(['\"](plainroot-[[:alnum:]-]+)['\"].*/\\1/p" \
       "$project_dir/meson.build" | sort -u
   )
   for dependency in "${local_dependencies[@]}"; do
@@ -120,16 +120,16 @@ configure_and_build() {
       exit 1
     fi
   done
-  if [[ "$project" == lattice-ui-mdviewer ]]; then
+  if [[ "$project" == plainroot-ui-mdviewer ]]; then
     meson_args+=("-Dmd4c_source_dir=$MD4C_SOURCE_DIR")
-  elif [[ "$project" == lattice-appearance ]]; then
+  elif [[ "$project" == plainroot-appearance ]]; then
     if [[ ! -f "$MCU_SOURCE_DIR/LICENSE" ]]; then
       printf 'error: Material Color Utilities source is missing: %s\n' "$MCU_SOURCE_DIR" >&2
       printf 'Initialize it with: git submodule update --init third_party/material-color-utilities\n' >&2
       exit 1
     fi
     meson_args+=("-Dmaterial_color_utilities_source_dir=$MCU_SOURCE_DIR")
-  elif [[ "$project" == lattice-toolkit ]]; then
+  elif [[ "$project" == plainroot-toolkit ]]; then
     meson_args+=(-Dbuild_showcase=true)
   fi
 
@@ -162,8 +162,8 @@ configure_and_build() {
 }
 
 configure_and_build_audio_visualizer_test() {
-  local project='lattice-audio-visualizer-test'
-  local project_dir="$ROOT_DIR/lattice-audio-visualizer/examples/audio-visualizer-test"
+  local project='plainroot-audio-visualizer-test'
+  local project_dir="$ROOT_DIR/plainroot-audio-visualizer/examples/audio-visualizer-test"
   local build_dir="$BUILD_ROOT/$project"
   local meson_args=(
     --prefix "$PREFIX"
@@ -176,7 +176,7 @@ configure_and_build_audio_visualizer_test() {
     printf 'error: missing audio visualizer test app: %s\n' "$project_dir" >&2
     exit 1
   fi
-  for dependency in lattice-audio lattice-audio-visualizer lattice-toolkit lattice-ui; do
+  for dependency in plainroot-audio plainroot-audio-visualizer plainroot-toolkit plainroot-ui; do
     local pc_file="$BUILD_ROOT/$dependency/meson-uninstalled/$dependency-uninstalled.pc"
     if [[ ! -f "$pc_file" ]]; then
       printf 'error: %s requires the workspace build of %s; missing %s\n' \
@@ -198,7 +198,7 @@ configure_and_build_audio_visualizer_test() {
   meson compile -C "$build_dir" -j "$JOBS"
 
   dependency_info="$(meson introspect --dependencies "$build_dir")"
-  for dependency in lattice-audio lattice-audio-visualizer lattice-toolkit lattice-ui; do
+  for dependency in plainroot-audio plainroot-audio-visualizer plainroot-toolkit plainroot-ui; do
     expected_build_dir="$(cd -- "$BUILD_ROOT/$dependency" && pwd -P)"
     if ! grep -Fq "$expected_build_dir/" <<<"$dependency_info"; then
       printf 'error: %s did not resolve %s from its workspace build directory: %s\n' \
@@ -232,10 +232,10 @@ stage_outputs() {
 }
 
 stage_all() {
-  if [[ "$LATTICE_REBUILD" == "1" ]] || ! build_tree_exists; then
+  if [[ "$PLAINROOT_REBUILD" == "1" ]] || ! build_tree_exists; then
     build_all
   else
-    printf '\n==> Reusing existing workspace build (LATTICE_REBUILD=0)\n'
+    printf '\n==> Reusing existing workspace build (PLAINROOT_REBUILD=0)\n'
   fi
   stage_outputs
 }
@@ -258,10 +258,10 @@ printf 'Parallel jobs: %s\n' "$JOBS"
 case "$ACTION" in
   build) build_all ;;
   build-if-needed)
-    if [[ "$LATTICE_REBUILD" == "1" ]] || ! build_tree_exists; then
+    if [[ "$PLAINROOT_REBUILD" == "1" ]] || ! build_tree_exists; then
       build_all
     else
-      printf '\n==> Reusing existing workspace build (LATTICE_REBUILD=0)\n'
+      printf '\n==> Reusing existing workspace build (PLAINROOT_REBUILD=0)\n'
     fi
     ;;
   build-audio-visualizer-test) configure_and_build_audio_visualizer_test ;;

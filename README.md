@@ -1,13 +1,13 @@
-# lattice-desktop
+# plainroot-desktop
 
-`lattice-desktop` coordinates the independent LatticeDesktop repositories, Component code remains in its own repository; this repository pins known-compatible commits as Git submodules
+`plainroot-desktop` coordinates the independent PlainrootDE repositories, Component code remains in its own repository; this repository pins known-compatible commits as Git submodules
 and provides top-level developer tasks with `just`.
 
 ## Checkout
 
 ```sh
-git clone --recurse-submodules git@github.com:PraxionLinux/lattice-desktop.git
-cd lattice-desktop
+git clone --recurse-submodules git@github.com:LineageWorks/plainroot-desktop.git
+cd plainroot-desktop
 ```
 
 The root workspace is a separate Git repository. Each component remains an
@@ -44,19 +44,19 @@ the workspace's `build/` directory. Build-tree pkg-config metadata lets each
 consumer use its freshly built dependencies without installing between builds.
 `just build`, `just test`, and `just stage` use the checked-out submodule
 revisions without fetching. Run tasks also use the checked-out revisions by
-default. Set `LATTICE_UPDATE_REPOS=1` when invoking a run task to advance
+default. Set `PLAINROOT_UPDATE_REPOS=1` when invoking a run task to advance
 submodules to their configured branches before building and launching, for
-example `LATTICE_UPDATE_REPOS=1 just run-showcase` or
-`LATTICE_UPDATE_REPOS=1 just run-staged PROGRAM [ARGS...]`.
-Run tasks build the workspace by default. Set `LATTICE_REBUILD=0` to make the
+example `PLAINROOT_UPDATE_REPOS=1 just run-showcase` or
+`PLAINROOT_UPDATE_REPOS=1 just run-staged PROGRAM [ARGS...]`.
+Run tasks build the workspace by default. Set `PLAINROOT_REBUILD=0` to make the
 workspace build optional and reuse an existing complete build; if the build
 tree is missing or incomplete, it is built automatically. For example,
-`LATTICE_REBUILD=0 just run-showcase` skips the build when all project build
+`PLAINROOT_REBUILD=0 just run-showcase` skips the build when all project build
 directories are configured. The staged run still refreshes `.stage/usr` from
-those build outputs. Set `LATTICE_REBUILD=1` to explicitly build the workspace
-before either run task. For `run-staged`, set `LATTICE_STAGE=0` to skip
+those build outputs. Set `PLAINROOT_REBUILD=1` to explicitly build the workspace
+before either run task. For `run-staged`, set `PLAINROOT_STAGE=0` to skip
 refreshing `.stage/usr` and reuse its current contents; the staged prefix must
-already exist. `LATTICE_STAGE=1` (the default) refreshes it from the workspace
+already exist. `PLAINROOT_STAGE=1` (the default) refreshes it from the workspace
 build outputs.
 
 `just debug-session` builds the workspace and starts Hyprland nested inside the
@@ -65,7 +65,7 @@ normal user config. Run it from a terminal inside the host Wayland session; the
 debug compositor appears as a separate window. Pass `--monitors COUNT` to set
 the total monitor count from 1 to 8; the nested display is the first monitor,
 and any additional monitors are created as 1920x1080 headless outputs named
-`lattice-debug-2`, `lattice-debug-3`, and so on. For example,
+`plainroot-debug-2`, `plainroot-debug-3`, and so on. For example,
 `just debug-session --monitors 3` starts the nested display plus two virtual
 monitors. It uses its own Wayland runtime
 directory, XDG config/data/cache/state directories, D-Bus session, settings
@@ -78,25 +78,25 @@ gets display and input only through the host Wayland socket. These checks
 intentionally make the recipe fail outside a Wayland session.
 The runtime path stays short enough for Hyprland's Unix-domain IPC socket.
 On exit, the last Hyprland log is saved to
-`$XDG_STATE_HOME/lattice-desktop/debug-session/hyprland.log` (or
-`~/.local/state/lattice-desktop/debug-session/hyprland.log`).
+`$XDG_STATE_HOME/plainroot/desktop/debug-session/hyprland.log` (or
+`~/.local/state/plainroot/desktop/debug-session/hyprland.log`).
 
 From WezTerm inside that debug session, capture or record a specific output:
 
 ```sh
-just debug-screenshot lattice-debug-2
-just debug-screenshot lattice-debug-2 0.75
-just debug-record lattice-debug-2
+just debug-screenshot plainroot-debug-2
+just debug-screenshot plainroot-debug-2 0.75
+just debug-record plainroot-debug-2
 ```
 
 Screenshots accept an optional delay in seconds (default `0`), including
 fractional values such as `0.75`, useful for capturing transient UI. Both
-recipes save timestamped files under `$HOME/lattice-debug-data`. Press `Ctrl+C`
+recipes save timestamped files under `$HOME/plainroot-debug-data`. Press `Ctrl+C`
 to stop recording. They use `grim` and `wf-recorder` respectively.
 
 The small config disables animations, blur, and shadows, starts WezTerm, and
-launches the build-tree `lattice-wallpaperd`. `ALT + SUPER + RETURN` opens
-WezTerm and `ALT + SUPER + A` opens the build-tree `lattice-appearance`.
+launches the build-tree `plainroot-wallpaperd`. `ALT + SUPER + RETURN` opens
+WezTerm and `ALT + SUPER + A` opens the build-tree `plainroot-appearance`.
 `ALT + SUPER + 1..9` switches workspaces, `ALT + SUPER + LEFT/RIGHT` moves
 between adjacent workspaces, and adding `SHIFT` to a number shortcut moves the
 focused window to that workspace. `ALT + SUPER + SHIFT + Q` exits the debug
@@ -108,9 +108,9 @@ HYPRLAND_BIN=/mnt/store/myos/Hyprland/auto-build/Hyprland just debug-session
 ```
 
 The wallpaper config defaults to
-`$XDG_CONFIG_HOME/lattice-wallpaperd/01-calm-coast.lua` (or
-`~/.config/lattice-wallpaperd/01-calm-coast.lua`); override it with
-`LATTICE_WALLPAPERD_CONFIG`. `just run-showcase` can then be run from WezTerm
+`$XDG_CONFIG_HOME/plainroot/wallpaperd/01-calm-coast.lua` (or
+`~/.config/plainroot/wallpaperd/01-calm-coast.lua`); override it with
+`PLAINROOT_WALLPAPERD_CONFIG`. `just run-showcase` can then be run from WezTerm
 inside the debug session. It uses the build-tree shared libraries, so no stage
 or reinstall is needed while developing. `just stage` remains available for a
 later staged-install workflow and writes under `.stage/usr` without replacing
@@ -119,9 +119,9 @@ refresh the staged prefix, then launch with staged libraries. The update,
 rebuild, and staging steps can each be controlled with their environment
 options described above.
 
-Set `LATTICE_BUILD_ROOT`, `LATTICE_BUILD_TYPE`, `LATTICE_BUILD_JOBS`,
-`LATTICE_PREFIX`, or `LATTICE_STAGE_ROOT` to override the corresponding local
-defaults. `LATTICE_UPDATE_REPOS=1` updates component worktrees before
+Set `PLAINROOT_BUILD_ROOT`, `PLAINROOT_BUILD_TYPE`, `PLAINROOT_BUILD_JOBS`,
+`PLAINROOT_PREFIX`, or `PLAINROOT_STAGE_ROOT` to override the corresponding local
+defaults. `PLAINROOT_UPDATE_REPOS=1` updates component worktrees before
 `run-showcase` or `run-staged`; review and commit the resulting gitlink changes
 when the updated set is ready. Use `just update` to advance component
 worktrees without building and launching a program.
@@ -129,12 +129,12 @@ worktrees without building and launching a program.
 ## Components
 
 The submodules include the shared libraries, applications, documentation, and
-art assets. `lattice-panel` currently provides an empty black top panel on each
-available output. The workspace also builds `lattice-system-info` for read-only
-host metrics, `lattice-audio-visualizer` for renderer-neutral audio
-visualization, and `lattice-canvas-lua` for reusable Lua-driven 2D views. The
+art assets. `plainroot-panel` currently provides an empty black top panel on each
+available output. The workspace also builds `plainroot-system-info` for read-only
+host metrics, `plainroot-audio-visualizer` for renderer-neutral audio
+visualization, and `plainroot-canvas-lua` for reusable Lua-driven 2D views. The
 build order places each library before its consumers. `third_party/md4c` pins
-the upstream Markdown parser required by `lattice-ui-mdviewer`.
+the upstream Markdown parser required by `plainroot-ui-mdviewer`.
 
 ## License
 

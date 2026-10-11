@@ -1,4 +1,4 @@
--- Small, isolated Hyprland config for testing Lattice applications.
+-- Small, isolated Hyprland config for testing PlainrootDE applications.
 -- This file does not load the user's normal Hyprland configuration.
 
 hl.monitor({
@@ -32,7 +32,7 @@ hl.config({
 })
 
 hl.bind("ALT + SUPER + RETURN", hl.dsp.exec_cmd("wezterm"))
-hl.bind("ALT + SUPER + A", hl.dsp.exec_cmd([["$LATTICE_APPEARANCE_BIN"]]))
+hl.bind("ALT + SUPER + A", hl.dsp.exec_cmd([["$PLAINROOT_APPEARANCE_BIN"]]))
 hl.bind("ALT + SUPER + Q", hl.dsp.window.close())
 hl.bind("ALT + SUPER + SHIFT + Q", hl.dsp.exit())
 hl.bind("ALT + SUPER + LEFT", hl.dsp.focus({ workspace = "e-1" }))
@@ -46,5 +46,5 @@ for workspace = 1, 9 do
 end
 
 hl.on("hyprland.start", function()
-    hl.exec_cmd([["$LATTICE_DEBUG_MONITOR_SETUP"]])
+    hl.exec_cmd([["$PLAINROOT_DEBUG_MONITOR_SETUP"]])
 end)

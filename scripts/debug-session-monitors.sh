@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
-monitor_count="${LATTICE_DEBUG_MONITOR_COUNT:-1}"
+monitor_count="${PLAINROOT_DEBUG_MONITOR_COUNT:-1}"
 if [[ ! "$monitor_count" =~ ^[1-8]$ ]]; then
-  printf 'error: invalid LATTICE_DEBUG_MONITOR_COUNT: %s\n' "$monitor_count" >&2
+  printf 'error: invalid PLAINROOT_DEBUG_MONITOR_COUNT: %s\n' "$monitor_count" >&2
   exit 2
 fi
 
 for ((index = 2; index <= monitor_count; ++index)); do
-  name="lattice-debug-$index"
+  name="plainroot-debug-$index"
   if ! hyprctl output create headless "$name"; then
     printf 'error: failed to create debug monitor %s\n' "$name" >&2
     exit 1
@@ -21,4 +21,4 @@ for ((index = 2; index <= monitor_count; ++index)); do
 done
 
 hyprctl dispatch exec wezterm
-hyprctl dispatch exec "\"$LATTICE_WALLPAPERD_BIN\" --run --headless --debug --config \"$LATTICE_WALLPAPERD_CONFIG\""
+hyprctl dispatch exec "\"$PLAINROOT_WALLPAPERD_BIN\" --run --headless --debug --config \"$PLAINROOT_WALLPAPERD_CONFIG\""

@@ -10,7 +10,7 @@ return {
   },
   plugins = {
     {
-      path = "../build/lattice-wallpaperd/liblattice-sound-visualizer.so",
+      path = "../build/plainroot-wallpaperd/libplainroot-sound-visualizer.so",
       settings = {
         view = "bars",
         output = "eDP-1",
