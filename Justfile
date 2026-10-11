@@ -1,6 +1,6 @@
 set shell := ["bash", "-euo", "pipefail", "-c"]
 
-# Locale selector for lattice-about: system, en, de, or ar.
+# Locale selector for lattice-about: system, en, de, ru, ar, or he.
 locale := "system"
 
 default:
@@ -75,9 +75,11 @@ run-about *args: _prepare-run
     case "$locale" in
         en) selected_locale="en_US.utf8" ;;
         de) selected_locale="de_DE.utf8" ;;
+        ru) selected_locale="ru_RU.utf8" ;;
         ar) selected_locale="ar_EG.utf8" ;;
+        he) selected_locale="he_IL.utf8" ;;
         *)
-            echo "Unsupported locale '$locale' (choose system, en, de, or ar)." >&2
+            echo "Unsupported locale '$locale' (choose system, en, de, ru, ar, or he)." >&2
             exit 2
             ;;
     esac
