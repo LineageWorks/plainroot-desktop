@@ -123,8 +123,8 @@ fractional values such as `0.75`, useful for capturing transient UI. Both
 recipes save timestamped files under `$HOME/plainroot-debug-data`. Press `Ctrl+C`
 to stop recording. They use `grim` and `wf-recorder` respectively.
 
-The small config disables animations, blur, and shadows, starts a terminal
-(WezTerm in the current config), and launches the build-tree
+The small config disables animations, blur, and shadows, starts a terminal, and
+launches the build-tree
 `plainroot-wallpaperd`. `ALT + SUPER + RETURN` opens the configured terminal and
 `ALT + SUPER + A` opens the build-tree `plainroot-appearance`.
 `ALT + SUPER + 1..9` switches workspaces, `ALT + SUPER + LEFT/RIGHT` moves
