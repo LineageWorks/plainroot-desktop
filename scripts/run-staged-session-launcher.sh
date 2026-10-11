@@ -63,6 +63,8 @@ cleanup_session() {
   fi
 }
 trap cleanup_session EXIT
+trap 'exit 143' TERM
+trap 'exit 130' INT
 
 settingsd_bin="$PLAINROOT_STAGED_PREFIX/bin/plainroot-settingsd"
 if [[ ! -x "$settingsd_bin" ]]; then

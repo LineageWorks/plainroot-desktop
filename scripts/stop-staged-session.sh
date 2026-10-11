@@ -53,6 +53,12 @@ collect_descendants() {
 
 mapfile -t session_processes < <(collect_descendants "$session_pid")
 for process_pid in "${session_processes[@]}"; do
+  if [[ "$process_pid" == "$BASHPID" ]]; then
+    printf 'error: run just stop-staged-session from another terminal; this shell is inside the staged session\n' >&2
+    exit 2
+  fi
+done
+for process_pid in "${session_processes[@]}"; do
   kill -TERM "$process_pid" 2>/dev/null || true
 done
 kill -TERM "$session_pid" 2>/dev/null || true
