@@ -181,6 +181,10 @@ run-wallpaperd-ui-scene-tests *args: _prepare-run
 run-staged *args:
     ./scripts/run-staged.sh {{args}}
 
+# Run a staged program with a private D-Bus session and staged settingsd.
+run-staged-session *args:
+    ./scripts/run-staged-session.sh {{args}}
+
 # Update submodules to their configured branches; review and commit the pins.
 update:
     git submodule update --remote --merge

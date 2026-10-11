@@ -31,6 +31,7 @@ just run-showcase # build workspace if needed, then run from the build tree
 just run-panel   # build workspace if needed, then run the black panel
 just run-audio-visualizer-test # run the standalone visualizer demo
 just run-staged PROGRAM [ARGS...] # build, stage, then run
+just run-staged-session PROGRAM [ARGS...] # run staged with private D-Bus/settingsd
 just status       # show pinned submodule commits
 just update       # update submodules to their configured branches
 ```
@@ -58,6 +59,14 @@ before either run task. For `run-staged`, set `PLAINROOT_STAGE=0` to skip
 refreshing `.stage/usr` and reuse its current contents; the staged prefix must
 already exist. `PLAINROOT_STAGE=1` (the default) refreshes it from the workspace
 build outputs.
+
+Use `just run-staged-session PROGRAM [ARGS...]` when an application needs
+`plainroot-settingsd` from the staged prefix. It starts a private D-Bus session,
+launches `.stage/usr/bin/plainroot-settingsd`, and gives both processes temporary
+XDG config/data/cache/state directories. Those settings and compatibility files
+are removed when the application exits, leaving the host session bus and saved
+settings untouched. This runner does not start a full desktop session or its
+portal services; use `just debug-session` for nested Hyprland testing.
 
 `just debug-session` builds the workspace and starts Hyprland nested inside the
 current Wayland session, using `config/hyprland-debug.lua` without loading the
