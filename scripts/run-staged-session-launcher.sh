@@ -8,6 +8,62 @@ if (($# == 0)); then
 fi
 app=("$@")
 
+if [[ -z "${XDG_RUNTIME_DIR:-}" || ! -d "$XDG_RUNTIME_DIR" || \
+      ! -w "$XDG_RUNTIME_DIR" ]]; then
+  printf 'error: a writable XDG_RUNTIME_DIR is required for staged sessions\n' >&2
+  exit 1
+fi
+if [[ "$(stat -c '%u' -- "$XDG_RUNTIME_DIR")" != "$UID" ]]; then
+  printf 'error: XDG_RUNTIME_DIR is not owned by the current user: %s\n' \
+    "$XDG_RUNTIME_DIR" >&2
+  exit 1
+fi
+if ! command -v flock >/dev/null 2>&1; then
+  printf 'error: flock is required to manage staged sessions safely\n' >&2
+  exit 1
+fi
+
+control_dir="$XDG_RUNTIME_DIR/plainroot-staged-session"
+lock_file="$control_dir/lock"
+pid_file="$control_dir/launcher.pid"
+if [[ -L "$control_dir" ]]; then
+  printf 'error: staged-session control path must not be a symlink: %s\n' \
+    "$control_dir" >&2
+  exit 1
+fi
+mkdir -m 700 -p -- "$control_dir"
+if [[ "$(stat -c '%u' -- "$control_dir")" != "$UID" ]]; then
+  printf 'error: staged-session control path is not owned by the current user: %s\n' \
+    "$control_dir" >&2
+  exit 1
+fi
+chmod 700 -- "$control_dir"
+exec 9>"$lock_file"
+chmod 600 -- "$lock_file"
+if ! flock -n 9; then
+  old_pid="$(cat -- "$pid_file" 2>/dev/null || true)"
+  if [[ "$old_pid" =~ ^[1-9][0-9]*$ ]]; then
+    printf 'error: a staged session is already running (PID %s)\n' \
+      "$old_pid" >&2
+  else
+    printf 'error: another staged session is starting\n' >&2
+  fi
+  exit 1
+fi
+printf '%s\n' "$BASHPID" > "$pid_file"
+chmod 600 "$pid_file"
+
+session_root=""
+cleanup_session() {
+  if [[ -n "$session_root" ]]; then
+    rm -rf -- "$session_root"
+  fi
+  if [[ "$(cat -- "$pid_file" 2>/dev/null || true)" == "$BASHPID" ]]; then
+    rm -f -- "$pid_file"
+  fi
+}
+trap cleanup_session EXIT
+
 settingsd_bin="$PLAINROOT_STAGED_PREFIX/bin/plainroot-settingsd"
 if [[ ! -x "$settingsd_bin" ]]; then
   printf 'error: staged settingsd is missing: %s\nRun just stage first.\n' \
@@ -21,10 +77,6 @@ if [[ ! -d "$runtime_base" || ! -w "$runtime_base" ]]; then
 fi
 session_root="$(mktemp -d "$runtime_base/pr.XXXXXX")"
 chmod 700 "$session_root"
-cleanup_session() {
-  rm -rf -- "$session_root"
-}
-trap cleanup_session EXIT
 
 cat > "$session_root/dbus-session.conf" <<EOF
 <busconfig>
@@ -43,4 +95,4 @@ printf 'Starting staged session with settingsd: %s\n' "$settingsd_bin"
 printf 'Temporary session data: %s (removed on exit)\n' "$session_root"
 dbus-run-session --config-file="$session_root/dbus-session.conf" -- \
   "$ROOT_DIR/scripts/run-staged-session-child.sh" \
-  "$session_root" "$settingsd_bin" "${app[@]}"
+  "$session_root" "$settingsd_bin" "${app[@]}" 9>&-

@@ -33,6 +33,7 @@ just run-audio-visualizer-test # run the standalone visualizer demo
 just run-staged PROGRAM [ARGS...] # build, stage, then run
 just run-staged-session PROGRAM [ARGS...] # run staged with private D-Bus/settingsd
 just staged-session # open a shell in a persistent staged session
+just stop-staged-session # stop it from another terminal
 just status       # show pinned submodule commits
 just update       # update submodules to their configured branches
 ```
@@ -80,7 +81,9 @@ plainroot-appearance --debug
 
 The private bus and temporary settings remain available until you exit that
 shell. Set `PLAINROOT_REBUILD=0 PLAINROOT_STAGE=0` before `just staged-session`
-to reuse the existing build and stage.
+to reuse the existing build and stage. To stop the session from another
+terminal, run `just stop-staged-session`; it signals the staged session and its
+child processes, then the runner removes its temporary bus and settings data.
 
 `just debug-session` builds the workspace and starts Hyprland nested inside the
 current Wayland session, using `config/hyprland-debug.lua` without loading the

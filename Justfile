@@ -189,6 +189,10 @@ run-staged-session *args:
 staged-session:
     ./scripts/run-staged-session.sh bash
 
+# Stop the staged session and its child processes from another terminal.
+stop-staged-session:
+    ./scripts/stop-staged-session.sh
+
 # Update submodules to their configured branches; review and commit the pins.
 update:
     git submodule update --remote --merge
