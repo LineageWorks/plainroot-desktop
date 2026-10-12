@@ -1,6 +1,6 @@
 set shell := ["bash", "-euo", "pipefail", "-c"]
 
-# Locale selector for plainroot-about: system, en, de, ru, ar, or he.
+# Locale selector for localized consumer apps: system, en, de, ru, ar, or he.
 locale := "system"
 
 default:
@@ -84,6 +84,14 @@ run-about *args: _prepare-run
             ;;
     esac
     exec env -u LC_ALL -u LANGUAGE LC_MESSAGES="$selected_locale" PLAINROOT_I18N_LOCALE_DIR="$locale_dir" "$app" {{args}}
+
+# Build the independent billiards consumer against workspace libraries.
+build-billiards:
+    ../plainroot-billiards/scripts/build.sh
+
+# Run the billiards consumer with the shared locale selector.
+run-billiards *args: build-billiards
+    ../plainroot-billiards/scripts/run.sh {{quote(locale)}} {{args}}
 
 run-appearance *args: _prepare-run
     ./build/plainroot-appearance/plainroot-appearance {{args}}
