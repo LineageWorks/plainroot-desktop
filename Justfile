@@ -63,27 +63,7 @@ _prepare-run:
 
 # Run an application executable from the workspace build tree.
 run-about *args: _prepare-run
-    #!/usr/bin/env bash
-    set -euo pipefail
-    locale={{quote(locale)}}
-    app="./build/plainroot-about/plainroot-about"
-    locale_dir="$PWD/build/plainroot-about/po"
-    if [[ "$locale" == "system" ]]; then
-        export PLAINROOT_I18N_LOCALE_DIR="$locale_dir"
-        exec "$app" {{args}}
-    fi
-    case "$locale" in
-        en) selected_locale="en_US.utf8" ;;
-        de) selected_locale="de_DE.utf8" ;;
-        ru) selected_locale="ru_RU.utf8" ;;
-        ar) selected_locale="ar_EG.utf8" ;;
-        he) selected_locale="he_IL.utf8" ;;
-        *)
-            echo "Unsupported locale '$locale' (choose system, en, de, ru, ar, or he)." >&2
-            exit 2
-            ;;
-    esac
-    exec env -u LC_ALL -u LANGUAGE LC_MESSAGES="$selected_locale" PLAINROOT_I18N_LOCALE_DIR="$locale_dir" "$app" {{args}}
+    ./scripts/run-localized.sh {{quote(locale)}} "$PWD/build/plainroot-about/po" ./build/plainroot-about/plainroot-about {{args}}
 
 # Build the independent billiards consumer against workspace libraries.
 build-billiards:
@@ -94,7 +74,7 @@ run-billiards *args: build-billiards
     ../plainroot-billiards/scripts/run.sh {{quote(locale)}} {{args}}
 
 run-appearance *args: _prepare-run
-    ./build/plainroot-appearance/plainroot-appearance {{args}}
+    ./scripts/run-localized.sh {{quote(locale)}} "$PWD/build/plainroot-appearance/po" ./build/plainroot-appearance/plainroot-appearance {{args}}
 
 run-settingsd *args: _prepare-run
     ./build/plainroot-settingsd/plainroot-settingsd {{args}}
@@ -104,7 +84,7 @@ run-wallpaperd *args: _prepare-run
 
 # Invoke the showcase from WezTerm inside the debug Hyprland session.
 run-showcase *args: _prepare-run
-    ./build/plainroot-toolkit/plainroot-toolkit-showcase {{args}}
+    ./scripts/run-localized.sh {{quote(locale)}} "" ./build/plainroot-toolkit/plainroot-toolkit-showcase {{args}}
 
 # Build if needed and run panels from the panel's optional configuration.
 run-panel *args: _prepare-run
