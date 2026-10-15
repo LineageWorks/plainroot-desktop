@@ -85,7 +85,7 @@ run-wallpaperd *args: _prepare-run
 
 # Invoke the showcase from WezTerm inside the debug Hyprland session.
 run-showcase *args: _prepare-run
-    ./scripts/run-localized.sh {{quote(locale)}} "" ./build/plainroot-toolkit/plainroot-toolkit-showcase {{args}}
+    ./scripts/run-localized.sh {{quote(locale)}} "$PWD/build/plainroot-toolkit/po" ./build/plainroot-toolkit/plainroot-toolkit-showcase {{args}}
 
 # Build if needed and run panels from the panel's optional configuration.
 run-panel *args: _prepare-run
