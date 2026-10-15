@@ -1,7 +1,8 @@
 set shell := ["bash", "-euo", "pipefail", "-c"]
 
-# Locale selector for localized consumer apps: system, en, de, ru, ar, or he.
-locale := "system"
+# Locale selector for localized consumer apps. Defaults to English; use
+# `just --set locale system run-showcase` to follow the session locale.
+locale := "en"
 
 default:
     @just --list

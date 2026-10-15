@@ -38,6 +38,9 @@ just status       # show pinned submodule commits
 just update       # update submodules to their configured branches
 ```
 
+Localized run recipes default to English. Select another supported locale with
+`just --set locale ru run-showcase`; use `system` to follow the session locale.
+
 `just --list` also shows a matching `run-*` command for each currently
 configured test executable. These commands run one binary for focused
 debugging; `just test` runs the full test suites.
