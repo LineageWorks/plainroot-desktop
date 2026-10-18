@@ -74,6 +74,14 @@ build-billiards:
 run-billiards *args: build-billiards
     ../plainroot-billiards/scripts/run.sh {{quote(locale)}} {{args}}
 
+# Build the independent calculator consumer against workspace libraries.
+build-calculator:
+    ../plainroot-calculator/scripts/build.sh
+
+# Run the calculator with the shared consumer locale selector.
+run-calculator *args: build-calculator
+    ../plainroot-calculator/scripts/run.sh {{quote(locale)}} {{args}}
+
 run-appearance *args: _prepare-run
     ./scripts/run-localized.sh {{quote(locale)}} "$PWD/build/plainroot-appearance/po" ./build/plainroot-appearance/plainroot-appearance {{args}}
 
