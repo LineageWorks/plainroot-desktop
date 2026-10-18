@@ -30,6 +30,7 @@ PROJECTS=(
   plainroot-wallpaperd
   plainroot-about
   plainroot-appearance
+  plainroot-calculator
 )
 
 usage() {

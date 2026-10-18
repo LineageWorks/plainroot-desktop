@@ -25,6 +25,7 @@ just debug-screenshot MONITOR [DELAY_SECONDS] # capture one debug-session monito
 just debug-record MONITOR # record one debug-session monitor
 just run-about     # run the About application
 just run-appearance # run the appearance application
+just run-calculator # run the calculator application
 just run-settingsd # run the settings service in the foreground
 just run-wallpaperd [ARGS...] # run wallpaperd with the supplied options
 just run-showcase # build workspace if needed, then run from the build tree
@@ -40,6 +41,8 @@ just update       # update submodules to their configured branches
 
 Localized run recipes default to English. Select another supported locale with
 `just --set locale ru run-showcase`; use `system` to follow the session locale.
+The calculator is built and staged with the desktop workspace and requires the
+system `libqalculate` development package.
 
 `just --list` also shows a matching `run-*` command for each currently
 configured test executable. These commands run one binary for focused

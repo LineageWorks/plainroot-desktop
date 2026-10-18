@@ -90,3 +90,7 @@
 	path = third_party/material-color-utilities
 	url = https://github.com/material-foundation/material-color-utilities.git
 	branch = main
+[submodule "plainroot-calculator"]
+	path = plainroot-calculator
+	url = git@github.com:LineageWorks/plainroot-calculator.git
+	branch = main
