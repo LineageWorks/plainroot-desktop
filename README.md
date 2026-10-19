@@ -20,7 +20,7 @@ just              # list available tasks
 just build        # configure and build all Meson components
 just test         # build, then run each component's Meson tests
 just stage        # install to .stage/usr without sudo or system changes
-just debug-session [--monitors COUNT] [--phone | --tablet | --phone-size WxH | --tablet-size WxH] # nested Hyprland device window
+just debug-session [--monitors COUNT] [--phone | --tablet | --phone-size WxH | --tablet-size WxH] [--orientation portrait|landscape] # nested Hyprland device window
 just debug-screenshot MONITOR [DELAY_SECONDS] # capture one debug-session monitor after an optional delay
 just debug-record MONITOR # record one debug-session monitor
 just run-about     # run the About application
@@ -102,14 +102,18 @@ the total monitor count from 1 to 8; the nested display is the first monitor,
 and any additional monitors are created as 1920x1080 headless outputs named
 `plainroot-debug-2`, `plainroot-debug-3`, and so on. For example,
 `just debug-session --monitors 3` starts the nested display plus two virtual
-monitors. `just debug-session --phone` opens a floating 390x844 nested display
-window; `just debug-session --tablet` opens a floating 768x1024 window. The
-host Hyprland session floats and sizes only the nested compositor window.
-`--phone-size 412x915` and `--tablet-size 800x1024` select custom dimensions.
-Choose one profile per session. Device profiles require a Hyprland host and
-change the nested display's logical size; they do not emulate device pixel
-density or touch hardware. If `--monitors` is also supplied, its count includes
-the nested display and any additional monitors are 1920x1080 headless outputs.
+monitors. `just debug-session --phone` opens a floating 390x844 portrait
+display window; `just debug-session --tablet` opens a floating 768x1024 portrait
+window. Add `--orientation landscape` to rotate either profile's logical size,
+for example `just debug-session --phone --orientation landscape` opens at
+844x390. The preset orientation is portrait. For custom dimensions, orientation
+swaps width and height when needed; `--phone-size 412x915 --orientation landscape`
+opens at 915x412. The host Hyprland session floats and sizes only the nested
+compositor window. Choose one profile per session. Device profiles
+require a Hyprland host and change the nested display's logical size; they do
+not emulate device pixel density or touch hardware. If `--monitors` is also
+supplied, its count includes the nested display and any additional monitors are
+1920x1080 headless outputs.
 The session uses its own Wayland runtime
 directory, XDG config/data/cache/state directories, D-Bus session, settings
 database, and in-memory GSettings backend. Its private D-Bus configuration does

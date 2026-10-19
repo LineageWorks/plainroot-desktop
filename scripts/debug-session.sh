@@ -8,14 +8,16 @@ DEVICE_PROFILE=""
 DEVICE_SIZE=""
 DEVICE_WIDTH=""
 DEVICE_HEIGHT=""
+ORIENTATION_OVERRIDE=""
 HOST_HYPRLAND_INSTANCE_SIGNATURE="${HYPRLAND_INSTANCE_SIGNATURE:-}"
 usage() {
-  printf 'Usage: %s [--monitors COUNT] [--phone | --phone-size WxH | --tablet | --tablet-size WxH]\n' "${0##*/}"
+  printf 'Usage: %s [--monitors COUNT] [--phone | --phone-size WxH | --tablet | --tablet-size WxH] [--orientation portrait|landscape]\n' "${0##*/}"
   printf '  COUNT includes the nested display and may be from 1 to 8 (default: 1).\n'
   printf '  --phone opens a floating 390x844 nested display window.\n'
   printf '  --phone-size overrides its size, for example 412x915.\n'
   printf '  --tablet opens a floating 768x1024 nested display window.\n'
   printf '  --tablet-size overrides its size, for example 800x1024.\n'
+  printf '  --orientation sets either profile to portrait or landscape; presets default to portrait.\n'
   printf '  Device profiles require a Hyprland host session.\n'
 }
 while (($#)); do
@@ -94,6 +96,26 @@ while (($#)); do
       DEVICE_SIZE="${1#*=}"
       shift
       ;;
+    --orientation)
+      if (($# < 2)); then
+        usage >&2
+        exit 2
+      fi
+      if [[ "$2" != portrait && "$2" != landscape ]]; then
+        printf 'error: orientation must be portrait or landscape\n' >&2
+        exit 2
+      fi
+      ORIENTATION_OVERRIDE="$2"
+      shift 2
+      ;;
+    --orientation=*)
+      ORIENTATION_OVERRIDE="${1#*=}"
+      if [[ "$ORIENTATION_OVERRIDE" != portrait && "$ORIENTATION_OVERRIDE" != landscape ]]; then
+        printf 'error: orientation must be portrait or landscape\n' >&2
+        exit 2
+      fi
+      shift
+      ;;
     --help|-h)
       usage
       exit 0
@@ -120,6 +142,35 @@ if [[ -n "$DEVICE_SIZE" ]]; then
        DEVICE_HEIGHT < 240 || DEVICE_HEIGHT > 8192)); then
     printf 'error: device size must be WIDTHxHEIGHT, from 240 to 8192 pixels per side\n' >&2
     exit 2
+  fi
+fi
+if [[ -n "$ORIENTATION_OVERRIDE" && -z "$DEVICE_PROFILE" ]]; then
+  printf 'error: --orientation requires --phone, --phone-size, --tablet, or --tablet-size\n' >&2
+  exit 2
+fi
+if [[ -n "$ORIENTATION_OVERRIDE" ]]; then
+  case "$ORIENTATION_OVERRIDE" in
+    landscape)
+      if ((DEVICE_WIDTH < DEVICE_HEIGHT)); then
+        swap="$DEVICE_WIDTH"
+        DEVICE_WIDTH="$DEVICE_HEIGHT"
+        DEVICE_HEIGHT="$swap"
+      fi
+      ;;
+    portrait)
+      if ((DEVICE_WIDTH > DEVICE_HEIGHT)); then
+        swap="$DEVICE_WIDTH"
+        DEVICE_WIDTH="$DEVICE_HEIGHT"
+        DEVICE_HEIGHT="$swap"
+      fi
+      ;;
+  esac
+fi
+if [[ -n "$DEVICE_PROFILE" ]]; then
+  if ((DEVICE_WIDTH > DEVICE_HEIGHT)); then
+    DEVICE_ORIENTATION=landscape
+  else
+    DEVICE_ORIENTATION=portrait
   fi
 fi
 if [[ -n "$DEVICE_PROFILE" ]]; then
@@ -292,8 +343,8 @@ printf 'Hyprland config: %s/config/hyprland-debug.lua\n' "$ROOT_DIR"
 printf 'Wallpaper config: %s\n' "$WALLPAPERD_CONFIG"
 printf 'Nested monitor count: %s\n' "$MONITOR_COUNT"
 if [[ -n "$DEVICE_PROFILE" ]]; then
-  printf 'Floating %s-sized nested display window: %s\n' \
-    "$DEVICE_PROFILE" "$DEVICE_SIZE"
+  printf 'Floating %s-sized nested display window: %sx%s (%s)\n' \
+    "$DEVICE_PROFILE" "$DEVICE_WIDTH" "$DEVICE_HEIGHT" "$DEVICE_ORIENTATION"
 fi
 printf 'Runtime and user data: %s\n' "$DEBUG_RUNTIME_DIR"
 printf 'Private XDG data: %s\n' "$ISOLATION_ROOT"
