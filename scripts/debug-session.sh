@@ -4,9 +4,12 @@ set -Eeuo pipefail
 ROOT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)"
 HYPRLAND_BIN="${HYPRLAND_BIN:-Hyprland}"
 MONITOR_COUNT="${PLAINROOT_DEBUG_MONITOR_COUNT:-1}"
+PHONE_SIZE=""
 usage() {
-  printf 'Usage: %s [--monitors COUNT]\n' "${0##*/}"
+  printf 'Usage: %s [--monitors COUNT] [--phone | --phone-size WIDTHxHEIGHT]\n' "${0##*/}"
   printf '  COUNT includes the nested display and may be from 1 to 8 (default: 1).\n'
+  printf '  --phone adds and focuses a 390x844 headless monitor.\n'
+  printf '  --phone-size overrides its logical resolution, for example 412x915.\n'
 }
 while (($#)); do
   case "$1" in
@@ -22,6 +25,22 @@ while (($#)); do
       MONITOR_COUNT="${1#*=}"
       shift
       ;;
+    --phone)
+      PHONE_SIZE="390x844"
+      shift
+      ;;
+    --phone-size)
+      if (($# < 2)); then
+        usage >&2
+        exit 2
+      fi
+      PHONE_SIZE="$2"
+      shift 2
+      ;;
+    --phone-size=*)
+      PHONE_SIZE="${1#*=}"
+      shift
+      ;;
     --help|-h)
       usage
       exit 0
@@ -33,9 +52,25 @@ while (($#)); do
       ;;
   esac
 done
+if [[ -n "$PHONE_SIZE" && "$MONITOR_COUNT" == 1 ]]; then
+  MONITOR_COUNT=2
+fi
 if [[ ! "$MONITOR_COUNT" =~ ^[1-8]$ ]]; then
   printf 'error: monitor count must be an integer from 1 to 8\n' >&2
   exit 2
+fi
+if [[ -n "$PHONE_SIZE" ]]; then
+  if [[ ! "$PHONE_SIZE" =~ ^([0-9]{3,4})x([0-9]{3,4})$ ]]; then
+    printf 'error: phone size must be WIDTHxHEIGHT, from 240 to 8192 pixels per side\n' >&2
+    exit 2
+  fi
+  phone_width=$((10#${BASH_REMATCH[1]}))
+  phone_height=$((10#${BASH_REMATCH[2]}))
+  if ((phone_width < 240 || phone_width > 8192 ||
+       phone_height < 240 || phone_height > 8192)); then
+    printf 'error: phone size must be WIDTHxHEIGHT, from 240 to 8192 pixels per side\n' >&2
+    exit 2
+  fi
 fi
 WALLPAPERD_BIN="${PLAINROOT_WALLPAPERD_BIN:-$ROOT_DIR/build/plainroot-wallpaperd/plainroot-wallpaperd}"
 APPEARANCE_BIN="${PLAINROOT_APPEARANCE_BIN:-$ROOT_DIR/build/plainroot-appearance/plainroot-appearance}"
@@ -128,6 +163,7 @@ export PLAINROOT_APPEARANCE_BIN="$APPEARANCE_BIN"
 export PLAINROOT_WALLPAPERD_CONFIG="$WALLPAPERD_CONFIG"
 export PLAINROOT_WALLPAPERD_INSTANCE_ID="plainroot-debug"
 export PLAINROOT_DEBUG_MONITOR_COUNT="$MONITOR_COUNT"
+export PLAINROOT_DEBUG_PHONE_SIZE="$PHONE_SIZE"
 export PLAINROOT_DEBUG_MONITOR_SETUP="$ROOT_DIR/scripts/debug-session-monitors.sh"
 
 STATE_HOME="${XDG_STATE_HOME:-$HOME/.local/state}"
@@ -196,6 +232,9 @@ printf 'Starting nested debug Hyprland: %s\n' "$HYPRLAND_BIN"
 printf 'Hyprland config: %s/config/hyprland-debug.lua\n' "$ROOT_DIR"
 printf 'Wallpaper config: %s\n' "$WALLPAPERD_CONFIG"
 printf 'Nested monitor count: %s\n' "$MONITOR_COUNT"
+if [[ -n "$PHONE_SIZE" ]]; then
+  printf 'Phone-sized headless monitor: %s (plainroot-debug-2)\n' "$PHONE_SIZE"
+fi
 printf 'Runtime and user data: %s\n' "$DEBUG_RUNTIME_DIR"
 printf 'Private XDG data: %s\n' "$ISOLATION_ROOT"
 

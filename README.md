@@ -20,7 +20,7 @@ just              # list available tasks
 just build        # configure and build all Meson components
 just test         # build, then run each component's Meson tests
 just stage        # install to .stage/usr without sudo or system changes
-just debug-session [--monitors COUNT] # build and start an isolated nested Hyprland session
+just debug-session [--monitors COUNT] [--phone | --phone-size WxH] # isolated nested Hyprland session
 just debug-screenshot MONITOR [DELAY_SECONDS] # capture one debug-session monitor after an optional delay
 just debug-record MONITOR # record one debug-session monitor
 just run-about     # run the About application
@@ -102,7 +102,12 @@ the total monitor count from 1 to 8; the nested display is the first monitor,
 and any additional monitors are created as 1920x1080 headless outputs named
 `plainroot-debug-2`, `plainroot-debug-3`, and so on. For example,
 `just debug-session --monitors 3` starts the nested display plus two virtual
-monitors. It uses its own Wayland runtime
+monitors. `just debug-session --phone` adds and focuses a 390x844 headless
+output named `plainroot-debug-2`; use `--phone-size 412x915` to choose another
+logical resolution. This is a display-size profile and does not emulate device
+pixel density or touch hardware. If `--monitors` is also supplied, the count
+includes the nested display and phone output; the phone profile raises a count
+of 1 to 2 automatically. It uses its own Wayland runtime
 directory, XDG config/data/cache/state directories, D-Bus session, settings
 database, and in-memory GSettings backend. Its private D-Bus configuration does
 not activate the host desktop portal services. Hyprland's systemd environment

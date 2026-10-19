@@ -36,6 +36,7 @@ reload-services:
     systemctl --user daemon-reload
 
 # Build locally, then run a separate Hyprland session with the debug Lua config.
+# Add --phone for a focused 390x844 headless output; --phone-size overrides it.
 debug-session *args: build
     ./scripts/debug-session.sh {{args}}
 
