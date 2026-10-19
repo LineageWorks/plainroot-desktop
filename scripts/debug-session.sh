@@ -6,13 +6,17 @@ HYPRLAND_BIN="${HYPRLAND_BIN:-Hyprland}"
 MONITOR_COUNT="${PLAINROOT_DEBUG_MONITOR_COUNT:-1}"
 DEVICE_PROFILE=""
 DEVICE_SIZE=""
+DEVICE_WIDTH=""
+DEVICE_HEIGHT=""
+HOST_HYPRLAND_INSTANCE_SIGNATURE="${HYPRLAND_INSTANCE_SIGNATURE:-}"
 usage() {
   printf 'Usage: %s [--monitors COUNT] [--phone | --phone-size WxH | --tablet | --tablet-size WxH]\n' "${0##*/}"
   printf '  COUNT includes the nested display and may be from 1 to 8 (default: 1).\n'
-  printf '  --phone adds and focuses a 390x844 headless monitor.\n'
-  printf '  --phone-size overrides its logical resolution, for example 412x915.\n'
-  printf '  --tablet adds and focuses an 800x1280 headless monitor.\n'
-  printf '  --tablet-size overrides its logical resolution, for example 1024x1366.\n'
+  printf '  --phone opens a floating 390x844 nested display window.\n'
+  printf '  --phone-size overrides its size, for example 412x915.\n'
+  printf '  --tablet opens a floating 768x1024 nested display window.\n'
+  printf '  --tablet-size overrides its size, for example 800x1024.\n'
+  printf '  Device profiles require a Hyprland host session.\n'
 }
 while (($#)); do
   case "$1" in
@@ -65,7 +69,7 @@ while (($#)); do
         exit 2
       fi
       DEVICE_PROFILE=tablet
-      DEVICE_SIZE="800x1280"
+      DEVICE_SIZE="768x1024"
       shift
       ;;
     --tablet-size)
@@ -101,9 +105,6 @@ while (($#)); do
       ;;
   esac
 done
-if [[ -n "$DEVICE_PROFILE" && "$MONITOR_COUNT" == 1 ]]; then
-  MONITOR_COUNT=2
-fi
 if [[ ! "$MONITOR_COUNT" =~ ^[1-8]$ ]]; then
   printf 'error: monitor count must be an integer from 1 to 8\n' >&2
   exit 2
@@ -113,12 +114,22 @@ if [[ -n "$DEVICE_SIZE" ]]; then
     printf 'error: device size must be WIDTHxHEIGHT, from 240 to 8192 pixels per side\n' >&2
     exit 2
   fi
-  device_width=$((10#${BASH_REMATCH[1]}))
-  device_height=$((10#${BASH_REMATCH[2]}))
-  if ((device_width < 240 || device_width > 8192 ||
-       device_height < 240 || device_height > 8192)); then
+  DEVICE_WIDTH=$((10#${BASH_REMATCH[1]}))
+  DEVICE_HEIGHT=$((10#${BASH_REMATCH[2]}))
+  if ((DEVICE_WIDTH < 240 || DEVICE_WIDTH > 8192 ||
+       DEVICE_HEIGHT < 240 || DEVICE_HEIGHT > 8192)); then
     printf 'error: device size must be WIDTHxHEIGHT, from 240 to 8192 pixels per side\n' >&2
     exit 2
+  fi
+fi
+if [[ -n "$DEVICE_PROFILE" ]]; then
+  if [[ -z "$HOST_HYPRLAND_INSTANCE_SIGNATURE" ]]; then
+    printf 'error: --phone and --tablet require a Hyprland host session to size the floating window\n' >&2
+    exit 1
+  fi
+  if ! HOST_HYPRCTL_BIN="$(command -v hyprctl)" || ! command -v python3 >/dev/null 2>&1; then
+    printf 'error: device profiles require hyprctl and python3\n' >&2
+    exit 1
   fi
 fi
 WALLPAPERD_BIN="${PLAINROOT_WALLPAPERD_BIN:-$ROOT_DIR/build/plainroot-wallpaperd/plainroot-wallpaperd}"
@@ -212,7 +223,6 @@ export PLAINROOT_APPEARANCE_BIN="$APPEARANCE_BIN"
 export PLAINROOT_WALLPAPERD_CONFIG="$WALLPAPERD_CONFIG"
 export PLAINROOT_WALLPAPERD_INSTANCE_ID="plainroot-debug"
 export PLAINROOT_DEBUG_MONITOR_COUNT="$MONITOR_COUNT"
-export PLAINROOT_DEBUG_DEVICE_SIZE="$DEVICE_SIZE"
 export PLAINROOT_DEBUG_MONITOR_SETUP="$ROOT_DIR/scripts/debug-session-monitors.sh"
 
 STATE_HOME="${XDG_STATE_HOME:-$HOME/.local/state}"
@@ -282,17 +292,20 @@ printf 'Hyprland config: %s/config/hyprland-debug.lua\n' "$ROOT_DIR"
 printf 'Wallpaper config: %s\n' "$WALLPAPERD_CONFIG"
 printf 'Nested monitor count: %s\n' "$MONITOR_COUNT"
 if [[ -n "$DEVICE_PROFILE" ]]; then
-  printf '%s-sized headless monitor: %s (plainroot-debug-2)\n' \
+  printf 'Floating %s-sized nested display window: %s\n' \
     "$DEVICE_PROFILE" "$DEVICE_SIZE"
 fi
 printf 'Runtime and user data: %s\n' "$DEBUG_RUNTIME_DIR"
 printf 'Private XDG data: %s\n' "$ISOLATION_ROOT"
 
-dbus-run-session --config-file="$DEBUG_RUNTIME_DIR/dbus-session.conf" -- \
-  bash -euo pipefail -c '
+NESTED_HYPRLAND_PID_FILE="$DEBUG_RUNTIME_DIR/nested-hyprland.pid"
+run_debug_session() {
+  dbus-run-session --config-file="$DEBUG_RUNTIME_DIR/dbus-session.conf" -- \
+    bash -euo pipefail -c '
   settingsd_bin=$1
   hyprland_bin=$2
   hyprland_config=$3
+  nested_pid_file=$4
 
   "$settingsd_bin" &
   settingsd_pid=$!
@@ -322,6 +335,41 @@ dbus-run-session --config-file="$DEBUG_RUNTIME_DIR/dbus-session.conf" -- \
     exit 1
   fi
 
-  "$hyprland_bin" --config "$hyprland_config"
+  "$hyprland_bin" --config "$hyprland_config" &
+  hyprland_pid=$!
+  printf "%s\\n" "$hyprland_pid" > "$nested_pid_file"
+  wait "$hyprland_pid"
 ' plainroot-debug "$SETTINGSD_BIN" "$HYPRLAND_BIN" \
-  "$ROOT_DIR/config/hyprland-debug.lua"
+    "$ROOT_DIR/config/hyprland-debug.lua" "$NESTED_HYPRLAND_PID_FILE"
+}
+
+if [[ -n "$DEVICE_PROFILE" ]]; then
+  run_debug_session &
+  DEBUG_SESSION_PID=$!
+  nested_hyprland_pid=""
+  for _ in {1..100}; do
+    if [[ -s "$NESTED_HYPRLAND_PID_FILE" ]]; then
+      nested_hyprland_pid="$(<"$NESTED_HYPRLAND_PID_FILE")"
+      break
+    fi
+    if ! kill -0 "$DEBUG_SESSION_PID" 2>/dev/null; then
+      break
+    fi
+    sleep 0.1
+  done
+  if [[ ! "$nested_hyprland_pid" =~ ^[0-9]+$ ]] || \
+      ! "$ROOT_DIR/scripts/float-debug-session-window.sh" \
+        "$nested_hyprland_pid" "$DEVICE_WIDTH" "$DEVICE_HEIGHT" \
+        "$HOST_RUNTIME_DIR" "$HOST_HYPRLAND_INSTANCE_SIGNATURE" "$HOST_HYPRCTL_BIN"; then
+    if [[ "$nested_hyprland_pid" =~ ^[0-9]+$ ]]; then
+      kill "$nested_hyprland_pid" 2>/dev/null || true
+    fi
+    kill "$DEBUG_SESSION_PID" 2>/dev/null || true
+    wait "$DEBUG_SESSION_PID" 2>/dev/null || true
+    printf 'error: could not float and size the nested Hyprland window\n' >&2
+    exit 1
+  fi
+  wait "$DEBUG_SESSION_PID"
+else
+  run_debug_session
+fi

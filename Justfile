@@ -36,7 +36,7 @@ reload-services:
     systemctl --user daemon-reload
 
 # Build locally, then run a separate Hyprland session with the debug Lua config.
-# Use --phone or --tablet to focus a device-sized headless output.
+# Use --phone or --tablet for a floating, device-sized nested display window.
 debug-session *args: build
     ./scripts/debug-session.sh {{args}}
 

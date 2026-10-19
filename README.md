@@ -20,7 +20,7 @@ just              # list available tasks
 just build        # configure and build all Meson components
 just test         # build, then run each component's Meson tests
 just stage        # install to .stage/usr without sudo or system changes
-just debug-session [--monitors COUNT] [--phone | --tablet | --phone-size WxH | --tablet-size WxH] # isolated nested Hyprland
+just debug-session [--monitors COUNT] [--phone | --tablet | --phone-size WxH | --tablet-size WxH] # nested Hyprland device window
 just debug-screenshot MONITOR [DELAY_SECONDS] # capture one debug-session monitor after an optional delay
 just debug-record MONITOR # record one debug-session monitor
 just run-about     # run the About application
@@ -102,14 +102,15 @@ the total monitor count from 1 to 8; the nested display is the first monitor,
 and any additional monitors are created as 1920x1080 headless outputs named
 `plainroot-debug-2`, `plainroot-debug-3`, and so on. For example,
 `just debug-session --monitors 3` starts the nested display plus two virtual
-monitors. `just debug-session --phone` adds and focuses a 390x844 headless
-output; `just debug-session --tablet` uses 800x1280. Both use the output name
-`plainroot-debug-2`; `--phone-size 412x915` and `--tablet-size 1024x1366` select
-custom logical resolutions. Choose one profile per session. These are
-display-size profiles and do not emulate device pixel density or touch
-hardware. If `--monitors` is also supplied, the count includes the nested
-display and device output; either profile raises a count of 1 to 2 automatically.
-It uses its own Wayland runtime
+monitors. `just debug-session --phone` opens a floating 390x844 nested display
+window; `just debug-session --tablet` opens a floating 768x1024 window. The
+host Hyprland session floats and sizes only the nested compositor window.
+`--phone-size 412x915` and `--tablet-size 800x1024` select custom dimensions.
+Choose one profile per session. Device profiles require a Hyprland host and
+change the nested display's logical size; they do not emulate device pixel
+density or touch hardware. If `--monitors` is also supplied, its count includes
+the nested display and any additional monitors are 1920x1080 headless outputs.
+The session uses its own Wayland runtime
 directory, XDG config/data/cache/state directories, D-Bus session, settings
 database, and in-memory GSettings backend. Its private D-Bus configuration does
 not activate the host desktop portal services. Hyprland's systemd environment
