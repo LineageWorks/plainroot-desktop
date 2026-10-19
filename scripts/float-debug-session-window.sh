@@ -70,21 +70,33 @@ if [[ -z "$window_address" ]]; then
   exit 1
 fi
 
-dispatch_or_fail() {
-  local description="$1"
-  shift
-  local output
-  if ! output="$(host_hyprctl dispatch "$@" 2>&1)"; then
-    printf 'error: host Hyprland failed to %s nested window %s: %s\n' \
-      "$description" "$window_address" "${output:-dispatch failed}" >&2
-    exit 1
-  fi
-}
+if [[ ! "$window_address" =~ ^0x[[:xdigit:]]+$ ]]; then
+  printf 'error: host Hyprland returned an invalid address for the nested window: %s\n' \
+    "$window_address" >&2
+  exit 1
+fi
 
-dispatch_or_fail 'focus' focuswindow "address:$window_address"
-dispatch_or_fail 'float' setfloating "address:$window_address"
-dispatch_or_fail 'resize' resizewindowpixel \
-  "exact $width $height,address:$window_address"
-dispatch_or_fail 'center' centerwindow
+# Hyprland 0.56 uses Lua dispatcher objects. Resolve the address to a window
+# object, then pass that object to each dispatcher instead of using the removed
+# legacy `dispatch <name> address:...` syntax.
+lua_program="local target = '$window_address'
+local found = false
+for _, window in pairs(hl.get_windows()) do
+  if window.address == target then
+    found = true
+    hl.dispatch(hl.dsp.window.float({ action = 'set', window = window }))
+    hl.dispatch(hl.dsp.window.resize({ x = $width, y = $height, window = window }))
+    hl.dispatch(hl.dsp.window.center({ window = window }))
+    hl.dispatch(hl.dsp.focus({ window = window }))
+    break
+  end
+end
+if not found then error('nested Hyprland window not found: ' .. target) end"
+
+if ! output="$(host_hyprctl eval "$lua_program" 2>&1)" || [[ "$output" != ok ]]; then
+  printf 'error: host Hyprland failed to float, size, center, and focus nested window %s: %s\n' \
+    "$window_address" "${output:-Lua evaluation failed}" >&2
+  exit 1
+fi
 
 printf 'Floated nested Hyprland window at %sx%s\n' "$width" "$height"
