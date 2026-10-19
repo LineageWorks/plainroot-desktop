@@ -363,8 +363,12 @@ if [[ -n "$DEVICE_PROFILE" ]]; then
         "$HOST_RUNTIME_DIR" "$HOST_HYPRLAND_INSTANCE_SIGNATURE" "$HOST_HYPRCTL_BIN"; then
     if [[ "$nested_hyprland_pid" =~ ^[0-9]+$ ]]; then
       kill "$nested_hyprland_pid" 2>/dev/null || true
+      # Let the supervising shell reap Hyprland and stop settingsd and D-Bus
+      # before the EXIT trap removes DEBUG_RUNTIME_DIR. Killing this wrapper
+      # directly can orphan the compositor while its Wayland socket is starting.
+    else
+      kill "$DEBUG_SESSION_PID" 2>/dev/null || true
     fi
-    kill "$DEBUG_SESSION_PID" 2>/dev/null || true
     wait "$DEBUG_SESSION_PID" 2>/dev/null || true
     printf 'error: could not float and size the nested Hyprland window\n' >&2
     exit 1

@@ -49,8 +49,7 @@ except (json.JSONDecodeError, ValueError):
 
 pid = int(sys.argv[1])
 for client in clients:
-    # The nested compositor PID uniquely identifies its Wayland toplevel. Do not
-    # depend on the host compositor's interpretation of its app ID/class.
+    # Match the compositor PID without relying on the reported app ID or class.
     if client.get("pid") == pid:
         print(client.get("address", ""))
         break
