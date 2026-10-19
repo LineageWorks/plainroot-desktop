@@ -26,8 +26,18 @@ host_hyprctl() {
 }
 
 window_address=""
-for _ in {1..100}; do
-  clients_json="$(host_hyprctl -j clients 2>/dev/null || true)"
+if ! clients_json="$(host_hyprctl -j clients 2>&1)"; then
+  printf 'error: cannot query host Hyprland instance %s: %s\n' \
+    "$host_instance" "${clients_json:-IPC query failed}" >&2
+  exit 1
+fi
+
+for _ in {1..300}; do
+  if ! clients_json="$(host_hyprctl -j clients 2>&1)"; then
+    printf 'error: host Hyprland IPC stopped responding while waiting for the nested window: %s\n' \
+      "${clients_json:-IPC query failed}" >&2
+    exit 1
+  fi
   window_address="$(python3 -c '
 import json
 import sys
@@ -38,9 +48,10 @@ except (json.JSONDecodeError, ValueError):
     sys.exit(0)
 
 pid = int(sys.argv[1])
-# Aquamarine sets the app ID for its nested Wayland output to "aquamarine".
 for client in clients:
-    if client.get("pid") == pid and client.get("class") == "aquamarine":
+    # The nested compositor PID uniquely identifies its Wayland toplevel. Do not
+    # depend on the host compositor's interpretation of its app ID/class.
+    if client.get("pid") == pid:
         print(client.get("address", ""))
         break
 ' "$nested_pid" <<<"$clients_json" 2>/dev/null || true)"
@@ -55,14 +66,26 @@ for client in clients:
 done
 
 if [[ -z "$window_address" ]]; then
-  printf 'error: timed out waiting for nested Hyprland host window\n' >&2
+  printf 'error: timed out after 30 seconds waiting for nested Hyprland host window (PID %s)\n' \
+    "$nested_pid" >&2
   exit 1
 fi
 
-host_hyprctl dispatch focuswindow "address:$window_address" >/dev/null
-host_hyprctl dispatch setfloating "address:$window_address" >/dev/null
-host_hyprctl dispatch resizewindowpixel \
-  "exact $width $height,address:$window_address" >/dev/null
-host_hyprctl dispatch centerwindow >/dev/null
+dispatch_or_fail() {
+  local description="$1"
+  shift
+  local output
+  if ! output="$(host_hyprctl dispatch "$@" 2>&1)"; then
+    printf 'error: host Hyprland failed to %s nested window %s: %s\n' \
+      "$description" "$window_address" "${output:-dispatch failed}" >&2
+    exit 1
+  fi
+}
+
+dispatch_or_fail 'focus' focuswindow "address:$window_address"
+dispatch_or_fail 'float' setfloating "address:$window_address"
+dispatch_or_fail 'resize' resizewindowpixel \
+  "exact $width $height,address:$window_address"
+dispatch_or_fail 'center' centerwindow
 
 printf 'Floated nested Hyprland window at %sx%s\n' "$width" "$height"
