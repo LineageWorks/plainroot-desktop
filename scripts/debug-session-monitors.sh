@@ -76,7 +76,32 @@ launch_client() {
   fi
 }
 
+wait_for_wallpaperd() {
+  local status_output=""
+  for _ in {1..100}; do
+    if status_output="$("$PLAINROOT_WALLPAPERD_BIN" --status 2>&1)" &&
+        grep -Fq 'active config:' <<<"$status_output"; then
+      log "Wallpaperd is ready"
+      printf '%s\n' "$status_output" >> "$session_log"
+      printf 'Wallpaperd is running in the nested session\n'
+      return 0
+    fi
+    sleep 0.1
+  done
+
+  log "error: wallpaperd did not publish active runtime status"
+  printf 'error: wallpaperd did not become ready; its startup log follows\n' >&2
+  local wallpaperd_log="$XDG_RUNTIME_DIR/plainroot-wallpaperd.plainroot-debug.log"
+  if [[ -f "$wallpaperd_log" ]]; then
+    tail -n 40 "$wallpaperd_log" | tee -a "$session_log" >&2
+  else
+    printf 'error: wallpaperd did not create %s\n' "$wallpaperd_log" >&2
+  fi
+  return 1
+}
+
 launch_client wallpaperd "$PLAINROOT_WALLPAPERD_BIN" --run --headless --debug --config "$PLAINROOT_WALLPAPERD_CONFIG"
+wait_for_wallpaperd
 if [[ -n "${PLAINROOT_DEBUG_APP_LAUNCHER:-}" ]]; then
   launch_client consumer "$PLAINROOT_DEBUG_APP_LAUNCHER"
 fi

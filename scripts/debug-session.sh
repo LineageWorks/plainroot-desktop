@@ -22,7 +22,8 @@ usage() {
   printf '  --laptop opens a floating 1366x768 nested display window.\n'
   printf '  --laptop-size overrides its size, for example 1440x900.\n'
   printf '  --orientation sets a profile to portrait or landscape; presets default to portrait.\n'
-  printf '  -- APP [ARGS...] starts a consumer in the nested session; its output is saved in the debug-session state directory.\n'
+  printf '  -- APP [ARGS...] starts an additional consumer in the nested session; its output is saved in the debug-session state directory.\n'
+  printf '  wallpaperd starts automatically; set PLAINROOT_WALLPAPERD_CONFIG to choose its config.\n'
   printf '  Device profiles require a Hyprland host session.\n'
 }
 while (($#)); do
@@ -303,6 +304,11 @@ if [[ ! -x "$WALLPAPERD_BIN" ]]; then
     "$WALLPAPERD_BIN" >&2
   exit 1
 fi
+if ((${#DEBUG_APP_COMMAND[@]})) &&
+    [[ "${DEBUG_APP_COMMAND[0]}" == "$WALLPAPERD_BIN" ]]; then
+  printf 'error: debug-session starts wallpaperd automatically; omit it after -- and set PLAINROOT_WALLPAPERD_CONFIG to choose its config\n' >&2
+  exit 2
+fi
 if [[ ! -x "$APPEARANCE_BIN" ]]; then
   printf 'error: build-tree plainroot-appearance not found: %s\nRun `just build` first.\n' \
     "$APPEARANCE_BIN" >&2
@@ -373,6 +379,12 @@ EOF
 
 cleanup() {
   "$WALLPAPERD_BIN" --stop >/dev/null 2>&1 || true
+  local wallpaperd_log="$DEBUG_RUNTIME_DIR/plainroot-wallpaperd.plainroot-debug.log"
+  if [[ -f "$wallpaperd_log" ]]; then
+    if cp -- "$wallpaperd_log" "$ISOLATION_ROOT/wallpaperd.log"; then
+      printf 'Wallpaperd log saved: %s/wallpaperd.log\n' "$ISOLATION_ROOT"
+    fi
+  fi
   local log_path
   for log_path in "$DEBUG_RUNTIME_DIR"/hypr/*/hyprland.log; do
     if [[ -f "$log_path" ]]; then
