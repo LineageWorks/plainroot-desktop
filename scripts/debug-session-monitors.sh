@@ -1,6 +1,11 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
+session_log="${PLAINROOT_DEBUG_SESSION_LOG:-/dev/null}"
+log() {
+  printf '%s\n' "$*" >> "$session_log"
+}
+
 monitor_count="${PLAINROOT_DEBUG_MONITOR_COUNT:-1}"
 if [[ ! "$monitor_count" =~ ^[1-8]$ ]]; then
   printf 'error: invalid PLAINROOT_DEBUG_MONITOR_COUNT: %s\n' "$monitor_count" >&2
@@ -21,8 +26,42 @@ for ((index = 2; index <= monitor_count; ++index)); do
   printf 'Created nested headless monitor: %s (%s)\n' "$name" "$size"
 done
 
-hyprctl dispatch exec wezterm
-hyprctl dispatch exec "\"$PLAINROOT_WALLPAPERD_BIN\" --run --headless --debug --config \"$PLAINROOT_WALLPAPERD_CONFIG\""
+wayland_display=""
+for _ in {1..50}; do
+  for socket in "$XDG_RUNTIME_DIR"/wayland-*; do
+    if [[ -S "$socket" ]]; then
+      wayland_display="${socket##*/}"
+      break 2
+    fi
+  done
+  sleep 0.1
+done
+if [[ -z "$wayland_display" ]]; then
+  log "error: no nested Wayland socket found in $XDG_RUNTIME_DIR"
+  printf 'error: no nested Wayland socket found in %s\n' "$XDG_RUNTIME_DIR" >&2
+  exit 1
+fi
+
+log "Nested Wayland display: $wayland_display"
+launch_client() {
+  local label="$1"
+  shift
+  local command
+  printf -v command '%q ' env "WAYLAND_DISPLAY=$wayland_display" "$@"
+  command="${command% }"
+  log "Launching $label: $command"
+  local output
+  if output="$(hyprctl dispatch exec "$command" 2>&1)"; then
+    log "$label dispatch: ${output:-ok}"
+  else
+    log "error: $label dispatch failed: ${output:-no output}"
+    printf 'error: failed to dispatch %s: %s\n' "$label" "${output:-no output}" >&2
+    return 1
+  fi
+}
+
+launch_client terminal wezterm
+launch_client wallpaperd "$PLAINROOT_WALLPAPERD_BIN" --run --headless --debug --config "$PLAINROOT_WALLPAPERD_CONFIG"
 if [[ -n "${PLAINROOT_DEBUG_APP_LAUNCHER:-}" ]]; then
-  hyprctl dispatch exec "\"$PLAINROOT_DEBUG_APP_LAUNCHER\""
+  launch_client consumer "$PLAINROOT_DEBUG_APP_LAUNCHER"
 fi

@@ -345,6 +345,9 @@ mkdir -p \
   "$ISOLATION_ROOT/cache" \
   "$ISOLATION_ROOT/state"
 chmod 700 "$ISOLATION_ROOT" "$ISOLATION_ROOT"/{config,data,cache,state}
+DEBUG_SESSION_LOG="$ISOLATION_ROOT/session.log"
+: > "$DEBUG_SESSION_LOG"
+export PLAINROOT_DEBUG_SESSION_LOG="$DEBUG_SESSION_LOG"
 
 DEBUG_RUNTIME_DIR="$(mktemp -d "$HOST_RUNTIME_DIR/d.XXXXXX")"
 chmod 700 "$DEBUG_RUNTIME_DIR"
@@ -425,6 +428,7 @@ if [[ -n "$DEVICE_PROFILE" ]]; then
 fi
 printf 'Runtime and user data: %s\n' "$DEBUG_RUNTIME_DIR"
 printf 'Private XDG data: %s\n' "$ISOLATION_ROOT"
+printf 'Debug session log: %s\n' "$DEBUG_SESSION_LOG"
 
 NESTED_HYPRLAND_PID_FILE="$DEBUG_RUNTIME_DIR/nested-hyprland.pid"
 run_debug_session() {
