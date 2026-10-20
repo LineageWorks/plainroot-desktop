@@ -100,7 +100,13 @@ wait_for_wallpaperd() {
   return 1
 }
 
-launch_client wallpaperd "$PLAINROOT_WALLPAPERD_BIN" --run --headless --debug --config "$PLAINROOT_WALLPAPERD_CONFIG"
+pipewire_runtime_args=()
+if [[ -n "${PLAINROOT_DEBUG_PIPEWIRE_RUNTIME_DIR:-}" ]]; then
+  pipewire_runtime_args+=("PIPEWIRE_RUNTIME_DIR=$PLAINROOT_DEBUG_PIPEWIRE_RUNTIME_DIR")
+fi
+launch_client wallpaperd "${pipewire_runtime_args[@]}" \
+  "$PLAINROOT_WALLPAPERD_BIN" --run --headless --debug \
+  --config "$PLAINROOT_WALLPAPERD_CONFIG"
 wait_for_wallpaperd
 if [[ -n "${PLAINROOT_DEBUG_APP_LAUNCHER:-}" ]]; then
   launch_client consumer "$PLAINROOT_DEBUG_APP_LAUNCHER"
