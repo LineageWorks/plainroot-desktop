@@ -13,7 +13,7 @@ return {
       path = "../build/plainroot-wallpaperd/libplainroot-sound-visualizer.so",
       settings = {
         view = "bars",
-        output = "eDP-1",
+        -- Leave output unset so nested sessions can use their generated name.
         center = true,
         bar_count = 64,
         sample_count = 800,
