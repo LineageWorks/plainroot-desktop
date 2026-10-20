@@ -43,6 +43,20 @@ if [[ -z "$wayland_display" ]]; then
 fi
 
 log "Nested Wayland display: $wayland_display"
+lua_quote() {
+  local value="$1"
+  value="${value//\\/\\\\}"
+  value="${value//\"/\\\"}"
+  value="${value//$'\n'/\\n}"
+  value="${value//$'\r'/\\r}"
+  value="${value//$'\t'/\\t}"
+  value="${value//$'\b'/\\b}"
+  value="${value//$'\f'/\\f}"
+  value="${value//$'\v'/\\v}"
+  value="${value//$'\a'/\\a}"
+  printf '"%s"' "$value"
+}
+
 launch_client() {
   local label="$1"
   shift
@@ -50,8 +64,10 @@ launch_client() {
   printf -v command '%q ' env "WAYLAND_DISPLAY=$wayland_display" "$@"
   command="${command% }"
   log "Launching $label: $command"
+  local lua_command
+  printf -v lua_command 'hl.dispatch(hl.dsp.exec_cmd(%s))' "$(lua_quote "$command")"
   local output
-  if output="$(hyprctl dispatch exec "$command" 2>&1)"; then
+  if output="$(hyprctl eval "$lua_command" 2>&1)" && [[ "$output" == ok ]]; then
     log "$label dispatch: ${output:-ok}"
   else
     log "error: $label dispatch failed: ${output:-no output}"
