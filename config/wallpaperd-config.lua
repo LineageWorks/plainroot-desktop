@@ -5,7 +5,7 @@ return {
   default = {
     image = "/usr/share/backgrounds/forest-6706559_1920.jpg",
     audio_reactive = true,
-    audio_gain = 2.0,
+    audio_gain = 0.4,
     background = { r = 0.015, g = 0.02, b = 0.04, a = 1.0 },
   },
   plugins = {
