@@ -23,3 +23,6 @@ done
 
 hyprctl dispatch exec wezterm
 hyprctl dispatch exec "\"$PLAINROOT_WALLPAPERD_BIN\" --run --headless --debug --config \"$PLAINROOT_WALLPAPERD_CONFIG\""
+if [[ -n "${PLAINROOT_DEBUG_APP_LAUNCHER:-}" ]]; then
+  hyprctl dispatch exec "\"$PLAINROOT_DEBUG_APP_LAUNCHER\""
+fi

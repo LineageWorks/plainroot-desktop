@@ -36,8 +36,8 @@ reload-services:
     systemctl --user daemon-reload
 
 # Build locally, then run a separate Hyprland session with the debug Lua config.
-# Use --phone or --tablet with --orientation portrait|landscape for a floating
-# device-sized nested display window.
+# Use a profile and orientation to open a sized nested display. Pass `-- APP`
+# to start a consumer automatically in that session.
 debug-session *args: build
     ./scripts/debug-session.sh {{args}}
 

@@ -20,7 +20,7 @@ just              # list available tasks
 just build        # configure and build all Meson components
 just test         # build, then run each component's Meson tests
 just stage        # install to .stage/usr without sudo or system changes
-just debug-session [--monitors COUNT] [--phone | --tablet | --phone-size WxH | --tablet-size WxH] [--orientation portrait|landscape] # nested Hyprland device window
+just debug-session [--monitors COUNT] [--phone | --tablet | --laptop | --phone-size WxH | --tablet-size WxH | --laptop-size WxH] [--orientation portrait|landscape] [-- APP [ARGS...]] # nested consumer review
 just debug-screenshot MONITOR [DELAY_SECONDS] # capture one debug-session monitor after an optional delay
 just debug-record MONITOR # record one debug-session monitor
 just run-about     # run the About application
@@ -104,16 +104,32 @@ and any additional monitors are created as 1920x1080 headless outputs named
 `just debug-session --monitors 3` starts the nested display plus two virtual
 monitors. `just debug-session --phone` opens a floating 390x844 portrait
 display window; `just debug-session --tablet` opens a floating 768x1024 portrait
-window. Add `--orientation landscape` to rotate either profile's logical size,
-for example `just debug-session --phone --orientation landscape` opens at
-844x390. The preset orientation is portrait. For custom dimensions, orientation
-swaps width and height when needed; `--phone-size 412x915 --orientation landscape`
-opens at 915x412. The host Hyprland session floats and sizes only the nested
+window; `just debug-session --laptop` opens a floating 1366x768 window. Add
+`--orientation landscape` or `portrait` to set any profile's logical
+orientation, for example `just debug-session --phone --orientation landscape`
+opens at 844x390. The preset orientation is portrait. For custom dimensions,
+orientation swaps width and height when needed; `--phone-size 412x915 --orientation landscape`
+opens at 915x412. Pass a command after `--` to launch
+a consumer automatically, for example:
+
+```sh
+just debug-session --phone --orientation portrait -- ./build/plainroot-toolkit/plainroot-toolkit-showcase
+```
+
+Consumer output is saved to
+`~/.local/state/plainroot/desktop/debug-session/consumer.log`. The host
+Hyprland session floats and sizes only the nested
 compositor window. Choose one profile per session. Device profiles
 require a Hyprland host and change the nested display's logical size; they do
 not emulate device pixel density or touch hardware. If `--monitors` is also
 supplied, its count includes the nested display and any additional monitors are
 1920x1080 headless outputs.
+
+The UI layout-container test checks a single adaptive widget tree at the phone,
+tablet, and laptop reference sizes in both orientations. Run it with
+`meson test -C build/plainroot-ui --print-errorlogs 'UI layout containers'`;
+`just test` runs it with the rest of the workspace suite.
+
 The session uses its own Wayland runtime
 directory, XDG config/data/cache/state directories, D-Bus session, settings
 database, and in-memory GSettings backend. Its private D-Bus configuration does

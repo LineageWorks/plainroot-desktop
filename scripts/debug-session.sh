@@ -9,15 +9,20 @@ DEVICE_SIZE=""
 DEVICE_WIDTH=""
 DEVICE_HEIGHT=""
 ORIENTATION_OVERRIDE=""
+DEBUG_APP_COMMAND=()
 HOST_HYPRLAND_INSTANCE_SIGNATURE="${HYPRLAND_INSTANCE_SIGNATURE:-}"
 usage() {
-  printf 'Usage: %s [--monitors COUNT] [--phone | --phone-size WxH | --tablet | --tablet-size WxH] [--orientation portrait|landscape]\n' "${0##*/}"
+  printf 'Usage: %s [--monitors COUNT] [PROFILE] [--orientation portrait|landscape] [-- APP [ARGS...]]\n' "${0##*/}"
+  printf '  PROFILE is one of --phone, --tablet, --laptop, or their *-size WxH forms.\n'
   printf '  COUNT includes the nested display and may be from 1 to 8 (default: 1).\n'
   printf '  --phone opens a floating 390x844 nested display window.\n'
   printf '  --phone-size overrides its size, for example 412x915.\n'
   printf '  --tablet opens a floating 768x1024 nested display window.\n'
   printf '  --tablet-size overrides its size, for example 800x1024.\n'
-  printf '  --orientation sets either profile to portrait or landscape; presets default to portrait.\n'
+  printf '  --laptop opens a floating 1366x768 nested display window.\n'
+  printf '  --laptop-size overrides its size, for example 1440x900.\n'
+  printf '  --orientation sets a profile to portrait or landscape; presets default to portrait.\n'
+  printf '  -- APP [ARGS...] starts a consumer in the nested session; its output is saved in the debug-session state directory.\n'
   printf '  Device profiles require a Hyprland host session.\n'
 }
 while (($#)); do
@@ -36,7 +41,7 @@ while (($#)); do
       ;;
     --phone)
       if [[ -n "$DEVICE_PROFILE" && "$DEVICE_PROFILE" != phone ]]; then
-        printf 'error: choose either --phone or --tablet\n' >&2
+        printf 'error: choose only one device profile\n' >&2
         exit 2
       fi
       DEVICE_PROFILE=phone
@@ -49,7 +54,7 @@ while (($#)); do
         exit 2
       fi
       if [[ -n "$DEVICE_PROFILE" && "$DEVICE_PROFILE" != phone ]]; then
-        printf 'error: choose either --phone-size or --tablet-size\n' >&2
+        printf 'error: choose only one device profile\n' >&2
         exit 2
       fi
       DEVICE_PROFILE=phone
@@ -58,7 +63,7 @@ while (($#)); do
       ;;
     --phone-size=*)
       if [[ -n "$DEVICE_PROFILE" && "$DEVICE_PROFILE" != phone ]]; then
-        printf 'error: choose either --phone-size or --tablet-size\n' >&2
+        printf 'error: choose only one device profile\n' >&2
         exit 2
       fi
       DEVICE_PROFILE=phone
@@ -67,7 +72,7 @@ while (($#)); do
       ;;
     --tablet)
       if [[ -n "$DEVICE_PROFILE" && "$DEVICE_PROFILE" != tablet ]]; then
-        printf 'error: choose either --phone or --tablet\n' >&2
+        printf 'error: choose only one device profile\n' >&2
         exit 2
       fi
       DEVICE_PROFILE=tablet
@@ -80,7 +85,7 @@ while (($#)); do
         exit 2
       fi
       if [[ -n "$DEVICE_PROFILE" && "$DEVICE_PROFILE" != tablet ]]; then
-        printf 'error: choose either --phone-size or --tablet-size\n' >&2
+        printf 'error: choose only one device profile\n' >&2
         exit 2
       fi
       DEVICE_PROFILE=tablet
@@ -89,10 +94,41 @@ while (($#)); do
       ;;
     --tablet-size=*)
       if [[ -n "$DEVICE_PROFILE" && "$DEVICE_PROFILE" != tablet ]]; then
-        printf 'error: choose either --phone-size or --tablet-size\n' >&2
+        printf 'error: choose only one device profile\n' >&2
         exit 2
       fi
       DEVICE_PROFILE=tablet
+      DEVICE_SIZE="${1#*=}"
+      shift
+      ;;
+    --laptop)
+      if [[ -n "$DEVICE_PROFILE" && "$DEVICE_PROFILE" != laptop ]]; then
+        printf 'error: choose only one device profile\n' >&2
+        exit 2
+      fi
+      DEVICE_PROFILE=laptop
+      DEVICE_SIZE="1366x768"
+      shift
+      ;;
+    --laptop-size)
+      if (($# < 2)); then
+        usage >&2
+        exit 2
+      fi
+      if [[ -n "$DEVICE_PROFILE" && "$DEVICE_PROFILE" != laptop ]]; then
+        printf 'error: choose only one device profile\n' >&2
+        exit 2
+      fi
+      DEVICE_PROFILE=laptop
+      DEVICE_SIZE="$2"
+      shift 2
+      ;;
+    --laptop-size=*)
+      if [[ -n "$DEVICE_PROFILE" && "$DEVICE_PROFILE" != laptop ]]; then
+        printf 'error: choose only one device profile\n' >&2
+        exit 2
+      fi
+      DEVICE_PROFILE=laptop
       DEVICE_SIZE="${1#*=}"
       shift
       ;;
@@ -115,6 +151,15 @@ while (($#)); do
         exit 2
       fi
       shift
+      ;;
+    --)
+      shift
+      if (($# == 0)); then
+        printf 'error: -- must be followed by an application command\n' >&2
+        exit 2
+      fi
+      DEBUG_APP_COMMAND=("$@")
+      break
       ;;
     --help|-h)
       usage
@@ -145,7 +190,7 @@ if [[ -n "$DEVICE_SIZE" ]]; then
   fi
 fi
 if [[ -n "$ORIENTATION_OVERRIDE" && -z "$DEVICE_PROFILE" ]]; then
-  printf 'error: --orientation requires --phone, --phone-size, --tablet, or --tablet-size\n' >&2
+  printf 'error: --orientation requires a device profile or custom profile size\n' >&2
   exit 2
 fi
 if [[ -n "$ORIENTATION_OVERRIDE" ]]; then
@@ -175,11 +220,27 @@ if [[ -n "$DEVICE_PROFILE" ]]; then
 fi
 if [[ -n "$DEVICE_PROFILE" ]]; then
   if [[ -z "$HOST_HYPRLAND_INSTANCE_SIGNATURE" ]]; then
-    printf 'error: --phone and --tablet require a Hyprland host session to size the floating window\n' >&2
+    printf 'error: device profiles require a Hyprland host session to size the floating window\n' >&2
     exit 1
   fi
   if ! HOST_HYPRCTL_BIN="$(command -v hyprctl)" || ! command -v python3 >/dev/null 2>&1; then
     printf 'error: device profiles require hyprctl and python3\n' >&2
+    exit 1
+  fi
+fi
+if ((${#DEBUG_APP_COMMAND[@]})); then
+  if [[ "${DEBUG_APP_COMMAND[0]}" == */* && "${DEBUG_APP_COMMAND[0]}" != /* ]]; then
+    DEBUG_APP_COMMAND[0]="$ROOT_DIR/${DEBUG_APP_COMMAND[0]#./}"
+  fi
+  if [[ "${DEBUG_APP_COMMAND[0]}" == */* ]]; then
+    if [[ ! -x "${DEBUG_APP_COMMAND[0]}" ]]; then
+      printf 'error: consumer executable not found or not executable: %s\n' \
+        "${DEBUG_APP_COMMAND[0]}" >&2
+      exit 1
+    fi
+  elif ! command -v "${DEBUG_APP_COMMAND[0]}" >/dev/null 2>&1; then
+    printf 'error: consumer executable not found in PATH: %s\n' \
+      "${DEBUG_APP_COMMAND[0]}" >&2
     exit 1
   fi
 fi
@@ -337,6 +398,22 @@ export LIBSEAT_BACKEND=none
 # Aquamarine connects to this host socket as its nested display backend. The
 # compositor then publishes its own Wayland socket inside DEBUG_RUNTIME_DIR.
 export WAYLAND_DISPLAY="$PARENT_WAYLAND_SOCKET"
+
+if ((${#DEBUG_APP_COMMAND[@]})); then
+  DEBUG_APP_LAUNCHER="$DEBUG_RUNTIME_DIR/launch-consumer.sh"
+  DEBUG_APP_LOG="$ISOLATION_ROOT/consumer.log"
+  {
+    printf '#!/usr/bin/env bash\nset -Eeuo pipefail\nexec'
+    for argument in "${DEBUG_APP_COMMAND[@]}"; do
+      printf ' %q' "$argument"
+    done
+    printf ' >> %q 2>&1\n' "$DEBUG_APP_LOG"
+  } > "$DEBUG_APP_LAUNCHER"
+  : > "$DEBUG_APP_LOG"
+  chmod 700 "$DEBUG_APP_LAUNCHER"
+  export PLAINROOT_DEBUG_APP_LAUNCHER="$DEBUG_APP_LAUNCHER"
+  printf 'Consumer output: %s\n' "$DEBUG_APP_LOG"
+fi
 
 printf 'Starting nested debug Hyprland: %s\n' "$HYPRLAND_BIN"
 printf 'Hyprland config: %s/config/hyprland-debug.lua\n' "$ROOT_DIR"
