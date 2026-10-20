@@ -76,7 +76,6 @@ launch_client() {
   fi
 }
 
-launch_client terminal wezterm
 launch_client wallpaperd "$PLAINROOT_WALLPAPERD_BIN" --run --headless --debug --config "$PLAINROOT_WALLPAPERD_CONFIG"
 if [[ -n "${PLAINROOT_DEBUG_APP_LAUNCHER:-}" ]]; then
   launch_client consumer "$PLAINROOT_DEBUG_APP_LAUNCHER"
