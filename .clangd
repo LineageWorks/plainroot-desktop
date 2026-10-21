@@ -1,0 +1,123 @@
+# The workspace keeps one Meson compilation database per project under build/.
+# Route each source tree to its matching database.
+---
+If:
+  PathMatch: plainroot-about/.*
+CompileFlags:
+  CompilationDatabase: build/plainroot-about
+---
+If:
+  PathMatch: plainroot-appearance/.*
+CompileFlags:
+  CompilationDatabase: build/plainroot-appearance
+---
+If:
+  PathMatch: third_party/material-color-utilities/.*
+CompileFlags:
+  CompilationDatabase: build/plainroot-appearance
+---
+If:
+  PathMatch: plainroot-audio-visualizer/examples/audio-visualizer-test/.*
+CompileFlags:
+  CompilationDatabase: build/plainroot-audio-visualizer-test
+---
+If:
+  PathMatch: plainroot-audio-visualizer/.*
+  PathExclude: plainroot-audio-visualizer/examples/audio-visualizer-test/.*
+CompileFlags:
+  CompilationDatabase: build/plainroot-audio-visualizer
+---
+If:
+  PathMatch: plainroot-audio/.*
+CompileFlags:
+  CompilationDatabase: build/plainroot-audio
+---
+If:
+  PathMatch: plainroot-calculator/.*
+CompileFlags:
+  CompilationDatabase: build/plainroot-calculator
+---
+If:
+  PathMatch: plainroot-canvas-lua/.*
+CompileFlags:
+  CompilationDatabase: build/plainroot-canvas-lua
+---
+If:
+  PathMatch: plainroot-config/.*
+CompileFlags:
+  CompilationDatabase: build/plainroot-config
+---
+If:
+  PathMatch: plainroot-core/.*
+CompileFlags:
+  CompilationDatabase: build/plainroot-core
+---
+If:
+  PathMatch: plainroot-gfx-vulkan/.*
+CompileFlags:
+  CompilationDatabase: build/plainroot-gfx-vulkan
+---
+If:
+  PathMatch: plainroot-i18n/.*
+CompileFlags:
+  CompilationDatabase: build/plainroot-i18n
+---
+If:
+  PathMatch: plainroot-image/.*
+CompileFlags:
+  CompilationDatabase: build/plainroot-image
+---
+If:
+  PathMatch: plainroot-panel/.*
+CompileFlags:
+  CompilationDatabase: build/plainroot-panel
+---
+If:
+  PathMatch: plainroot-render/.*
+CompileFlags:
+  CompilationDatabase: build/plainroot-render
+---
+If:
+  PathMatch: plainroot-settings-client/.*
+CompileFlags:
+  CompilationDatabase: build/plainroot-settings-client
+---
+If:
+  PathMatch: plainroot-settingsd/.*
+CompileFlags:
+  CompilationDatabase: build/plainroot-settingsd
+---
+If:
+  PathMatch: plainroot-system-info/.*
+CompileFlags:
+  CompilationDatabase: build/plainroot-system-info
+---
+If:
+  PathMatch: plainroot-toolkit/.*
+CompileFlags:
+  CompilationDatabase: build/plainroot-toolkit
+---
+If:
+  PathMatch: plainroot-ui-mdviewer/.*
+CompileFlags:
+  CompilationDatabase: build/plainroot-ui-mdviewer
+---
+If:
+  PathMatch: third_party/md4c/.*
+CompileFlags:
+  CompilationDatabase: build/plainroot-ui-mdviewer
+---
+If:
+  PathMatch: plainroot-ui/.*
+CompileFlags:
+  CompilationDatabase: build/plainroot-ui
+---
+If:
+  PathMatch: plainroot-wallpaperd/.*
+CompileFlags:
+  CompilationDatabase: build/plainroot-wallpaperd
+---
+If:
+  PathMatch: plainroot-wayland/.*
+CompileFlags:
+  CompilationDatabase: build/plainroot-wayland
