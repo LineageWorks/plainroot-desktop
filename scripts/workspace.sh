@@ -23,6 +23,7 @@ PROJECTS=(
   plainroot-wayland
   plainroot-settings-client
   plainroot-settingsd
+  plainroot-state
   plainroot-ui
   plainroot-ui-mdviewer
   plainroot-toolkit
