@@ -98,9 +98,9 @@ run-wallpaperd *args: _prepare-run
 run-showcase *args: _prepare-run
     ./scripts/run-localized.sh {{quote(locale)}} "$PWD/build/plainroot-toolkit/po" ./build/plainroot-toolkit/plainroot-toolkit-showcase {{args}}
 
-# Open the state-backed todo list example from the toolkit showcase.
+# Run the standalone toolkit todo-list example.
 run-todos *args: _prepare-run
-    ./scripts/run-localized.sh {{quote(locale)}} "$PWD/build/plainroot-toolkit/po" ./build/plainroot-toolkit/plainroot-toolkit-showcase --page tasks {{args}}
+    ./scripts/run-localized.sh {{quote(locale)}} "$PWD/build/plainroot-toolkit/examples/todos/po" ./build/plainroot-toolkit/examples/todos/plainroot-toolkit-todos {{args}}
 
 # Build if needed and run panels from the panel's optional configuration.
 run-panel *args: _prepare-run
