@@ -197,8 +197,12 @@ art assets. `plainroot-panel` currently provides an empty black top panel on eac
 available output. The workspace also builds `plainroot-system-info` for read-only
 host metrics, `plainroot-audio-visualizer` for renderer-neutral audio
 visualization, and `plainroot-canvas-lua` for reusable Lua-driven 2D views. The
-build order places each library before its consumers. `third_party/md4c` pins
-the upstream Markdown parser required by `plainroot-ui-mdviewer`.
+build order places each library before its consumers. The new
+[`plainroot-state` project](plainroot-state/README.md) introduces the standalone
+application-state layer; its [roadmap](plainroot-docs/plainroot-state-roadmap.md)
+records the transaction, notification, and integration plan. Its API is not
+yet included in the workspace build. `third_party/md4c` pins the upstream
+Markdown parser required by `plainroot-ui-mdviewer`.
 
 ## License
 

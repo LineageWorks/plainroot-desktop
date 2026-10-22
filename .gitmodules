@@ -54,6 +54,10 @@
 	path = plainroot-settingsd
 	url = git@github.com:LineageWorks/plainroot-settingsd.git
 	branch = main
+[submodule "plainroot-state"]
+	path = plainroot-state
+	url = git@github.com:LineageWorks/plainroot-state.git
+	branch = main
 [submodule "plainroot-system-info"]
 	path = plainroot-system-info
 	url = git@github.com:LineageWorks/plainroot-system-info.git
