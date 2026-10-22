@@ -29,6 +29,7 @@ just run-calculator # run the calculator application
 just run-settingsd # run the settings service in the foreground
 just run-wallpaperd [ARGS...] # run wallpaperd with the supplied options
 just run-showcase # build workspace if needed, then run from the build tree
+just run-todos    # open the toolkit showcase's todo list example
 just run-panel   # build workspace if needed, then run the black panel
 just run-audio-visualizer-test # run the standalone visualizer demo
 just run-staged PROGRAM [ARGS...] # build, stage, then run (bare names resolve via PATH)
