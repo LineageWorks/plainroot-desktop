@@ -205,8 +205,9 @@ yet included in the workspace build. The new
 [`plainroot-validation` project](plainroot-validation/README.md) provides a
 standalone validation library with a versioned C API, a C++ wrapper, structured
 reports, typed numeric ranges, finite checks, locale-independent parsers, and a
-CLI example. Text rules and composable factories remain on its
-[roadmap](plainroot-docs/plainroot-validation-roadmap.md).
+CLI example. It also provides UTF-8 text rules, ASCII email syntax screening,
+and bounded RE2 pattern matching. Immutable validator composition remains on
+its [roadmap](plainroot-docs/plainroot-validation-roadmap.md).
 `third_party/md4c` pins the upstream
 Markdown parser required by `plainroot-ui-mdviewer`.
 
