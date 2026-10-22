@@ -203,8 +203,9 @@ application-state layer; its [roadmap](plainroot-docs/plainroot-state-roadmap.md
 records the transaction, notification, and integration plan. Its API is not
 yet included in the workspace build. The new
 [`plainroot-validation` project](plainroot-validation/README.md) provides a
-standalone structured-report foundation with a versioned C API, a C++ wrapper,
-and a CLI example. Numeric and text rules remain on its
+standalone validation library with a versioned C API, a C++ wrapper, structured
+reports, typed numeric ranges, finite checks, locale-independent parsers, and a
+CLI example. Text rules and composable factories remain on its
 [roadmap](plainroot-docs/plainroot-validation-roadmap.md).
 `third_party/md4c` pins the upstream
 Markdown parser required by `plainroot-ui-mdviewer`.
