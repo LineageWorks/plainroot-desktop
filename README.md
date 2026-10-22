@@ -202,9 +202,10 @@ build order places each library before its consumers. The new
 application-state layer; its [roadmap](plainroot-docs/plainroot-state-roadmap.md)
 records the transaction, notification, and integration plan. Its API is not
 yet included in the workspace build. The new
-[`plainroot-validation` project](plainroot-validation/README.md) defines the
-independent validation API and its [roadmap](plainroot-docs/plainroot-validation-roadmap.md);
-its public API and workspace build integration are planned for a later phase.
+[`plainroot-validation` project](plainroot-validation/README.md) provides a
+standalone structured-report foundation with a versioned C API, a C++ wrapper,
+and a CLI example. Numeric and text rules remain on its
+[roadmap](plainroot-docs/plainroot-validation-roadmap.md).
 `third_party/md4c` pins the upstream
 Markdown parser required by `plainroot-ui-mdviewer`.
 

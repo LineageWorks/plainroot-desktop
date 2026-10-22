@@ -24,6 +24,7 @@ PROJECTS=(
   plainroot-settings-client
   plainroot-settingsd
   plainroot-state
+  plainroot-validation
   plainroot-ui
   plainroot-ui-mdviewer
   plainroot-toolkit
