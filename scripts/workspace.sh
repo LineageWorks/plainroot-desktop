@@ -211,6 +211,52 @@ configure_and_build_audio_visualizer_test() {
   done
 }
 
+configure_and_test_validation_state_integration() {
+  local project='plainroot-validation-state-integration'
+  local project_dir="$ROOT_DIR/plainroot-validation/examples/state-integration"
+  local build_dir="$BUILD_ROOT/$project"
+  local meson_args=(
+    --prefix "$PREFIX"
+    --buildtype "$BUILD_TYPE"
+    --pkg-config-path "$LOCAL_PKGCONFIG_PATH"
+  )
+  local dependency pc_file dependency_info expected_build_dir
+
+  for dependency in plainroot-state plainroot-validation; do
+    pc_file="$BUILD_ROOT/$dependency/meson-uninstalled/$dependency-uninstalled.pc"
+    if [[ ! -f "$pc_file" ]]; then
+      printf 'error: validation state integration requires the workspace build of %s; missing %s\n' \
+        "$dependency" "$pc_file" >&2
+      exit 1
+    fi
+  done
+
+  printf '\n==> Configure and build %s\n' "$project"
+  if [[ -f "$build_dir/meson-private/coredata.dat" ]]; then
+    if [[ -f "$build_dir/build.ninja" ]]; then
+      meson configure "$build_dir" --clearcache "${meson_args[@]}"
+    else
+      meson setup --reconfigure "$build_dir" "$project_dir" "${meson_args[@]}"
+    fi
+  else
+    meson setup "$build_dir" "$project_dir" "${meson_args[@]}"
+  fi
+  meson compile -C "$build_dir" -j "$JOBS"
+
+  dependency_info="$(meson introspect --dependencies "$build_dir")"
+  for dependency in plainroot-state plainroot-validation; do
+    expected_build_dir="$(cd -- "$BUILD_ROOT/$dependency" && pwd -P)"
+    if ! grep -Fq "$expected_build_dir/" <<<"$dependency_info"; then
+      printf 'error: %s did not resolve %s from its workspace build directory: %s\n' \
+        "$project" "$dependency" "$expected_build_dir" >&2
+      exit 1
+    fi
+  done
+
+  printf '\n==> Test %s\n' "$project"
+  meson test -C "$build_dir" --print-errorlogs
+}
+
 build_all() {
   for project in "${PROJECTS[@]}"; do
     configure_and_build "$project"
@@ -223,6 +269,7 @@ test_all() {
     printf '\n==> Test %s\n' "$project"
     meson test -C "$BUILD_ROOT/$project" --print-errorlogs
   done
+  configure_and_test_validation_state_integration
 }
 
 stage_outputs() {
