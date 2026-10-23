@@ -102,6 +102,10 @@ run-showcase *args: _prepare-run
 run-todos *args: _prepare-run
     ./scripts/run-localized.sh {{quote(locale)}} "$PWD/build/plainroot-toolkit/examples/todos/po" ./build/plainroot-toolkit/examples/todos/plainroot-toolkit-todos {{args}}
 
+# Run the standalone Lua-authored todo example with native host-owned state.
+run-lua-todos *args: _prepare-run
+    ./scripts/run-localized.sh {{quote(locale)}} "$PWD/build/plainroot-toolkit/examples/lua_todos/po" ./build/plainroot-toolkit/examples/lua_todos/plainroot-toolkit-lua-todos {{args}}
+
 # Build if needed and run panels from the panel's optional configuration.
 run-panel *args: _prepare-run
     ./build/plainroot-panel/plainroot-panel {{args}}
