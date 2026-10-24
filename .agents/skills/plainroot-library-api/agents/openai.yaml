@@ -1,0 +1,3 @@
+interface:
+  display_name: "Plainroot Library API"
+  short_description: "Design stable shared-library contracts"

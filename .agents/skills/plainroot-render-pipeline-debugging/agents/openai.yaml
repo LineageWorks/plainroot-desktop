@@ -1,0 +1,3 @@
+interface:
+  display_name: "Plainroot Render Pipeline Debugging"
+  short_description: "Trace frames from data to visible output"
