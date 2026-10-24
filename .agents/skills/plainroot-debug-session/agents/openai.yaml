@@ -1,0 +1,3 @@
+interface:
+  display_name: "Plainroot Debug Session"
+  short_description: "Run and diagnose isolated desktop sessions"
