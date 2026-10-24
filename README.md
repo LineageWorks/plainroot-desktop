@@ -103,14 +103,16 @@ the total monitor count from 1 to 8; the nested display is the first monitor,
 and any additional monitors are created as 1920x1080 headless outputs named
 `plainroot-debug-2`, `plainroot-debug-3`, and so on. For example,
 `just debug-session --monitors 3` starts the nested display plus two virtual
-monitors. `just debug-session --phone` opens a floating 390x844 portrait
-display window; `just debug-session --tablet` opens a floating 768x1024 portrait
-window; `just debug-session --laptop` opens a floating 1366x768 window. Add
-`--orientation landscape` or `portrait` to set any profile's logical
-orientation, for example `just debug-session --phone --orientation landscape`
-opens at 844x390. The preset orientation is portrait. For custom dimensions,
-orientation swaps width and height when needed; `--phone-size 412x915 --orientation landscape`
-opens at 915x412. Pass a command after `--` to launch
+monitors. `just debug-session --phone` uses a 390x844 native mode and host
+window; `just debug-session --tablet` uses 768x1024; `just debug-session --laptop`
+uses 1366x768. Phone and tablet presets default to portrait; laptop defaults to
+landscape. Add `--orientation landscape` or `portrait` to rotate the nested
+monitor without changing its native mode or host-window dimensions. For example,
+`just debug-session --phone --orientation landscape` keeps a 390x844 mode and
+host window while exposing an 844x390 logical render area. With a custom size,
+`--phone-size 412x915 --orientation landscape` keeps the 412x915 mode and renders
+at 915x412 logical units. The startup summary reports both dimensions. Pass a
+command after `--` to launch
 a consumer automatically, for example:
 
 ```sh
@@ -121,10 +123,12 @@ Consumer output is saved to
 `~/.local/state/plainroot/desktop/debug-session/consumer.log`. The host
 Hyprland session floats and sizes only the nested
 compositor window. Choose one profile per session. Device profiles
-require a Hyprland host and change the nested display's logical size; they do
-not emulate device pixel density or touch hardware. If `--monitors` is also
-supplied, its count includes the nested display and any additional monitors are
-1920x1080 headless outputs.
+require a Hyprland host. When rotated, clients can read the unchanged native mode
+from `wl_output`; Plainroot Wayland output snapshots expose native pixel size and
+transformed logical size separately, along with the output transform.
+Profiles do not emulate device pixel density or touch hardware. If `--monitors`
+is also supplied, its count includes the nested display and any additional
+monitors are 1920x1080 headless outputs.
 
 The UI layout-container test checks a single adaptive widget tree at the phone,
 tablet, and laptop reference sizes in both orientations. Run it with

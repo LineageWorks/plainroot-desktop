@@ -8,6 +8,9 @@ DEVICE_PROFILE=""
 DEVICE_SIZE=""
 DEVICE_WIDTH=""
 DEVICE_HEIGHT=""
+DEVICE_TRANSFORM=0
+DEVICE_RENDERED_WIDTH=""
+DEVICE_RENDERED_HEIGHT=""
 ORIENTATION_OVERRIDE=""
 DEBUG_APP_COMMAND=()
 HOST_HYPRLAND_INSTANCE_SIGNATURE="${HYPRLAND_INSTANCE_SIGNATURE:-}"
@@ -15,13 +18,14 @@ usage() {
   printf 'Usage: %s [--monitors COUNT] [PROFILE] [--orientation portrait|landscape] [-- APP [ARGS...]]\n' "${0##*/}"
   printf '  PROFILE is one of --phone, --tablet, --laptop, or their *-size WxH forms.\n'
   printf '  COUNT includes the nested display and may be from 1 to 8 (default: 1).\n'
-  printf '  --phone opens a floating 390x844 nested display window.\n'
+  printf '  --phone uses a floating 390x844 native-mode window.\n'
   printf '  --phone-size overrides its size, for example 412x915.\n'
-  printf '  --tablet opens a floating 768x1024 nested display window.\n'
+  printf '  --tablet uses a floating 768x1024 native-mode window.\n'
   printf '  --tablet-size overrides its size, for example 800x1024.\n'
-  printf '  --laptop opens a floating 1366x768 nested display window.\n'
+  printf '  --laptop uses a floating 1366x768 native-mode window.\n'
   printf '  --laptop-size overrides its size, for example 1440x900.\n'
-  printf '  --orientation sets a profile to portrait or landscape; presets default to portrait.\n'
+  printf '  --orientation rotates the nested monitor while keeping native-mode dimensions.\n'
+  printf '  Without an override, orientation follows the profile dimensions.\n'
   printf '  -- APP [ARGS...] starts an additional consumer in the nested session; its output is saved in the debug-session state directory.\n'
   printf '  wallpaperd starts automatically; set PLAINROOT_WALLPAPERD_CONFIG to choose its config.\n'
   printf '  Device profiles require a Hyprland host session.\n'
@@ -195,28 +199,24 @@ if [[ -n "$ORIENTATION_OVERRIDE" && -z "$DEVICE_PROFILE" ]]; then
   exit 2
 fi
 if [[ -n "$ORIENTATION_OVERRIDE" ]]; then
-  case "$ORIENTATION_OVERRIDE" in
-    landscape)
-      if ((DEVICE_WIDTH < DEVICE_HEIGHT)); then
-        swap="$DEVICE_WIDTH"
-        DEVICE_WIDTH="$DEVICE_HEIGHT"
-        DEVICE_HEIGHT="$swap"
-      fi
-      ;;
-    portrait)
-      if ((DEVICE_WIDTH > DEVICE_HEIGHT)); then
-        swap="$DEVICE_WIDTH"
-        DEVICE_WIDTH="$DEVICE_HEIGHT"
-        DEVICE_HEIGHT="$swap"
-      fi
-      ;;
-  esac
-fi
-if [[ -n "$DEVICE_PROFILE" ]]; then
+  DEVICE_ORIENTATION="$ORIENTATION_OVERRIDE"
+elif [[ -n "$DEVICE_PROFILE" ]]; then
   if ((DEVICE_WIDTH > DEVICE_HEIGHT)); then
     DEVICE_ORIENTATION=landscape
   else
     DEVICE_ORIENTATION=portrait
+  fi
+fi
+if [[ -n "$DEVICE_PROFILE" ]]; then
+  DEVICE_RENDERED_WIDTH="$DEVICE_WIDTH"
+  DEVICE_RENDERED_HEIGHT="$DEVICE_HEIGHT"
+  if { [[ "$DEVICE_ORIENTATION" == landscape ]] && ((DEVICE_WIDTH < DEVICE_HEIGHT)); } ||
+      { [[ "$DEVICE_ORIENTATION" == portrait ]] && ((DEVICE_WIDTH > DEVICE_HEIGHT)); }; then
+    # Preserve the selected output mode and rotate the nested monitor. At scale 1,
+    # Wayland clients then see swapped logical dimensions with unchanged mode pixels.
+    DEVICE_TRANSFORM=1
+    DEVICE_RENDERED_WIDTH="$DEVICE_HEIGHT"
+    DEVICE_RENDERED_HEIGHT="$DEVICE_WIDTH"
   fi
 fi
 if [[ -n "$DEVICE_PROFILE" ]]; then
@@ -343,6 +343,7 @@ export PLAINROOT_DEBUG_PIPEWIRE_RUNTIME_DIR="$HOST_RUNTIME_DIR"
 export PLAINROOT_WALLPAPERD_INSTANCE_ID="plainroot-debug"
 export PLAINROOT_DEBUG_MONITOR_COUNT="$MONITOR_COUNT"
 export PLAINROOT_DEBUG_MONITOR_SETUP="$ROOT_DIR/scripts/debug-session-monitors.sh"
+export PLAINROOT_DEBUG_MONITOR_TRANSFORM="$DEVICE_TRANSFORM"
 
 STATE_HOME="${XDG_STATE_HOME:-$HOME/.local/state}"
 ISOLATION_ROOT="$STATE_HOME/plainroot/desktop/debug-session"
@@ -436,8 +437,11 @@ printf 'Hyprland config: %s/config/hyprland-debug.lua\n' "$ROOT_DIR"
 printf 'Wallpaper config: %s\n' "$WALLPAPERD_CONFIG"
 printf 'Nested monitor count: %s\n' "$MONITOR_COUNT"
 if [[ -n "$DEVICE_PROFILE" ]]; then
-  printf 'Floating %s-sized nested display window: %sx%s (%s)\n' \
-    "$DEVICE_PROFILE" "$DEVICE_WIDTH" "$DEVICE_HEIGHT" "$DEVICE_ORIENTATION"
+  printf 'Display profile: %s, orientation %s, transform %s\n' \
+    "$DEVICE_PROFILE" "$DEVICE_ORIENTATION" "$DEVICE_TRANSFORM"
+  printf '  Native mode / host window: %sx%s\n' "$DEVICE_WIDTH" "$DEVICE_HEIGHT"
+  printf '  Logical render area: %sx%s\n' \
+    "$DEVICE_RENDERED_WIDTH" "$DEVICE_RENDERED_HEIGHT"
 fi
 printf 'Runtime and user data: %s\n' "$DEBUG_RUNTIME_DIR"
 printf 'Private XDG data: %s\n' "$ISOLATION_ROOT"

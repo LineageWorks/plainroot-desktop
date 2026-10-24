@@ -6,6 +6,7 @@ hl.monitor({
     mode     = "preferred",
     position = "auto",
     scale    = 1.0,
+    transform = tonumber(os.getenv("PLAINROOT_DEBUG_MONITOR_TRANSFORM") or "0"),
 })
 
 hl.config({
