@@ -1,0 +1,4 @@
+interface:
+  display_name: "Plainroot Documentation Maintenance"
+  short_description: "Keep family and project docs in sync"
+  default_prompt: "Use $plainroot-docs-maintenance to review and update documentation affected by this change."

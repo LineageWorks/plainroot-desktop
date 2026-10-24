@@ -29,10 +29,9 @@ running workspace consumers against the intended PlainrootDE libraries.
   and built.
 - `just test` builds the workspace and then runs its project test suites. Do
   not run tests unless asked or required by the task instructions.
-- The current `debug-session` Just recipe depends on unconditional `build`.
-  Check that dependency before telling the user the rebuild flag will be
-  honored. If reusing artifacts, either fix the recipe when requested or
-  clearly explain the current behavior.
+- `just debug-session` uses the reuse-aware build preparation path. It builds by
+  default and honors `PLAINROOT_REBUILD=0` when reusing a complete build tree;
+  a missing or incomplete workspace still needs setup and a build.
 
 ## Build tree and staged prefix
 

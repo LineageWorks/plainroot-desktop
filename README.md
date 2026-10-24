@@ -41,6 +41,10 @@ just status       # show pinned submodule commits
 just update       # update submodules to their configured branches
 ```
 
+Recipes are grouped by workflow. Use `just --groups` to see the categories or
+`just --group apps --list` to browse one category; groups only filter listings,
+so invoke a recipe by its usual name, such as `just run-about`.
+
 Localized run recipes default to English. Select another supported locale with
 `just --set locale ru run-showcase`; use `system` to follow the session locale.
 The calculator is built and staged with the desktop workspace and requires the
@@ -68,9 +72,11 @@ Run tasks build the workspace by default. Set `PLAINROOT_REBUILD=0` to make the
 workspace build optional and reuse an existing complete build; if the build
 tree is missing or incomplete, it is built automatically. For example,
 `PLAINROOT_REBUILD=0 just run-showcase` skips the build when all project build
-directories are configured. The staged run still refreshes `.stage/usr` from
-those build outputs. Set `PLAINROOT_REBUILD=1` to explicitly build the workspace
-before either run task. For `run-staged`, set `PLAINROOT_STAGE=0` to skip
+directories are configured. `just debug-session` uses the same conditional
+build preparation, so this setting also reuses a complete build tree there. The
+staged run still refreshes `.stage/usr` from those build outputs. Set
+`PLAINROOT_REBUILD=1` to explicitly build the workspace before a run task. For
+`run-staged`, set `PLAINROOT_STAGE=0` to skip
 refreshing `.stage/usr` and reuse its current contents; the staged prefix must
 already exist. `PLAINROOT_STAGE=1` (the default) refreshes it from the workspace
 build outputs.
@@ -101,7 +107,8 @@ to reuse the existing build and stage. To stop the session from another
 terminal, run `just stop-staged-session`; it signals the staged session and its
 child processes, then the runner removes its temporary bus and settings data.
 
-`just debug-session` builds the workspace and starts Hyprland nested inside the
+`just debug-session` prepares the workspace build (building by default, or
+reusing it with `PLAINROOT_REBUILD=0`) and starts Hyprland nested inside the
 current Wayland session, using `config/hyprland-debug.lua` without loading the
 normal user config. Run it from a terminal inside the host Wayland session; the
 debug compositor appears as a separate window. Pass `--monitors COUNT` to set
