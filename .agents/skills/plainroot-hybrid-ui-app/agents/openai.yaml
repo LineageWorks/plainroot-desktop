@@ -1,0 +1,3 @@
+interface:
+  display_name: "Plainroot Hybrid UI Application"
+  short_description: "Combine a C++ host with declarative Lua views"

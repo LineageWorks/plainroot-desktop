@@ -1,0 +1,3 @@
+interface:
+  display_name: "Plainroot Lua-First Application"
+  short_description: "Design Lua-owned app behavior and runtime support"
