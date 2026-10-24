@@ -68,13 +68,13 @@ _prepare-run:
 run-about *args: _prepare-run
     ./scripts/run-localized.sh {{quote(locale)}} "$PWD/build/plainroot-about/po" ./build/plainroot-about/plainroot-about {{args}}
 
-# Build the independent billiards consumer against workspace libraries.
+# Build the primary large-scale Lua UI consumer against workspace libraries.
 build-billiards:
-    ../plainroot-billiards/scripts/build.sh
+    ./scripts/workspace.sh build-if-needed
 
 # Run the billiards consumer with the shared locale selector.
 run-billiards *args: build-billiards
-    ../plainroot-billiards/scripts/run.sh {{quote(locale)}} {{args}}
+    ./scripts/run-localized.sh {{quote(locale)}} "$PWD/build/plainroot-billiards/po" ./build/plainroot-billiards/plainroot-billiards {{args}}
 
 # Build the calculator as part of the desktop workspace.
 build-calculator:

@@ -102,3 +102,7 @@
 	path = plainroot-calculator
 	url = git@github.com:LineageWorks/plainroot-calculator.git
 	branch = main
+[submodule "plainroot-billiards"]
+	path = plainroot-billiards
+	url = git@github.com:LineageWorks/plainroot-billiards.git
+	branch = main

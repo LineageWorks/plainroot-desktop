@@ -33,6 +33,7 @@ PROJECTS=(
   plainroot-about
   plainroot-appearance
   plainroot-calculator
+  plainroot-billiards
 )
 
 usage() {
@@ -116,7 +117,11 @@ configure_and_build() {
       "$project_dir/meson.build" | sort -u
   )
   for dependency in "${local_dependencies[@]}"; do
-    local pc_file="$BUILD_ROOT/$dependency/meson-uninstalled/$dependency-uninstalled.pc"
+    local workspace_project="$dependency"
+    if [[ "$dependency" == plainroot-toolkit-lua ]]; then
+      workspace_project=plainroot-toolkit
+    fi
+    local pc_file="$BUILD_ROOT/$workspace_project/meson-uninstalled/$dependency-uninstalled.pc"
     if [[ ! -f "$pc_file" ]]; then
       printf 'error: %s requires %s from the workspace build, but its uninstalled package is missing: %s\n' \
         "$project" "$dependency" "$pc_file" >&2
@@ -154,7 +159,11 @@ configure_and_build() {
     local dependency_info expected_build_dir
     dependency_info="$(meson introspect --dependencies "$build_dir")"
     for dependency in "${local_dependencies[@]}"; do
-      expected_build_dir="$(cd -- "$BUILD_ROOT/$dependency" && pwd -P)"
+      local workspace_project="$dependency"
+      if [[ "$dependency" == plainroot-toolkit-lua ]]; then
+        workspace_project=plainroot-toolkit
+      fi
+      expected_build_dir="$(cd -- "$BUILD_ROOT/$workspace_project" && pwd -P)"
       if ! grep -Fq "$expected_build_dir/" <<<"$dependency_info"; then
         printf 'error: %s did not resolve %s from its workspace build directory: %s\n' \
           "$project" "$dependency" "$expected_build_dir" >&2
@@ -274,6 +283,10 @@ test_all() {
 
 stage_outputs() {
   for project in "${PROJECTS[@]}"; do
+    if [[ "$project" == plainroot-billiards ]]; then
+      printf '\n==> Excluding %s from the default desktop stage\n' "$project"
+      continue
+    fi
     printf '\n==> Stage %s under %s\n' "$project" "$STAGE_ROOT"
     meson install -C "$BUILD_ROOT/$project" --no-rebuild \
       --destdir "$STAGE_ROOT"
