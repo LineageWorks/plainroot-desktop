@@ -35,10 +35,8 @@ install-services:
 reload-services:
     systemctl --user daemon-reload
 
-# Build locally, then run a separate Hyprland session with the debug Lua config.
-# Use a profile and orientation to open a sized nested display. Pass `-- APP`
-# to start a consumer automatically in that session.
-debug-session *args: build
+# Build if needed, then start isolated nested Hyprland with wallpaperd.
+debug-session *args: _prepare-run
     ./scripts/debug-session.sh {{args}}
 
 # Capture a still image from a monitor in the active debug session.

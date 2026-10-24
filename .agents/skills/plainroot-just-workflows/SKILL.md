@@ -35,11 +35,10 @@ orchestration belongs in Just or a script.
   stage reuse.
 - `PLAINROOT_UPDATE_REPOS=1` opts into submodule updates. Do not make repository
   updates an implicit side effect of ordinary build or run commands.
-- In this checkout, `debug-session` currently depends on the unconditional
-  `build` recipe, so `PLAINROOT_REBUILD=0 just debug-session` still builds.
-  Check the live dependency chain before promising reuse; if the task is to fix
-  it, route through the reuse-aware preparation path and preserve the session's
-  required build-tree executables.
+- Session recipes need the same build-tree executables as local app recipes.
+  Route them through the reuse-aware preparation path and inspect the live
+  dependency chain before promising reuse. Confirm required executables still
+  exist when the user explicitly requests artifact reuse.
 - Use `plainroot-workspace-build` for the details of workspace and staged
   library resolution.
 
