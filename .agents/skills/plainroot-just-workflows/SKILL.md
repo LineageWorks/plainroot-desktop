@@ -47,6 +47,18 @@ orchestration belongs in Just or a script.
 - Give commands names that reveal their action and scope. Keep `just --list`
   useful with concise comments for non-obvious targets; private preparation
   recipes should remain internal.
+- Put each public recipe in one Just group based on the task and side-effect
+  boundary. The desktop Justfile uses `help`, `build`, `apps`, `tests`,
+  `debug`, `staged`, `host`, and `repos`. Keep these categories broad enough to
+  find commands without turning them into per-project submenus.
+- Preserve the distinction between local builds and consumers (`build` and
+  `apps`), isolated session work (`debug`), staged-prefix work (`staged`), host
+  installation (`host`), and repository mutations (`repos`). Put focused test
+  executables and the full suite in `tests`.
+- Check discoverability with `just --groups`, `just --list`, and
+  `just --group <name> --list`. Groups filter listings; users still invoke the
+  recipe by its normal name, for example `just --group apps --list` followed by
+  `just run-about`.
 - Preserve positional arguments as separate values and in their original order.
   Follow the existing Just interpolation pattern for variadic arguments, and
   use Just's quoting helper for a value inserted as one shell argument. Check
