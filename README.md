@@ -26,6 +26,7 @@ just debug-record MONITOR # record one debug-session monitor
 just run-about     # run the About application
 just run-appearance # run the appearance application
 just run-calculator # run the calculator application
+just run-editor    # run Plainroot Editor
 just run-billiards # build and run the large-scale Lua UI consumer
 just run-settingsd # run the settings service in the foreground
 just run-wallpaperd [ARGS...] # run wallpaperd with the supplied options
@@ -49,6 +50,10 @@ Localized run recipes default to English. Select another supported locale with
 `just --set locale ru run-showcase`; use `system` to follow the session locale.
 The calculator is built and staged with the desktop workspace and requires the
 system `libqalculate` development package.
+
+Plainroot Editor is a keyboard-first plain-text editor included in the workspace
+build and default stage. Its current document model loads files up to 64 MiB
+into memory; larger-file editing remains future work.
 
 Plainroot Billiards is the workspace's primary Lua UI consumer and a large-scale
 example of building an application with `plainroot-toolkit-lua`. It is built

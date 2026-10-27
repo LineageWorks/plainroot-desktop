@@ -33,6 +33,7 @@ PROJECTS=(
   plainroot-about
   plainroot-appearance
   plainroot-calculator
+  plainroot-editor
   plainroot-billiards
 )
 

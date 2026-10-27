@@ -106,3 +106,6 @@
 	path = plainroot-billiards
 	url = git@github.com:LineageWorks/plainroot-billiards.git
 	branch = main
+[submodule "plainroot-editor"]
+	path = plainroot-editor
+	url = git@github.com:LineageWorks/plainroot-editor.git

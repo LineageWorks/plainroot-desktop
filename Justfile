@@ -97,15 +97,15 @@ build-calculator:
 run-calculator *args: build-calculator
     ./scripts/run-localized.sh {{quote(locale)}} "$PWD/build/plainroot-calculator/po" ./build/plainroot-calculator/plainroot-calculator {{args}}
 
-# Build the separate C++ text-editor consumer against workspace libraries.
+# Build Plainroot Editor as part of the desktop workspace.
 [group("build")]
 build-editor:
-    ../plainroot-editor/scripts/build.sh
+    ./scripts/workspace.sh build-if-needed
 
-# Run Plainroot Editor with current workspace libraries and selected locale.
+# Run Plainroot Editor from the desktop build tree with the selected locale.
 [group("apps")]
-run-editor *args:
-    PLAINROOT_LOCALE={{quote(locale)}} ../plainroot-editor/scripts/run.sh {{args}}
+run-editor *args: _prepare-run
+    ./scripts/run-localized.sh {{quote(locale)}} "$PWD/build/plainroot-editor/po" ./build/plainroot-editor/plainroot-editor {{args}}
 
 [group("apps")]
 run-appearance *args: _prepare-run
