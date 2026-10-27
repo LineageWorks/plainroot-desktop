@@ -33,12 +33,14 @@ meson configure "$build_root/plainroot-render" -Dbuild_text_benchmark=true
 meson configure "$build_root/plainroot-editor" -Dbuild_large_document_prototype=true
 ninja -C "$build_root/plainroot-render" plainroot-render-text-benchmark
 ninja -C "$build_root/plainroot-render" plainroot-render-text-window-benchmark
+ninja -C "$build_root/plainroot-render" plainroot-render-text-window-compare-benchmark
 ninja -C "$build_root/plainroot-editor" plainroot-editor-large-document-probe
 python3 "$workspace_root/plainroot-editor/scripts/generate-large-document-workloads.py" \
     --output-dir "$fixture_dir" --large-mib "$large_mib" --dense-mib "$dense_mib"
 
 render_benchmark="$build_root/plainroot-render/plainroot-render-text-benchmark"
 render_window_benchmark="$build_root/plainroot-render/plainroot-render-text-window-benchmark"
+render_window_compare_benchmark="$build_root/plainroot-render/plainroot-render-text-window-compare-benchmark"
 editor_probe="$build_root/plainroot-editor/plainroot-editor-large-document-probe"
 render_library_path="$build_root/plainroot-render${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 if ! env LD_LIBRARY_PATH="$render_library_path" ldd "$render_benchmark" | \
@@ -49,6 +51,11 @@ fi
 if ! env LD_LIBRARY_PATH="$render_library_path" ldd "$render_window_benchmark" | \
     rg -F "$build_root/plainroot-render/libplainroot-render.so.0" >/dev/null; then
     echo "renderer window benchmark would not load the workspace-built render library." >&2
+    exit 1
+fi
+if ! env LD_LIBRARY_PATH="$render_library_path" ldd "$render_window_compare_benchmark" | \
+    rg -F "$build_root/plainroot-render/libplainroot-render.so.0" >/dev/null; then
+    echo "renderer window comparison would not load the workspace-built render library." >&2
     exit 1
 fi
 if ! ldd "$editor_probe" | \
@@ -80,6 +87,13 @@ run_render_window_case() {
         "$render_window_benchmark" "$@"
 }
 
+run_render_window_compare_case() {
+    local name=$1
+    shift
+    run_case "$name" env LD_LIBRARY_PATH="$render_library_path" \
+        "$render_window_compare_benchmark" "$@"
+}
+
 run_case source-ordinary "$editor_probe" "$fixture_dir/ordinary-many-lines.txt" --benchmark
 run_case source-dense "$editor_probe" "$fixture_dir/dense-short-lines.txt" --benchmark
 run_case source-oversized "$editor_probe" "$fixture_dir/oversized-single-line.txt" --benchmark
@@ -106,5 +120,22 @@ run_render_window_case render-window-mixed-rtl-middle-no-context \
     mixed-rtl 1048572 1536 0 16 middle
 run_render_window_case render-window-mixed-rtl-middle-context-256 \
     mixed-rtl 1048572 1536 256 16 middle
+
+run_render_window_compare_case render-window-compare-latin-middle \
+    latin 92160 360 middle
+run_render_window_compare_case render-window-compare-arabic-head \
+    arabic-dense 65532 1536 head
+run_render_window_compare_case render-window-compare-arabic-middle \
+    arabic-dense 65532 1536 middle
+run_render_window_compare_case render-window-compare-arabic-tail \
+    arabic-dense 65532 1536 tail
+run_render_window_compare_case render-window-compare-arabic-1m-middle \
+    arabic-dense 1048572 1536 middle
+run_render_window_compare_case render-window-compare-mixed-rtl-head \
+    mixed-rtl 65511 1537 head
+run_render_window_compare_case render-window-compare-mixed-rtl-middle \
+    mixed-rtl 65511 1537 middle
+run_render_window_compare_case render-window-compare-mixed-rtl-tail \
+    mixed-rtl 65511 1537 tail
 
 echo "Results and generated fixtures are under: $data_root"
