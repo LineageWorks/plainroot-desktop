@@ -123,6 +123,8 @@ run_render_window_case render-window-mixed-rtl-middle-context-256 \
 
 run_render_window_compare_case render-window-compare-latin-middle \
     latin 92160 360 middle
+run_render_window_compare_case render-window-compare-latin-ligature-middle \
+    latin-ligature 65527 1540 middle
 run_render_window_compare_case render-window-compare-arabic-head \
     arabic-dense 65532 1536 head
 run_render_window_compare_case render-window-compare-arabic-middle \
@@ -131,11 +133,23 @@ run_render_window_compare_case render-window-compare-arabic-tail \
     arabic-dense 65532 1536 tail
 run_render_window_compare_case render-window-compare-arabic-1m-middle \
     arabic-dense 1048572 1536 middle
+run_render_window_compare_case render-window-compare-arabic-ligature-head \
+    arabic-ligature 65512 1520 head
+run_render_window_compare_case render-window-compare-arabic-ligature-middle \
+    arabic-ligature 65512 1520 middle
+run_render_window_compare_case render-window-compare-arabic-ligature-tail \
+    arabic-ligature 65512 1520 tail
 run_render_window_compare_case render-window-compare-mixed-rtl-head \
     mixed-rtl 65511 1537 head
 run_render_window_compare_case render-window-compare-mixed-rtl-middle \
     mixed-rtl 65511 1537 middle
 run_render_window_compare_case render-window-compare-mixed-rtl-tail \
     mixed-rtl 65511 1537 tail
+run_render_window_compare_case render-window-compare-mixed-brackets-middle \
+    mixed-brackets 65520 1536 middle
+run_render_window_compare_case render-window-compare-bidi-isolates-middle \
+    bidi-isolates 65504 1472 middle
+run_render_window_compare_case render-window-compare-emoji-zwj-middle \
+    emoji-zwj 65536 1536 middle
 
 echo "Results and generated fixtures are under: $data_root"
