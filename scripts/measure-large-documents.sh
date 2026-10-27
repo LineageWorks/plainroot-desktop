@@ -9,7 +9,8 @@ dense_mib=${3:-16}
 fixture_dir="$data_root/fixtures"
 
 if [[ ! -f "$build_root/plainroot-render/build.ninja" ||
-      ! -f "$build_root/plainroot-editor/build.ninja" ]]; then
+      ! -f "$build_root/plainroot-editor/build.ninja" ||
+      ! -f "$build_root/plainroot-ui/build.ninja" ]]; then
     echo "Configure the workspace build first (just build)." >&2
     exit 2
 fi
@@ -20,21 +21,26 @@ option_value() {
 
 old_render_benchmark=$(option_value "$build_root/plainroot-render" build_text_benchmark)
 old_editor_prototype=$(option_value "$build_root/plainroot-editor" build_large_document_prototype)
+old_ui_benchmark=$(option_value "$build_root/plainroot-ui" build_text_interaction_benchmark)
 restore_options() {
     meson configure "$build_root/plainroot-render" \
         -Dbuild_text_benchmark="$old_render_benchmark" >/dev/null
     meson configure "$build_root/plainroot-editor" \
         -Dbuild_large_document_prototype="$old_editor_prototype" >/dev/null
+    meson configure "$build_root/plainroot-ui" \
+        -Dbuild_text_interaction_benchmark="$old_ui_benchmark" >/dev/null
 }
 trap restore_options EXIT
 
 mkdir -p "$data_root"
 meson configure "$build_root/plainroot-render" -Dbuild_text_benchmark=true
 meson configure "$build_root/plainroot-editor" -Dbuild_large_document_prototype=true
+meson configure "$build_root/plainroot-ui" -Dbuild_text_interaction_benchmark=true
 ninja -C "$build_root/plainroot-render" plainroot-render-text-benchmark
 ninja -C "$build_root/plainroot-render" plainroot-render-text-window-benchmark
 ninja -C "$build_root/plainroot-render" plainroot-render-text-window-compare-benchmark
 ninja -C "$build_root/plainroot-editor" plainroot-editor-large-document-probe
+ninja -C "$build_root/plainroot-ui" plainroot-ui-text-area-interaction-benchmark
 python3 "$workspace_root/plainroot-editor/scripts/generate-large-document-workloads.py" \
     --output-dir "$fixture_dir" --large-mib "$large_mib" --dense-mib "$dense_mib"
 
@@ -42,7 +48,9 @@ render_benchmark="$build_root/plainroot-render/plainroot-render-text-benchmark"
 render_window_benchmark="$build_root/plainroot-render/plainroot-render-text-window-benchmark"
 render_window_compare_benchmark="$build_root/plainroot-render/plainroot-render-text-window-compare-benchmark"
 editor_probe="$build_root/plainroot-editor/plainroot-editor-large-document-probe"
+ui_benchmark="$build_root/plainroot-ui/plainroot-ui-text-area-interaction-benchmark"
 render_library_path="$build_root/plainroot-render${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+ui_library_path="$build_root/plainroot-ui:$build_root/plainroot-render:$workspace_root/.stage/usr/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 if ! env LD_LIBRARY_PATH="$render_library_path" ldd "$render_benchmark" | \
     rg -F "$build_root/plainroot-render/libplainroot-render.so.0" >/dev/null; then
     echo "renderer benchmark would not load the workspace-built render library." >&2
@@ -61,6 +69,26 @@ fi
 if ! ldd "$editor_probe" | \
     rg -F "$workspace_root/.stage/usr/lib/libplainroot-core.so.0" >/dev/null; then
     echo "editor benchmark would not load staged plainroot-core." >&2
+    exit 1
+fi
+if ! env LD_LIBRARY_PATH="$ui_library_path" ldd "$ui_benchmark" | \
+    rg -F "$build_root/plainroot-ui/libplainroot-ui.so.0" >/dev/null; then
+    echo "UI benchmark would not load the workspace-built plainroot-ui." >&2
+    exit 1
+fi
+if ! env LD_LIBRARY_PATH="$ui_library_path" ldd "$ui_benchmark" | \
+    rg -F "$build_root/plainroot-render/libplainroot-render.so.0" >/dev/null; then
+    echo "UI benchmark would not load the workspace-built plainroot-render." >&2
+    exit 1
+fi
+if ! env LD_LIBRARY_PATH="$ui_library_path" ldd "$ui_benchmark" | \
+    rg -F "$workspace_root/.stage/usr/lib/libplainroot-core.so.0" >/dev/null; then
+    echo "UI benchmark would not load staged plainroot-core." >&2
+    exit 1
+fi
+if ! env LD_LIBRARY_PATH="$ui_library_path" ldd "$ui_benchmark" | \
+    rg -F "$workspace_root/.stage/usr/lib/libplainroot-i18n.so.0" >/dev/null; then
+    echo "UI benchmark would not load staged plainroot-i18n." >&2
     exit 1
 fi
 
@@ -98,6 +126,8 @@ run_case source-ordinary "$editor_probe" "$fixture_dir/ordinary-many-lines.txt" 
 run_case source-dense "$editor_probe" "$fixture_dir/dense-short-lines.txt" --benchmark
 run_case source-oversized "$editor_probe" "$fixture_dir/oversized-single-line.txt" --benchmark
 run_case source-many-oversized "$editor_probe" "$fixture_dir/oversized-many-lines.txt" --benchmark
+run_case ui-text-area-interactions env LD_LIBRARY_PATH="$ui_library_path" \
+    "$ui_benchmark"
 
 run_render_case render-latin-16-lines latin 96 16
 run_render_case render-dense-arabic-16-lines arabic-dense 512 16
