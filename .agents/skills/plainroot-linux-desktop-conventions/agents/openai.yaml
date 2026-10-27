@@ -1,0 +1,4 @@
+interface:
+  display_name: "Plainroot Linux Desktop Conventions"
+  short_description: "Apply XDG paths and desktop naming rules"
+  default_prompt: "Use $plainroot-linux-desktop-conventions to review these Linux desktop paths and identities."
