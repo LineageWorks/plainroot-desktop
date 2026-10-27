@@ -32,16 +32,23 @@ mkdir -p "$data_root"
 meson configure "$build_root/plainroot-render" -Dbuild_text_benchmark=true
 meson configure "$build_root/plainroot-editor" -Dbuild_large_document_prototype=true
 ninja -C "$build_root/plainroot-render" plainroot-render-text-benchmark
+ninja -C "$build_root/plainroot-render" plainroot-render-text-window-benchmark
 ninja -C "$build_root/plainroot-editor" plainroot-editor-large-document-probe
 python3 "$workspace_root/plainroot-editor/scripts/generate-large-document-workloads.py" \
     --output-dir "$fixture_dir" --large-mib "$large_mib" --dense-mib "$dense_mib"
 
 render_benchmark="$build_root/plainroot-render/plainroot-render-text-benchmark"
+render_window_benchmark="$build_root/plainroot-render/plainroot-render-text-window-benchmark"
 editor_probe="$build_root/plainroot-editor/plainroot-editor-large-document-probe"
 render_library_path="$build_root/plainroot-render${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 if ! env LD_LIBRARY_PATH="$render_library_path" ldd "$render_benchmark" | \
     rg -F "$build_root/plainroot-render/libplainroot-render.so.0" >/dev/null; then
     echo "renderer benchmark would not load the workspace-built render library." >&2
+    exit 1
+fi
+if ! env LD_LIBRARY_PATH="$render_library_path" ldd "$render_window_benchmark" | \
+    rg -F "$build_root/plainroot-render/libplainroot-render.so.0" >/dev/null; then
+    echo "renderer window benchmark would not load the workspace-built render library." >&2
     exit 1
 fi
 if ! ldd "$editor_probe" | \
@@ -66,6 +73,13 @@ run_render_case() {
         "$render_benchmark" "$@"
 }
 
+run_render_window_case() {
+    local name=$1
+    shift
+    run_case "$name" env LD_LIBRARY_PATH="$render_library_path" \
+        "$render_window_benchmark" "$@"
+}
+
 run_case source-ordinary "$editor_probe" "$fixture_dir/ordinary-many-lines.txt" --benchmark
 run_case source-dense "$editor_probe" "$fixture_dir/dense-short-lines.txt" --benchmark
 run_case source-oversized "$editor_probe" "$fixture_dir/oversized-single-line.txt" --benchmark
@@ -79,5 +93,18 @@ run_render_case render-dense-arabic-16k-16-lines arabic-dense 16384 16
 run_render_case render-dense-arabic-64k arabic-dense 65536 1
 run_render_case render-dense-arabic-256k arabic-dense 262144 1
 run_render_case render-dense-arabic-1m arabic-dense 1048576 1
+
+run_render_window_case render-window-arabic-middle-no-context \
+    arabic-dense 1048572 1536 0 16 middle
+run_render_window_case render-window-arabic-middle-context-256 \
+    arabic-dense 1048572 1536 256 16 middle
+run_render_window_case render-window-arabic-head-context-256 \
+    arabic-dense 1048572 1536 256 16 head
+run_render_window_case render-window-arabic-tail-context-256 \
+    arabic-dense 1048572 1536 256 16 tail
+run_render_window_case render-window-mixed-rtl-middle-no-context \
+    mixed-rtl 1048572 1536 0 16 middle
+run_render_window_case render-window-mixed-rtl-middle-context-256 \
+    mixed-rtl 1048572 1536 256 16 middle
 
 echo "Results and generated fixtures are under: $data_root"
