@@ -102,6 +102,11 @@ run-calculator *args: build-calculator
 build-editor:
     ./scripts/workspace.sh build-if-needed
 
+# Profile large-document indexing, viewport reads, edits, and renderer layouts.
+[group("benchmarks")]
+measure-large-documents *args:
+    ./scripts/measure-large-documents.sh {{args}}
+
 # Run Plainroot Editor from the desktop build tree with the selected locale.
 [group("apps")]
 run-editor *args: _prepare-run

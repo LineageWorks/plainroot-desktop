@@ -1,0 +1,82 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+workspace_root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+build_root="$workspace_root/build"
+data_root=${1:-"$build_root/large-document-measurements"}
+large_mib=${2:-256}
+dense_mib=${3:-16}
+fixture_dir="$data_root/fixtures"
+
+if [[ ! -f "$build_root/plainroot-render/build.ninja" ||
+      ! -f "$build_root/plainroot-editor/build.ninja" ]]; then
+    echo "Configure the workspace build first (just build)." >&2
+    exit 2
+fi
+
+option_value() {
+    meson configure "$1" | awk -v key="$2" '$1 == key { print $2; exit }'
+}
+
+old_render_benchmark=$(option_value "$build_root/plainroot-render" build_text_benchmark)
+old_editor_prototype=$(option_value "$build_root/plainroot-editor" build_large_document_prototype)
+restore_options() {
+    meson configure "$build_root/plainroot-render" \
+        -Dbuild_text_benchmark="$old_render_benchmark" >/dev/null
+    meson configure "$build_root/plainroot-editor" \
+        -Dbuild_large_document_prototype="$old_editor_prototype" >/dev/null
+}
+trap restore_options EXIT
+
+mkdir -p "$data_root"
+meson configure "$build_root/plainroot-render" -Dbuild_text_benchmark=true
+meson configure "$build_root/plainroot-editor" -Dbuild_large_document_prototype=true
+ninja -C "$build_root/plainroot-render" plainroot-render-text-benchmark
+ninja -C "$build_root/plainroot-editor" plainroot-editor-large-document-probe
+python3 "$workspace_root/plainroot-editor/scripts/generate-large-document-workloads.py" \
+    --output-dir "$fixture_dir" --large-mib "$large_mib" --dense-mib "$dense_mib"
+
+render_benchmark="$build_root/plainroot-render/plainroot-render-text-benchmark"
+editor_probe="$build_root/plainroot-editor/plainroot-editor-large-document-probe"
+render_library_path="$build_root/plainroot-render${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+if ! env LD_LIBRARY_PATH="$render_library_path" ldd "$render_benchmark" | \
+    rg -F "$build_root/plainroot-render/libplainroot-render.so.0" >/dev/null; then
+    echo "renderer benchmark would not load the workspace-built render library." >&2
+    exit 1
+fi
+if ! ldd "$editor_probe" | \
+    rg -F "$workspace_root/.stage/usr/lib/libplainroot-core.so.0" >/dev/null; then
+    echo "editor benchmark would not load staged plainroot-core." >&2
+    exit 1
+fi
+
+run_case() {
+    local name=$1
+    shift
+    local stdout_log="$data_root/$name.log"
+    echo "==> $name"
+    "$@" >"$stdout_log" 2>&1
+    cat "$stdout_log"
+}
+
+run_render_case() {
+    local name=$1
+    shift
+    run_case "$name" env LD_LIBRARY_PATH="$render_library_path" \
+        "$render_benchmark" "$@"
+}
+
+run_case source-ordinary "$editor_probe" "$fixture_dir/ordinary-many-lines.txt" --benchmark
+run_case source-dense "$editor_probe" "$fixture_dir/dense-short-lines.txt" --benchmark
+run_case source-oversized "$editor_probe" "$fixture_dir/oversized-single-line.txt" --benchmark
+
+run_render_case render-latin-16-lines latin 96 16
+run_render_case render-dense-arabic-16-lines arabic-dense 512 16
+run_render_case render-mixed-rtl-16-lines mixed-rtl 512 16
+run_render_case render-dense-arabic-4k-16-lines arabic-dense 4096 16
+run_render_case render-dense-arabic-16k-16-lines arabic-dense 16384 16
+run_render_case render-dense-arabic-64k arabic-dense 65536 1
+run_render_case render-dense-arabic-256k arabic-dense 262144 1
+run_render_case render-dense-arabic-1m arabic-dense 1048576 1
+
+echo "Results and generated fixtures are under: $data_root"
