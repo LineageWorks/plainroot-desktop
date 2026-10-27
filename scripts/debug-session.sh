@@ -323,7 +323,7 @@ if ! command -v wezterm >/dev/null 2>&1; then
   printf 'error: wezterm is required for the debug session\n' >&2
   exit 1
 fi
-for command_name in dbus-run-session gdbus; do
+for command_name in dbus-run-session dbus-update-activation-environment gdbus; do
   if ! command -v "$command_name" >/dev/null 2>&1; then
     printf 'error: %s is required for an isolated debug session\n' \
       "$command_name" >&2
@@ -371,6 +371,8 @@ cat > "$DEBUG_RUNTIME_DIR/dbus-session.conf" <<EOF
   <type>session</type>
   <listen>unix:dir=$DEBUG_RUNTIME_DIR</listen>
   <auth>EXTERNAL</auth>
+  <!-- Permit normal D-Bus activation inside this private session bus. -->
+  <standard_session_servicedirs/>
   <policy context="default">
     <allow send_destination="*" eavesdrop="true"/>
     <allow eavesdrop="true"/>

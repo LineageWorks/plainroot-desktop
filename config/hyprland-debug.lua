@@ -47,5 +47,10 @@ for workspace = 1, 9 do
 end
 
 hl.on("hyprland.start", function()
+    -- Update only the private D-Bus activation environment after the nested
+    -- compositor has chosen its Wayland socket. Do not update host systemd.
+    hl.exec_cmd("XDG_CURRENT_DESKTOP=Hyprland XDG_SESSION_TYPE=wayland " ..
+        "dbus-update-activation-environment XDG_RUNTIME_DIR WAYLAND_DISPLAY " ..
+        "XDG_CURRENT_DESKTOP XDG_SESSION_TYPE")
     hl.exec_cmd([["$PLAINROOT_DEBUG_MONITOR_SETUP"]])
 end)

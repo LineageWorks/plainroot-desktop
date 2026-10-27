@@ -85,6 +85,8 @@ cat > "$session_root/dbus-session.conf" <<EOF
   <type>session</type>
   <listen>unix:dir=$session_root</listen>
   <auth>EXTERNAL</auth>
+  <!-- Permit normal D-Bus activation inside this private session bus. -->
+  <standard_session_servicedirs/>
   <policy context="default">
     <allow send_destination="*" eavesdrop="true"/>
     <allow eavesdrop="true"/>
