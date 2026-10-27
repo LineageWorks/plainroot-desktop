@@ -69,6 +69,7 @@ run_render_case() {
 run_case source-ordinary "$editor_probe" "$fixture_dir/ordinary-many-lines.txt" --benchmark
 run_case source-dense "$editor_probe" "$fixture_dir/dense-short-lines.txt" --benchmark
 run_case source-oversized "$editor_probe" "$fixture_dir/oversized-single-line.txt" --benchmark
+run_case source-many-oversized "$editor_probe" "$fixture_dir/oversized-many-lines.txt" --benchmark
 
 run_render_case render-latin-16-lines latin 96 16
 run_render_case render-dense-arabic-16-lines arabic-dense 512 16
