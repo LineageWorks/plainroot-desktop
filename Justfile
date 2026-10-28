@@ -125,6 +125,11 @@ run-settingsd *args: _prepare-run
 run-ctl *args: _prepare-run
     ./build/plainroot-cli/plainroot-ctl {{args}}
 
+# Run the optional agent-side memory client from its sibling checkout.
+[group("tools")]
+memory *args:
+    ./scripts/run-agent-memory.sh {{args}}
+
 [group("apps")]
 run-wallpaperd *args: _prepare-run
     ./build/plainroot-wallpaperd/plainroot-wallpaperd {{args}}

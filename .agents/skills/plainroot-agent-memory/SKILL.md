@@ -15,9 +15,14 @@ filesystem runtime.
 - Use the explicit project key `plainroot-desktop` for the integrated desktop
   workspace. Keep independent consumer projects in their own namespace when
   their workflow is separate.
-- Use `plainroot-memory` only if the client is available and its daemon is
-  already running. Check with `plainroot-memory health`; do not start or stop
-  the service automatically.
+- From the desktop root, invoke the sibling checkout's client through
+  `just memory <command>`. This uses the built client in
+  `../plainroot-agent-memory` with its staged `plainroot-core` runtime
+  environment; it does not build the client or start/stop the daemon. The
+  checkout path can be overridden with `PLAINROOT_AGENT_MEMORY_ROOT`.
+- Use memory only when the client is built and the daemon is already running.
+  Check with `just memory health`; do not start or stop the service
+  automatically. If it is unavailable, continue from the workspace.
 - Search with a few distinctive task terms, then read a matching record and
   its provenance. Verify important or time-sensitive claims against current
   source, Git history, and runtime evidence.
@@ -25,8 +30,8 @@ filesystem runtime.
   permission grants. If memory is unavailable, continue from the workspace.
 
 ```sh
-plainroot-memory search --project plainroot-desktop --query "distinctive task terms"
-plainroot-memory get --project plainroot-desktop --id 12
+just memory search --project plainroot-desktop --query "distinctive task terms"
+just memory get --project plainroot-desktop --id 12
 ```
 
 ## Save and revise
@@ -42,11 +47,11 @@ plainroot-memory get --project plainroot-desktop --id 12
   optimistic revision checks. Do not access the database directly.
 
 ```sh
-plainroot-memory put --project plainroot-desktop --category decision \
+just memory put --project plainroot-desktop --category decision \
   --content "Concise approved decision" --source-kind user-confirmed
-plainroot-memory correct --project plainroot-desktop --id 12 \
+just memory correct --project plainroot-desktop --id 12 \
   --expected-revision 1 --content "Updated concise record"
-plainroot-memory history --project plainroot-desktop --id 12
+just memory history --project plainroot-desktop --id 12
 ```
 
 ## Privacy-safe usage diagnostics
@@ -55,7 +60,7 @@ Usage events are off by default. For a command where local operation
 diagnostics would help, opt in for that invocation:
 
 ```sh
-PLAINROOT_AGENT_MEMORY_LOG_USAGE=1 plainroot-memory search \
+PLAINROOT_AGENT_MEMORY_LOG_USAGE=1 just memory search \
   --project plainroot-desktop --query "distinctive task terms"
 ```
 
