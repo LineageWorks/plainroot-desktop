@@ -18,6 +18,10 @@
 	path = plainroot-canvas-lua
 	url = git@github.com:LineageWorks/plainroot-canvas-lua.git
 	branch = main
+[submodule "plainroot-cli"]
+	path = plainroot-cli
+	url = https://github.com/LineageWorks/plainroot-cli.git
+	branch = main
 [submodule "plainroot-config"]
 	path = plainroot-config
 	url = git@github.com:LineageWorks/plainroot-config.git

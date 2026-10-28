@@ -120,6 +120,11 @@ run-appearance *args: _prepare-run
 run-settingsd *args: _prepare-run
     ./build/plainroot-settingsd/plainroot-settingsd {{args}}
 
+# Run the user-facing command-line client from the workspace build tree.
+[group("apps")]
+run-ctl *args: _prepare-run
+    ./build/plainroot-cli/plainroot-ctl {{args}}
+
 [group("apps")]
 run-wallpaperd *args: _prepare-run
     ./build/plainroot-wallpaperd/plainroot-wallpaperd {{args}}

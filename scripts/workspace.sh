@@ -22,6 +22,7 @@ PROJECTS=(
   plainroot-gfx-vulkan
   plainroot-wayland
   plainroot-settings-client
+  plainroot-cli
   plainroot-settingsd
   plainroot-state
   plainroot-validation
