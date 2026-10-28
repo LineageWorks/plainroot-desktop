@@ -127,8 +127,9 @@ run-ctl *args: _prepare-run
 
 # Run the optional agent-side memory client from its sibling checkout.
 [group("tools")]
+[positional-arguments]
 memory *args:
-    ./scripts/run-agent-memory.sh {{args}}
+    ./scripts/run-agent-memory.sh "$@"
 
 [group("apps")]
 run-wallpaperd *args: _prepare-run
