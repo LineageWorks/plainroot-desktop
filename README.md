@@ -58,7 +58,10 @@ into memory; larger-file editing remains future work.
 
 `plainroot-cli` provides `plainroot-ctl` for supported typed settings-service
 operations, including theme preferences and per-output wallpapers. It uses
-`plainroot-settings-client` rather than issuing D-Bus calls directly.
+`plainroot-settings-client` rather than issuing D-Bus calls directly. The
+[CLI and consumer integration roadmap](plainroot-docs/plainroot-cli-roadmap.md)
+records the command ownership model, JSON contract, and Appearance integration
+plan.
 
 Plainroot Billiards is the workspace's primary Lua UI consumer and a large-scale
 example of building an application with `plainroot-toolkit-lua`. It is built
