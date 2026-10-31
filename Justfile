@@ -123,7 +123,7 @@ run-settingsd *args: _prepare-run
 # Run the user-facing command-line client from the workspace build tree.
 [group("apps")]
 run-ctl *args: _prepare-run
-    ./build/plainroot-cli/plainroot-ctl {{args}}
+    ./scripts/run-localized.sh {{quote(locale)}} "$PWD/build/plainroot-cli/po" ./build/plainroot-cli/plainroot-ctl {{args}}
 
 # Run the optional agent-side memory client from its sibling checkout.
 [group("tools")]
