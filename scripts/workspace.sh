@@ -22,7 +22,6 @@ PROJECTS=(
   plainroot-gfx-vulkan
   plainroot-wayland
   plainroot-settings-client
-  plainroot-cli
   plainroot-settingsd
   plainroot-state
   plainroot-validation
@@ -33,6 +32,7 @@ PROJECTS=(
   plainroot-wallpaperd
   plainroot-about
   plainroot-appearance
+  plainroot-cli
   plainroot-calculator
   plainroot-editor
   plainroot-billiards
@@ -122,6 +122,8 @@ configure_and_build() {
     local workspace_project="$dependency"
     if [[ "$dependency" == plainroot-toolkit-lua ]]; then
       workspace_project=plainroot-toolkit
+    elif [[ "$dependency" == plainroot-appearance-operations ]]; then
+      workspace_project=plainroot-appearance
     fi
     local pc_file="$BUILD_ROOT/$workspace_project/meson-uninstalled/$dependency-uninstalled.pc"
     if [[ ! -f "$pc_file" ]]; then
@@ -139,6 +141,8 @@ configure_and_build() {
       exit 1
     fi
     meson_args+=("-Dmaterial_color_utilities_source_dir=$MCU_SOURCE_DIR")
+  elif [[ "$project" == plainroot-cli ]]; then
+    meson_args+=(-Dappearance_cli=enabled)
   elif [[ "$project" == plainroot-toolkit ]]; then
     meson_args+=(-Dbuild_showcase=true)
   fi
@@ -164,6 +168,8 @@ configure_and_build() {
       local workspace_project="$dependency"
       if [[ "$dependency" == plainroot-toolkit-lua ]]; then
         workspace_project=plainroot-toolkit
+      elif [[ "$dependency" == plainroot-appearance-operations ]]; then
+        workspace_project=plainroot-appearance
       fi
       expected_build_dir="$(cd -- "$BUILD_ROOT/$workspace_project" && pwd -P)"
       if ! grep -Fq "$expected_build_dir/" <<<"$dependency_info"; then
