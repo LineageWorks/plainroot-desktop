@@ -12,6 +12,7 @@ MCU_SOURCE_DIR="$ROOT_DIR/third_party/material-color-utilities"
 PROJECTS=(
   plainroot-core
   plainroot-net
+  plainroot-storage
   plainroot-i18n
   plainroot-config
   plainroot-audio
