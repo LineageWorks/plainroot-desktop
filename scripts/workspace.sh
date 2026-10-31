@@ -13,6 +13,7 @@ PROJECTS=(
   plainroot-core
   plainroot-net
   plainroot-storage
+  plainroot-storaged
   plainroot-i18n
   plainroot-config
   plainroot-audio

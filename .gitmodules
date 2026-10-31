@@ -38,6 +38,10 @@
 	path = plainroot-storage
 	url = git@github.com:LineageWorks/plainroot-storage.git
 	branch = main
+[submodule "plainroot-storaged"]
+	path = plainroot-storaged
+	url = git@github.com:LineageWorks/plainroot-storaged.git
+	branch = main
 [submodule "plainroot-docs"]
 	path = plainroot-docs
 	url = git@github.com:LineageWorks/plainroot-docs.git
