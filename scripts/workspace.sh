@@ -31,6 +31,7 @@ PROJECTS=(
   plainroot-ui
   plainroot-ui-mdviewer
   plainroot-toolkit
+  plainroot-filechooser
   plainroot-panel
   plainroot-wallpaperd
   plainroot-about
@@ -125,6 +126,8 @@ configure_and_build() {
     local workspace_project="$dependency"
     if [[ "$dependency" == plainroot-toolkit-lua ]]; then
       workspace_project=plainroot-toolkit
+    elif [[ "$dependency" == plainroot-storage-client ]]; then
+      workspace_project=plainroot-storage
     elif [[ "$dependency" == plainroot-appearance-operations ]]; then
       workspace_project=plainroot-appearance
     fi
@@ -171,6 +174,8 @@ configure_and_build() {
       local workspace_project="$dependency"
       if [[ "$dependency" == plainroot-toolkit-lua ]]; then
         workspace_project=plainroot-toolkit
+      elif [[ "$dependency" == plainroot-storage-client ]]; then
+        workspace_project=plainroot-storage
       elif [[ "$dependency" == plainroot-appearance-operations ]]; then
         workspace_project=plainroot-appearance
       fi

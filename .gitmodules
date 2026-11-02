@@ -125,3 +125,8 @@
 [submodule "plainroot-editor"]
 	path = plainroot-editor
 	url = git@github.com:LineageWorks/plainroot-editor.git
+
+[submodule "plainroot-filechooser"]
+	path = plainroot-filechooser
+	url = git@github.com:LineageWorks/plainroot-filechooser.git
+	branch = main
