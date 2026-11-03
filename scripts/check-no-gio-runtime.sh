@@ -39,6 +39,13 @@ for candidate in \
   "$BUILD_ROOT/plainroot-storage"/libplainroot-storage-network-client.so.*; do
   add_target "$candidate"
 done
+for candidate in \
+  "$BUILD_ROOT/plainroot-ui"/libplainroot-ui.so.* \
+  "$BUILD_ROOT/plainroot-ui-mdviewer"/libplainroot-ui-mdviewer.so.* \
+  "$BUILD_ROOT/plainroot-toolkit"/libplainroot-toolkit.so.* \
+  "$BUILD_ROOT/plainroot-toolkit"/libplainroot-toolkit-lua.so.*; do
+  add_target "$candidate"
+done
 for target in \
   "$BUILD_ROOT/plainroot-storage/plainroot-storage-inspect" \
   "$BUILD_ROOT/plainroot-storaged/plainroot-storaged" \
@@ -46,12 +53,14 @@ for target in \
   "$BUILD_ROOT/plainroot-filechooser/plainroot-filechooser-portal" \
   "$BUILD_ROOT/plainroot-filechooser/plainroot-filechooser-browser" \
   "$BUILD_ROOT/plainroot-cli/plainroot-ctl" \
-  "$BUILD_ROOT/plainroot-appearance/plainroot-appearance"; do
+  "$BUILD_ROOT/plainroot-appearance/plainroot-appearance" \
+  "$BUILD_ROOT/plainroot-toolkit/plainroot-toolkit-showcase" \
+  "$BUILD_ROOT/plainroot-editor/plainroot-editor"; do
   add_target "$target"
 done
 
-if ((${#targets[@]} != 11)); then
-  printf 'error: expected 11 network, storage, FileChooser, appearance, and CLI runtime targets under %s; found %d\n' \
+if ((${#targets[@]} != 17)); then
+  printf 'error: expected 17 network, storage, UI, toolkit, Editor, FileChooser, appearance, and CLI runtime targets under %s; found %d\n' \
     "$BUILD_ROOT" "${#targets[@]}" >&2
   exit 1
 fi
