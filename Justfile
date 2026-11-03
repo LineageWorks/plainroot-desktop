@@ -18,6 +18,11 @@ build:
 test:
     ./scripts/workspace.sh test
 
+# Verify opt-in and default FileChooser portal installation in temporary roots.
+[group("tests")]
+check-filechooser-install:
+    ./plainroot-filechooser/tests/run_portal_install_test.sh build/plainroot-filechooser
+
 # Install the built projects into .stage/usr without touching the system.
 [group("staged")]
 stage:
