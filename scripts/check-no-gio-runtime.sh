@@ -3,8 +3,12 @@ set -Eeuo pipefail
 
 ROOT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)"
 BUILD_ROOT="${1:-${PLAINROOT_BUILD_ROOT:-$ROOT_DIR/build}}"
+STAGE_ROOT="${2:-${PLAINROOT_STAGE_ROOT:-$ROOT_DIR/.stage}}"
 if [[ "$BUILD_ROOT" != /* ]]; then
   BUILD_ROOT="$ROOT_DIR/$BUILD_ROOT"
+fi
+if [[ "$STAGE_ROOT" != /* ]]; then
+  STAGE_ROOT="$ROOT_DIR/$STAGE_ROOT"
 fi
 
 if [[ ! -d "$BUILD_ROOT" ]]; then
@@ -86,3 +90,29 @@ fi
 
 printf 'No GIO, json-glib, or unresolved runtime dependencies found in %d targets.\n' \
   "${#targets[@]}"
+
+metadata_count=0
+for metadata_root in "$BUILD_ROOT" "$STAGE_ROOT"; do
+  [[ -d "$metadata_root" ]] || continue
+  while IFS= read -r -d '' metadata_file; do
+    metadata_count=$((metadata_count + 1))
+    if grep -Eiq 'gio-2\.0|json-glib' "$metadata_file"; then
+      printf 'error: forbidden dependency in pkg-config metadata %s:\n' \
+        "${metadata_file#"$metadata_root"/}" >&2
+      grep -Ein 'gio-2\.0|json-glib' "$metadata_file" >&2
+      failed=1
+    fi
+  done < <(find "$metadata_root" -type f -name 'plainroot-*.pc' -print0)
+done
+
+if ((metadata_count == 0)); then
+  printf 'error: no Plainroot pkg-config metadata found under build or stage roots\n' >&2
+  exit 1
+fi
+
+if ((failed)); then
+  exit 1
+fi
+
+printf 'No GIO or json-glib requirements found in %d Plainroot pkg-config files.\n' \
+  "$metadata_count"

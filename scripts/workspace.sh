@@ -295,7 +295,7 @@ test_all() {
     meson test -C "$BUILD_ROOT/$project" --print-errorlogs
   done
   configure_and_test_validation_state_integration
-  "$ROOT_DIR/scripts/check-no-gio-runtime.sh" "$BUILD_ROOT"
+  "$ROOT_DIR/scripts/check-no-gio-runtime.sh" "$BUILD_ROOT" "$STAGE_ROOT"
 }
 
 stage_outputs() {
