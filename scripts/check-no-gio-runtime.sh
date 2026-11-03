@@ -45,12 +45,13 @@ for target in \
   "$BUILD_ROOT/plainroot-storaged/plainroot-networkd" \
   "$BUILD_ROOT/plainroot-filechooser/plainroot-filechooser-portal" \
   "$BUILD_ROOT/plainroot-filechooser/plainroot-filechooser-browser" \
-  "$BUILD_ROOT/plainroot-cli/plainroot-ctl"; do
+  "$BUILD_ROOT/plainroot-cli/plainroot-ctl" \
+  "$BUILD_ROOT/plainroot-appearance/plainroot-appearance"; do
   add_target "$target"
 done
 
-if ((${#targets[@]} != 10)); then
-  printf 'error: expected 10 network, storage, FileChooser, and CLI runtime targets under %s; found %d\n' \
+if ((${#targets[@]} != 11)); then
+  printf 'error: expected 11 network, storage, FileChooser, appearance, and CLI runtime targets under %s; found %d\n' \
     "$BUILD_ROOT" "${#targets[@]}" >&2
   exit 1
 fi
