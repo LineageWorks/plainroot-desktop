@@ -128,6 +128,8 @@ configure_and_build() {
       workspace_project=plainroot-toolkit
     elif [[ "$dependency" == plainroot-storage-client ]]; then
       workspace_project=plainroot-storage
+    elif [[ "$dependency" == plainroot-storage-network-client ]]; then
+      workspace_project=plainroot-storage
     elif [[ "$dependency" == plainroot-appearance-operations ]]; then
       workspace_project=plainroot-appearance
     fi
@@ -175,6 +177,8 @@ configure_and_build() {
       if [[ "$dependency" == plainroot-toolkit-lua ]]; then
         workspace_project=plainroot-toolkit
       elif [[ "$dependency" == plainroot-storage-client ]]; then
+        workspace_project=plainroot-storage
+      elif [[ "$dependency" == plainroot-storage-network-client ]]; then
         workspace_project=plainroot-storage
       elif [[ "$dependency" == plainroot-appearance-operations ]]; then
         workspace_project=plainroot-appearance
