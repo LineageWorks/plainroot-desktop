@@ -244,6 +244,7 @@ configure_and_test_validation_state_integration() {
   local project='plainroot-validation-state-integration'
   local project_dir="$ROOT_DIR/plainroot-validation/examples/state-integration"
   local build_dir="$BUILD_ROOT/$project"
+  local workspace_library_path="${1:?workspace library path is required}"
   local meson_args=(
     --prefix "$PREFIX"
     --buildtype "$BUILD_TYPE"
@@ -283,7 +284,8 @@ configure_and_test_validation_state_integration() {
   done
 
   printf '\n==> Test %s\n' "$project"
-  env -u LD_LIBRARY_PATH meson test -C "$build_dir" --print-errorlogs
+  env LD_LIBRARY_PATH="$workspace_library_path" \
+    meson test -C "$build_dir" --print-errorlogs
 }
 
 build_all() {
@@ -293,12 +295,27 @@ build_all() {
 }
 
 test_all() {
-  build_all
+  if [[ "$PLAINROOT_REBUILD" == "1" ]] || ! build_tree_exists; then
+    build_all
+  else
+    printf '\n==> Reusing existing workspace build (PLAINROOT_REBUILD=0)\n'
+  fi
+  local WORKSPACE_LIBRARY_PATH=""
+  local library_directory
+  for library_directory in "$BUILD_ROOT"/*; do
+    [[ -f "$library_directory/meson-private/coredata.dat" ]] || continue
+    WORKSPACE_LIBRARY_PATH+="${WORKSPACE_LIBRARY_PATH:+:}$library_directory"
+  done
+  if [[ -z "$WORKSPACE_LIBRARY_PATH" ]]; then
+    printf 'error: no configured workspace library directories were found\n' >&2
+    exit 1
+  fi
   for project in "${PROJECTS[@]}"; do
     printf '\n==> Test %s\n' "$project"
-    env -u LD_LIBRARY_PATH meson test -C "$BUILD_ROOT/$project" --print-errorlogs
+    env LD_LIBRARY_PATH="$WORKSPACE_LIBRARY_PATH" \
+      meson test -C "$BUILD_ROOT/$project" --print-errorlogs
   done
-  configure_and_test_validation_state_integration
+  configure_and_test_validation_state_integration "$WORKSPACE_LIBRARY_PATH"
   "$ROOT_DIR/scripts/check-no-gio-runtime.sh" "$BUILD_ROOT" "$STAGE_ROOT"
 }
 
