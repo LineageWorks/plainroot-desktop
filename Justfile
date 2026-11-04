@@ -23,6 +23,11 @@ test:
 check-filechooser-install:
     ./plainroot-filechooser/tests/run_portal_install_test.sh build/plainroot-filechooser
 
+# Verify Plainroot selection and GTK FileChooser fallback using a private D-Bus session.
+[group("tests")]
+check-filechooser-portal-routing:
+    ./plainroot-filechooser/tests/run_private_portal_routing_test.sh build/plainroot-filechooser/plainroot-filechooser-portal
+
 # Install the built projects into .stage/usr without touching the system.
 [group("staged")]
 stage:
