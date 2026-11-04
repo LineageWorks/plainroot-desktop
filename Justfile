@@ -117,6 +117,11 @@ measure-large-documents *args:
 run-editor *args: _prepare-run
     ./scripts/run-localized.sh {{quote(locale)}} "$PWD/build/plainroot-editor/po" ./build/plainroot-editor/plainroot-editor {{args}}
 
+# Run the FileChooser browser with current workspace build libraries.
+[group("apps")]
+run-filechooser *args: _prepare-run
+    ./scripts/run-localized.sh {{quote(locale)}} "" ./build/plainroot-filechooser/plainroot-filechooser-browser {{args}}
+
 [group("apps")]
 run-appearance *args: _prepare-run
     ./scripts/run-localized.sh {{quote(locale)}} "$PWD/build/plainroot-appearance/po" ./build/plainroot-appearance/plainroot-appearance {{args}}
