@@ -80,6 +80,58 @@ fi
 session_root="$(mktemp -d "$runtime_base/pr.XXXXXX")"
 chmod 700 "$session_root"
 
+if [[ "${PLAINROOT_STAGED_FILECHOOSER:-0}" == "1" ]]; then
+  staged_filechooser="$PLAINROOT_STAGED_PREFIX/libexec/plainroot-filechooser-portal"
+  portal_broker=/usr/libexec/xdg-desktop-portal
+  gtk_portal_descriptor=/usr/share/xdg-desktop-portal/portals/gtk.portal
+  if [[ ! -x "$staged_filechooser" ]]; then
+    printf 'error: staged Plainroot FileChooser backend is missing: %s\n' \
+      "$staged_filechooser" >&2
+    exit 1
+  fi
+  if [[ ! -x "$portal_broker" || ! -f "$gtk_portal_descriptor" ]]; then
+    printf 'error: staged FileChooser testing requires xdg-desktop-portal and its GTK backend\n' \
+      >&2
+    exit 1
+  fi
+
+  # Keep this opt-in portal routing entirely inside the temporary private
+  # session. The normal staged session must not alter the host portal choice.
+  mkdir -p "$session_root/data/dbus-1/services" \
+    "$session_root/share/dbus-1/services" \
+    "$session_root/share/xdg-desktop-portal/portals"
+  cat > "$session_root/data/dbus-1/services/org.freedesktop.portal.Desktop.service" <<EOF
+[D-BUS Service]
+Name=org.freedesktop.portal.Desktop
+Exec=$portal_broker --verbose
+EOF
+  cat > "$session_root/share/dbus-1/services/org.freedesktop.impl.portal.desktop.plainroot.service" <<EOF
+[D-BUS Service]
+Name=org.freedesktop.impl.portal.desktop.plainroot
+Exec=$staged_filechooser
+EOF
+  cp "$ROOT_DIR/plainroot-filechooser/data/plainroot.portal" \
+    "$session_root/share/xdg-desktop-portal/portals/plainroot.portal"
+  cat > "$session_root/share/xdg-desktop-portal/plainrootde-portals.conf" <<'EOF'
+[preferred]
+default=hyprland;gtk
+org.freedesktop.impl.portal.FileChooser=plainroot;gtk
+EOF
+  export XDG_CONFIG_HOME="$session_root/config"
+  export XDG_DATA_HOME="$session_root/data"
+  export XDG_CACHE_HOME="$session_root/cache"
+  export XDG_STATE_HOME="$session_root/state"
+  portal_data_dirs="${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
+  case ":$portal_data_dirs:" in
+    *:/usr/share:*) ;;
+    *) portal_data_dirs="$portal_data_dirs:/usr/share" ;;
+  esac
+  export XDG_DATA_DIRS="$session_root/share:$portal_data_dirs"
+  export XDG_CURRENT_DESKTOP=PlainrootDE:Hyprland
+  export PLAINROOT_FILECHOOSER_TRACE=1
+  printf 'Staged Plainroot FileChooser portal is enabled for this private session.\n'
+fi
+
 cat > "$session_root/dbus-session.conf" <<EOF
 <busconfig>
   <type>session</type>

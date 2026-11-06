@@ -288,6 +288,11 @@ run-staged-session *args:
 staged-session:
     ./scripts/run-staged-session.sh bash
 
+# Open a private staged session with Plainroot selected for FileChooser tests.
+[group("staged")]
+staged-filechooser-session:
+    PLAINROOT_STAGED_FILECHOOSER=1 ./scripts/run-staged-session.sh bash
+
 # Stop the staged session and its child processes from another terminal.
 [group("staged")]
 stop-staged-session:
