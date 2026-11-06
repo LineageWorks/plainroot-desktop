@@ -18,11 +18,6 @@ build:
 test:
     ./scripts/workspace.sh test
 
-# Verify opt-in and default FileChooser portal installation in temporary roots.
-[group("tests")]
-check-filechooser-install:
-    ./plainroot-filechooser/tests/run_portal_install_test.sh build/plainroot-filechooser
-
 # Verify Plainroot selection and GTK FileChooser fallback using a private D-Bus session.
 [group("tests")]
 check-filechooser-portal-routing:
@@ -32,6 +27,11 @@ check-filechooser-portal-routing:
 [group("tests")]
 check-filechooser-installed-routing:
     ./plainroot-filechooser/tests/run_installed_portal_routing_test.sh build/plainroot-filechooser
+
+# Verify enabled and explicitly disabled portal install payloads.
+[group("tests")]
+check-filechooser-install:
+    ./plainroot-filechooser/tests/run_portal_install_test.sh build/plainroot-filechooser
 
 # Install the built projects into .stage/usr without touching the system.
 [group("staged")]

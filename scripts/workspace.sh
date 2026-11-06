@@ -153,6 +153,13 @@ configure_and_build() {
     meson_args+=(-Dappearance_cli=enabled)
   elif [[ "$project" == plainroot-toolkit ]]; then
     meson_args+=(-Dbuild_showcase=true)
+  elif [[ "$project" == plainroot-filechooser ]]; then
+    local portal_registration="${PLAINROOT_FILECHOOSER_PORTAL_REGISTRATION:-true}"
+    if [[ "$portal_registration" != true && "$portal_registration" != false ]]; then
+      printf 'error: PLAINROOT_FILECHOOSER_PORTAL_REGISTRATION must be true or false\n' >&2
+      exit 2
+    fi
+    meson_args+=("-Dportal_registration=$portal_registration")
   fi
 
   printf '\n==> Configure and build %s\n' "$project"
