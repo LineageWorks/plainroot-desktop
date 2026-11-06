@@ -293,6 +293,11 @@ staged-session:
 staged-filechooser-session:
     PLAINROOT_STAGED_FILECHOOSER=1 ./scripts/run-staged-session.sh bash
 
+# Launch the staged Editor directly with Plainroot FileChooser routing enabled.
+[group("staged")]
+staged-filechooser-editor *args:
+    PLAINROOT_STAGED_FILECHOOSER=1 ./scripts/run-staged-session.sh plainroot-editor {{args}}
+
 # Stop the staged session and its child processes from another terminal.
 [group("staged")]
 stop-staged-session:
