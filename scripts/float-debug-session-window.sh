@@ -84,7 +84,10 @@ local found = false
 for _, window in pairs(hl.get_windows()) do
   if window.address == target then
     found = true
-    hl.dispatch(hl.dsp.window.float({ action = 'set', window = window }))
+    -- Hyprland's toggle parser treats unknown actions (including "set") as
+    -- "toggle". Use the explicit enable action so repeated profile changes do
+    -- not turn an already-floating nested window back into a tiled one.
+    hl.dispatch(hl.dsp.window.float({ action = 'enable', window = window }))
     hl.dispatch(hl.dsp.window.resize({ x = $width, y = $height, window = window }))
     hl.dispatch(hl.dsp.window.center({ window = window }))
     hl.dispatch(hl.dsp.focus({ window = window }))
