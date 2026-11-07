@@ -33,6 +33,11 @@ check-filechooser-installed-routing:
 check-filechooser-install:
     ./plainroot-filechooser/tests/run_portal_install_test.sh build/plainroot-filechooser
 
+# Verify Storaged's boot-time FUSE device rule was installed into the stage.
+[group("tests")]
+check-storaged-stage-payload:
+    ./plainroot-storaged/tests/run_stage_payload_test.sh .stage
+
 # Install the built projects into .stage/usr without touching the system.
 [group("staged")]
 stage:
