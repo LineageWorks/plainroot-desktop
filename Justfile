@@ -122,7 +122,8 @@ run-calculator *args: build-calculator
 build-editor:
     ./scripts/workspace.sh build-if-needed
 
-# Profile large-document indexing, viewport reads, edits, and renderer layouts.
+# Profile large-document indexing, search/cancellation, viewport reads, edits,
+# and rendering.
 [group("benchmarks")]
 measure-large-documents *args:
     ./scripts/measure-large-documents.sh {{args}}

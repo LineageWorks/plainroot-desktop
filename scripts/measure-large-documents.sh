@@ -175,6 +175,8 @@ run_ui_rows_case() {
 }
 
 run_editor_case source-ordinary "$fixture_dir/ordinary-many-lines.txt" --benchmark
+run_editor_case "source-search-${large_mib}mib" \
+    "$fixture_dir/ordinary-many-lines.txt" --search-benchmark 30
 if [[ -e "$save_output" || -L "$save_output" ]]; then
     echo "Refusing to overwrite save benchmark output: $save_output" >&2
     exit 1
