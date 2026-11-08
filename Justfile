@@ -128,6 +128,11 @@ build-editor:
 measure-large-documents *args:
     ./scripts/measure-large-documents.sh {{args}}
 
+# Measure empty-document and indexed-document memory in nested Hyprland.
+[group("benchmarks")]
+measure-large-document-memory *args:
+    ./scripts/run-staged.sh ./scripts/debug-session.sh -- ./scripts/measure-large-document-memory.sh {{args}}
+
 # Run Plainroot Editor from the desktop build tree with the selected locale.
 [group("apps")]
 run-editor *args: _prepare-run
