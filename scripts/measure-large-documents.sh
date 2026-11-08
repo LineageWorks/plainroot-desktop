@@ -98,12 +98,39 @@ if ! env LD_LIBRARY_PATH="$ui_library_path" ldd "$ui_benchmark" | \
     exit 1
 fi
 
+cpu_load_snapshot() {
+    local phase=$1
+    if [[ -r /proc/loadavg ]]; then
+        awk -v phase="$phase" \
+            '{ printf "cpu_loadavg_%s_1m=%s 5m=%s 15m=%s\n", phase, $1, $2, $3 }' \
+            /proc/loadavg
+    fi
+    if [[ -r /proc/pressure/cpu ]]; then
+        awk -v phase="$phase" '
+            $1 == "some" {
+                printf "cpu_pressure_some_%s avg10=%s avg60=%s avg300=%s\n", \
+                    phase, substr($2, 7), substr($3, 7), substr($4, 8)
+            }
+            $1 == "full" {
+                printf "cpu_pressure_full_%s avg10=%s avg60=%s avg300=%s\n", \
+                    phase, substr($2, 7), substr($3, 7), substr($4, 8)
+            }
+        ' /proc/pressure/cpu
+    fi
+}
+
 run_case() {
     local name=$1
     shift
     local stdout_log="$data_root/$name.log"
     echo "==> $name"
-    "$@" >"$stdout_log" 2>&1
+    (
+        cpu_load_snapshot before
+        status=0
+        "$@" || status=$?
+        cpu_load_snapshot after
+        exit "$status"
+    ) >"$stdout_log" 2>&1
     cat "$stdout_log"
 }
 
