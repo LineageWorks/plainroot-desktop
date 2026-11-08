@@ -53,8 +53,10 @@ The calculator is built and staged with the desktop workspace and requires the
 system `libqalculate` development package.
 
 Plainroot Editor is a keyboard-first plain-text editor included in the workspace
-build and default stage. Its current document model loads files up to 64 MiB
-into memory; larger-file editing remains future work.
+build and default stage. The production document path remains capped at 64 MiB;
+an opt-in development preview is advancing the large-document editing goal.
+Keep the cap until the documented memory, responsiveness, long-line, and
+save-conflict profile passes.
 
 `plainroot-cli` provides `plainroot-ctl` for supported typed settings-service
 operations, including theme preferences and per-output wallpapers. It uses
