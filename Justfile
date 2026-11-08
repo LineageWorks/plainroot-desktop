@@ -165,6 +165,11 @@ run-wallpaperd *args: _prepare-run
 run-showcase *args: _prepare-run
     ./scripts/run-localized.sh {{quote(locale)}} "$PWD/build/plainroot-toolkit/po" ./build/plainroot-toolkit/plainroot-toolkit-showcase {{args}}
 
+# Run the standalone interactive graph example.
+[group("apps")]
+run-graph-demo *args: _prepare-run
+    ./build/plainroot-toolkit/plainroot-toolkit-graph-demo {{args}}
+
 # Run the standalone toolkit todo-list example.
 [group("apps")]
 run-todos *args: _prepare-run
