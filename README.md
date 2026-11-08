@@ -227,8 +227,9 @@ The submodules include the shared libraries, applications, documentation, and
 art assets. `plainroot-panel` currently provides an empty black top panel on each
 available output. The workspace also builds `plainroot-system-info` for read-only
 host metrics, `plainroot-audio-visualizer` for renderer-neutral audio
-visualization, and `plainroot-canvas-lua` for reusable Lua-driven 2D views. The
-build order places each library before its consumers. The shared
+visualization, `plainroot-graph` for renderer-neutral graph coordinates and
+layouts, and `plainroot-canvas-lua` for reusable Lua-driven 2D views. The build
+order places each library before its consumers. The shared
 [`plainroot-image`](plainroot-image/README.md) library decodes images into owned,
 renderer-neutral straight-alpha RGBA8 buffers. It supports PNG, JPEG, GIF, BMP,
 WebP, JPEG XL, TIFF, static SVG, ICO/ICNS, AVIF, HEIF/HEIC, Camera RAW, JPEG

@@ -130,3 +130,7 @@
 	path = plainroot-filechooser
 	url = git@github.com:LineageWorks/plainroot-filechooser.git
 	branch = main
+[submodule "plainroot-graph"]
+	path = plainroot-graph
+	url = git@github.com:LineageWorks/plainroot-graph.git
+	branch = main
