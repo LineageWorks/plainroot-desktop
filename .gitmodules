@@ -134,3 +134,8 @@
 	path = plainroot-graph
 	url = git@github.com:LineageWorks/plainroot-graph.git
 	branch = main
+
+[submodule "plainroot-graph-lua"]
+	path = plainroot-graph-lua
+	url = git@github.com:LineageWorks/plainroot-graph-lua.git
+	branch = main

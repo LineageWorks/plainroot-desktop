@@ -20,6 +20,7 @@ PROJECTS=(
   plainroot-image
   plainroot-render
   plainroot-graph
+  plainroot-graph-lua
   plainroot-system-info
   plainroot-audio-visualizer
   plainroot-canvas-lua
