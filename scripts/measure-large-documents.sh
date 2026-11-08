@@ -162,6 +162,8 @@ run_case ui-text-area-interactions env LD_LIBRARY_PATH="$ui_library_path" \
     "$ui_benchmark"
 run_case ui-visible-1x16k env LD_LIBRARY_PATH="$ui_library_path" \
     "$ui_benchmark" --lines 1 16384
+run_case ui-visible-1x8k env LD_LIBRARY_PATH="$ui_library_path" \
+    "$ui_benchmark" --lines 1 8192
 run_case ui-visible-16x512 env LD_LIBRARY_PATH="$ui_library_path" \
     "$ui_benchmark" --lines 16 512
 run_case ui-visible-16x1k env LD_LIBRARY_PATH="$ui_library_path" \
