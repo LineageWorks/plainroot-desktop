@@ -7,6 +7,8 @@ data_root=${1:-"$build_root/large-document-measurements"}
 large_mib=${2:-256}
 dense_mib=${3:-16}
 fixture_dir="$data_root/fixtures"
+save_output="$data_root/save-output-$$.bin"
+save_output_owned=0
 
 if [[ ! -f "$build_root/plainroot-render/build.ninja" ||
       ! -f "$build_root/plainroot-editor/build.ninja" ||
@@ -23,6 +25,9 @@ old_render_benchmark=$(option_value "$build_root/plainroot-render" build_text_be
 old_editor_prototype=$(option_value "$build_root/plainroot-editor" build_large_document_prototype)
 old_ui_benchmark=$(option_value "$build_root/plainroot-ui" build_text_interaction_benchmark)
 restore_options() {
+    if [[ "$save_output_owned" == 1 ]]; then
+        rm -f -- "$save_output"
+    fi
     meson configure "$build_root/plainroot-render" \
         -Dbuild_text_benchmark="$old_render_benchmark" >/dev/null
     meson configure "$build_root/plainroot-editor" \
@@ -131,6 +136,13 @@ run_editor_case() {
 }
 
 run_editor_case source-ordinary "$fixture_dir/ordinary-many-lines.txt" --benchmark
+if [[ -e "$save_output" || -L "$save_output" ]]; then
+    echo "Refusing to overwrite save benchmark output: $save_output" >&2
+    exit 1
+fi
+save_output_owned=1
+run_editor_case "source-save-${large_mib}mib" \
+    "$fixture_dir/ordinary-many-lines.txt" --save-benchmark "$save_output"
 run_editor_case source-dense "$fixture_dir/dense-short-lines.txt" --benchmark
 run_editor_case source-oversized "$fixture_dir/oversized-single-line.txt" --benchmark
 run_editor_case source-many-oversized "$fixture_dir/oversized-many-lines.txt" --benchmark
