@@ -228,7 +228,14 @@ art assets. `plainroot-panel` currently provides an empty black top panel on eac
 available output. The workspace also builds `plainroot-system-info` for read-only
 host metrics, `plainroot-audio-visualizer` for renderer-neutral audio
 visualization, and `plainroot-canvas-lua` for reusable Lua-driven 2D views. The
-build order places each library before its consumers. The new
+build order places each library before its consumers. The shared
+[`plainroot-image`](plainroot-image/README.md) library decodes images into owned,
+renderer-neutral straight-alpha RGBA8 buffers. It supports PNG, JPEG, GIF, BMP,
+WebP, JPEG XL, TIFF, static SVG, ICO/ICNS, AVIF, HEIF/HEIC, Camera RAW, JPEG
+2000, TGA, Netpbm, OpenEXR, and Radiance HDR. Its
+[support roadmap](plainroot-docs/plainroot-image-roadmap.md) documents format
+profiles, limits, and codec dependencies.
+The new
 [`plainroot-state` project](plainroot-state/README.md) introduces the standalone
 application-state layer; its [roadmap](plainroot-docs/plainroot-state-roadmap.md)
 records the transaction, notification, and integration plan. Its API is not
