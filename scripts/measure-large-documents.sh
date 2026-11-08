@@ -135,6 +135,18 @@ run_editor_case() {
         "$editor_probe" "$@"
 }
 
+run_ui_rows_case() {
+    local name=$1
+    local row_count=$2
+    local bytes_per_line=$3
+    local sample
+    for sample in 1 2 3 4 5; do
+        run_case "${name}-sample-${sample}" \
+            env LD_LIBRARY_PATH="$ui_library_path" \
+            "$ui_benchmark" --lines "$row_count" "$bytes_per_line"
+    done
+}
+
 run_editor_case source-ordinary "$fixture_dir/ordinary-many-lines.txt" --benchmark
 if [[ -e "$save_output" || -L "$save_output" ]]; then
     echo "Refusing to overwrite save benchmark output: $save_output" >&2
@@ -156,6 +168,9 @@ run_case ui-visible-16x1k env LD_LIBRARY_PATH="$ui_library_path" \
     "$ui_benchmark" --lines 16 1024
 run_case ui-visible-16x4k env LD_LIBRARY_PATH="$ui_library_path" \
     "$ui_benchmark" --lines 16 4096
+run_ui_rows_case ui-visible-8x8k 8 8192
+run_ui_rows_case ui-visible-12x8k 12 8192
+run_ui_rows_case ui-visible-16x8k 16 8192
 run_case ui-visible-16x16k env LD_LIBRARY_PATH="$ui_library_path" \
     "$ui_benchmark" --lines 16 16384
 
