@@ -50,7 +50,8 @@ render_window_compare_benchmark="$build_root/plainroot-render/plainroot-render-t
 editor_probe="$build_root/plainroot-editor/plainroot-editor-large-document-probe"
 ui_benchmark="$build_root/plainroot-ui/plainroot-ui-text-area-interaction-benchmark"
 render_library_path="$build_root/plainroot-render${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
-ui_library_path="$build_root/plainroot-ui:$build_root/plainroot-render:$workspace_root/.stage/usr/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+editor_library_path="$build_root/plainroot-core${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+ui_library_path="$build_root/plainroot-ui:$build_root/plainroot-render:$build_root/plainroot-core:$build_root/plainroot-i18n${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 if ! env LD_LIBRARY_PATH="$render_library_path" ldd "$render_benchmark" | \
     rg -F "$build_root/plainroot-render/libplainroot-render.so.0" >/dev/null; then
     echo "renderer benchmark would not load the workspace-built render library." >&2
@@ -66,9 +67,9 @@ if ! env LD_LIBRARY_PATH="$render_library_path" ldd "$render_window_compare_benc
     echo "renderer window comparison would not load the workspace-built render library." >&2
     exit 1
 fi
-if ! ldd "$editor_probe" | \
-    rg -F "$workspace_root/.stage/usr/lib/libplainroot-core.so.0" >/dev/null; then
-    echo "editor benchmark would not load staged plainroot-core." >&2
+if ! env LD_LIBRARY_PATH="$editor_library_path" ldd "$editor_probe" | \
+    rg -F "$build_root/plainroot-core/libplainroot-core.so.0" >/dev/null; then
+    echo "editor benchmark would not load the workspace-built plainroot-core." >&2
     exit 1
 fi
 if ! env LD_LIBRARY_PATH="$ui_library_path" ldd "$ui_benchmark" | \
@@ -82,13 +83,13 @@ if ! env LD_LIBRARY_PATH="$ui_library_path" ldd "$ui_benchmark" | \
     exit 1
 fi
 if ! env LD_LIBRARY_PATH="$ui_library_path" ldd "$ui_benchmark" | \
-    rg -F "$workspace_root/.stage/usr/lib/libplainroot-core.so.0" >/dev/null; then
-    echo "UI benchmark would not load staged plainroot-core." >&2
+    rg -F "$build_root/plainroot-core/libplainroot-core.so.0" >/dev/null; then
+    echo "UI benchmark would not load the workspace-built plainroot-core." >&2
     exit 1
 fi
 if ! env LD_LIBRARY_PATH="$ui_library_path" ldd "$ui_benchmark" | \
-    rg -F "$workspace_root/.stage/usr/lib/libplainroot-i18n.so.0" >/dev/null; then
-    echo "UI benchmark would not load staged plainroot-i18n." >&2
+    rg -F "$build_root/plainroot-i18n/libplainroot-i18n.so.0" >/dev/null; then
+    echo "UI benchmark would not load the workspace-built plainroot-i18n." >&2
     exit 1
 fi
 
@@ -122,12 +123,27 @@ run_render_window_compare_case() {
         "$render_window_compare_benchmark" "$@"
 }
 
-run_case source-ordinary "$editor_probe" "$fixture_dir/ordinary-many-lines.txt" --benchmark
-run_case source-dense "$editor_probe" "$fixture_dir/dense-short-lines.txt" --benchmark
-run_case source-oversized "$editor_probe" "$fixture_dir/oversized-single-line.txt" --benchmark
-run_case source-many-oversized "$editor_probe" "$fixture_dir/oversized-many-lines.txt" --benchmark
+run_editor_case() {
+    local name=$1
+    shift
+    run_case "$name" env LD_LIBRARY_PATH="$editor_library_path" \
+        "$editor_probe" "$@"
+}
+
+run_editor_case source-ordinary "$fixture_dir/ordinary-many-lines.txt" --benchmark
+run_editor_case source-dense "$fixture_dir/dense-short-lines.txt" --benchmark
+run_editor_case source-oversized "$fixture_dir/oversized-single-line.txt" --benchmark
+run_editor_case source-many-oversized "$fixture_dir/oversized-many-lines.txt" --benchmark
 run_case ui-text-area-interactions env LD_LIBRARY_PATH="$ui_library_path" \
     "$ui_benchmark"
+run_case ui-visible-16x512 env LD_LIBRARY_PATH="$ui_library_path" \
+    "$ui_benchmark" --lines 16 512
+run_case ui-visible-16x1k env LD_LIBRARY_PATH="$ui_library_path" \
+    "$ui_benchmark" --lines 16 1024
+run_case ui-visible-16x4k env LD_LIBRARY_PATH="$ui_library_path" \
+    "$ui_benchmark" --lines 16 4096
+run_case ui-visible-16x16k env LD_LIBRARY_PATH="$ui_library_path" \
+    "$ui_benchmark" --lines 16 16384
 
 run_render_case render-latin-16-lines latin 96 16
 run_render_case render-dense-arabic-16-lines arabic-dense 512 16
