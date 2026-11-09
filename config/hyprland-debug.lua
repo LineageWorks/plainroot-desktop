@@ -3,7 +3,7 @@
 
 hl.monitor({
     output   = "",
-    mode     = "preferred",
+    mode     = os.getenv("PLAINROOT_DEBUG_MONITOR_MODE") or "preferred",
     position = "auto",
     scale    = 1.0,
     transform = tonumber(os.getenv("PLAINROOT_DEBUG_MONITOR_TRANSFORM") or "0"),
