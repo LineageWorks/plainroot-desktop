@@ -66,6 +66,11 @@ reload-services:
 debug-session *args: _prepare-run
     ./scripts/debug-session.sh {{args}}
 
+# Measure first presented large-document viewport frames in a nested session.
+[group("debug")]
+measure-large-document-first-view fixture runs="30": _prepare-run
+    ./scripts/debug-session.sh -- ./plainroot-editor/scripts/profile-large-document-first-view.sh {{quote(fixture)}} {{quote(runs)}}
+
 # Capture a still image from a monitor in the active debug session.
 [group("debug")]
 debug-screenshot monitor delay_seconds="0":
