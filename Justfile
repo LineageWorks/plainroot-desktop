@@ -186,6 +186,11 @@ run-todos *args: _prepare-run
 run-lua-todos *args: _prepare-run
     ./scripts/run-localized.sh {{quote(locale)}} "$PWD/build/plainroot-toolkit/examples/lua_todos/po" ./build/plainroot-toolkit/examples/lua_todos/plainroot-toolkit-lua-todos {{args}}
 
+# Run the Lua-authored system monitor with the workspace libraries.
+[group("apps")]
+run-system-monitor *args: _prepare-run
+    ./scripts/run-localized.sh {{quote(locale)}} "$PWD/build/plainroot-system-monitor/po" ./build/plainroot-system-monitor/plainroot-system-monitor {{args}}
+
 # Build if needed and run panels from the panel's optional configuration.
 [group("apps")]
 run-panel *args: _prepare-run

@@ -42,6 +42,7 @@ PROJECTS=(
   plainroot-calculator
   plainroot-editor
   plainroot-billiards
+  plainroot-system-monitor
 )
 
 usage() {
