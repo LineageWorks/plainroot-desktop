@@ -12,6 +12,8 @@ editor=$3
 shift 3
 fixtures=("$@")
 settle_seconds=${PLAINROOT_MEMORY_SETTLE_SECONDS:-2}
+history_edits=${PLAINROOT_EDITOR_LARGE_DOCUMENT_PROFILE_HISTORY_EDITS:-0}
+history_edit_bytes=${PLAINROOT_EDITOR_LARGE_DOCUMENT_PROFILE_EDIT_BYTES:-1}
 capacity_keys=(
   total_capacity_bytes
   path_string_capacity_bytes
@@ -37,6 +39,28 @@ if [[ ! "$settle_seconds" =~ ^[0-9]+([.][0-9]+)?$ ]]; then
   printf 'error: settle interval must be a non-negative number of seconds\n' >&2
   exit 2
 fi
+if [[ ! "$history_edits" =~ ^[0-9]+$ ]]; then
+  printf 'error: history edit count must be between 0 and 5000\n' >&2
+  exit 2
+fi
+# Bash arithmetic treats leading-zero integers as octal. The input is already
+# restricted to decimal digits, so normalize it before the range check/use.
+history_edits=$((10#$history_edits))
+if ((history_edits > 5000)); then
+  printf 'error: history edit count must be between 0 and 5000\n' >&2
+  exit 2
+fi
+if ((history_edits > 0)); then
+  if [[ ! "$history_edit_bytes" =~ ^[0-9]+$ ]]; then
+    printf 'error: history edit payload must be between 1 and 4096 bytes\n' >&2
+    exit 2
+  fi
+  history_edit_bytes=$((10#$history_edit_bytes))
+  if ((history_edit_bytes < 1 || history_edit_bytes > 4096)); then
+    printf 'error: history edit payload must be between 1 and 4096 bytes\n' >&2
+    exit 2
+  fi
+fi
 if [[ ! -x "$editor" ]]; then
   printf 'error: editor executable not found: %s\n' "$editor" >&2
   exit 2
@@ -54,8 +78,14 @@ if [[ -e "$output_dir/samples.tsv" ]]; then
     "$output_dir" >&2
   exit 2
 fi
-if [[ -e "$output_dir/profile-notes.txt" || -e "$output_dir/summary.txt" ]]; then
+if [[ -e "$output_dir/profile-notes.txt" || -e "$output_dir/summary.txt" ||
+      -e "$output_dir/history-summary.txt" ]]; then
   printf 'error: refusing to overwrite existing measurement metadata in %s\n' \
+    "$output_dir" >&2
+  exit 2
+fi
+if ((history_edits > 0)) && [[ -e "$output_dir/history-samples.tsv" ]]; then
+  printf 'error: refusing to overwrite history measurements: %s/history-samples.tsv\n' \
     "$output_dir" >&2
   exit 2
 fi
@@ -65,6 +95,11 @@ export PLAINROOT_EDITOR_LARGE_DOCUMENT_PROFILE=1
 printf '%s\n' \
   $'kind\tfixture\tsample\trss_kib\tpss_kib\tprivate_kib\tvmhwm_kib\tindex_ms\tfirst_view_ms\tsource_bytes\ttracked_total_bytes\tpath_string_capacity_bytes\tsparse_index_capacity_bytes\tinserted_text_capacity_bytes\tpiece_descriptor_capacity_bytes\thistory_capacity_bytes\tviewport_line_storage_capacity_bytes\tviewport_line_text_capacity_bytes\tviewport_text_capacity_bytes\tpending_edit_text_capacity_bytes' \
   > "$output_dir/samples.tsv"
+if ((history_edits > 0)); then
+  printf '%s\n' \
+    $'fixture\tsample\tstage\trss_kib\tpss_kib\tprivate_kib\tvmhwm_kib\ttracked_total_bytes\tsparse_index_capacity_bytes\tinserted_text_capacity_bytes\tpiece_descriptor_capacity_bytes\thistory_capacity_bytes\tviewport_text_capacity_bytes' \
+    > "$output_dir/history-samples.tsv"
+fi
 active_pid=''
 baseline_fixture=''
 
@@ -153,7 +188,8 @@ measure_fixture() {
   local log="$output_dir/${name}-${sample}.log"
   local pid profile_line first_view_line memory_line attempt memory elapsed
   local first_view_elapsed source_bytes success
-  local capacity_fields=()
+  local capacity_fields=() history_complete_line history_tracked_line
+  local history_stage process_line tracked_line key value
 
   "$editor" "$fixture" >"$log" 2>&1 &
   pid=$!
@@ -218,7 +254,6 @@ measure_fixture() {
     return 1
   fi
   for key in "${capacity_keys[@]}"; do
-    local value
     value=$(profile_value "$key" "$memory_line")
     if [[ ! "$value" =~ ^[0-9]+$ ]]; then
       printf 'error: malformed retained-memory profile field %s: %s\n' \
@@ -231,6 +266,118 @@ measure_fixture() {
     capacity_fields+=("$value")
   done
 
+  if ((history_edits > 0)); then
+    history_complete_line=''
+    for attempt in {1..6000}; do
+      history_complete_line=$(rg -m 1 'op=history-profile-complete' "$log" || true)
+      if [[ -n "$history_complete_line" ]]; then
+        break
+      fi
+      local history_abort_line
+      history_abort_line=$(rg -m 1 'op=history-aborted' "$log" || true)
+      if [[ -n "$history_abort_line" ]]; then
+        cat "$log" >&2
+        kill -TERM "$pid" 2>/dev/null || true
+        wait "$pid" 2>/dev/null || true
+        active_pid=''
+        printf 'error: history profile failed for %s sample %s: %s\n' \
+          "$name" "$sample" "$history_abort_line" >&2
+        return 1
+      fi
+      if ! kill -0 "$pid" 2>/dev/null ||
+         [[ "$(awk '{print $3}' "/proc/$pid/stat" 2>/dev/null || true)" == Z ]]; then
+        cat "$log" >&2
+        wait "$pid" 2>/dev/null || true
+        active_pid=''
+        printf 'error: editor exited before history profile completed for %s sample %s\n' \
+          "$name" "$sample" >&2
+        return 1
+      fi
+      sleep 0.025
+    done
+    if [[ -z "$history_complete_line" ]]; then
+      cat "$log" >&2
+      kill -TERM "$pid" 2>/dev/null || true
+      wait "$pid" 2>/dev/null || true
+      active_pid=''
+      printf 'error: history profile timed out for %s sample %s\n' \
+        "$name" "$sample" >&2
+      return 1
+    fi
+
+    for history_stage in before-edits after-edits after-undo after-redo; do
+      process_line=$(rg -m 1 \
+        "op=history-process-memory stage=history-$history_stage " "$log" || true)
+      tracked_line=$(rg -m 1 \
+        "op=retained-memory stage=history-$history_stage " "$log" || true)
+      if [[ -z "$process_line" || -z "$tracked_line" ]]; then
+        cat "$log" >&2
+        kill -TERM "$pid" 2>/dev/null || true
+        wait "$pid" 2>/dev/null || true
+        active_pid=''
+        printf 'error: incomplete history memory snapshot for %s sample %s stage %s\n' \
+          "$name" "$sample" "$history_stage" >&2
+        return 1
+      fi
+      local stage_fields=()
+      for key in rss_kib pss_kib private_kib vmhwm_kib; do
+        value=$(profile_value "$key" "$process_line")
+        if [[ ! "$value" =~ ^[0-9]+$ ]]; then
+          printf 'error: malformed process memory field %s: %s\n' \
+            "$key" "$process_line" >&2
+          kill -TERM "$pid" 2>/dev/null || true
+          wait "$pid" 2>/dev/null || true
+          active_pid=''
+          return 1
+        fi
+        stage_fields+=("$value")
+      done
+      if [[ $(profile_value success "$process_line") != 1 ]]; then
+        printf 'error: process memory snapshot failed for %s sample %s stage %s: %s\n' \
+          "$name" "$sample" "$history_stage" "$process_line" >&2
+        kill -TERM "$pid" 2>/dev/null || true
+        wait "$pid" 2>/dev/null || true
+        active_pid=''
+        return 1
+      fi
+      for key in total_capacity_bytes sparse_index_capacity_bytes \
+                 inserted_text_capacity_bytes piece_descriptor_capacity_bytes \
+                 history_capacity_bytes viewport_text_capacity_bytes; do
+        value=$(profile_value "$key" "$tracked_line")
+        if [[ ! "$value" =~ ^[0-9]+$ ]]; then
+          printf 'error: malformed retained-memory field %s: %s\n' \
+            "$key" "$tracked_line" >&2
+          kill -TERM "$pid" 2>/dev/null || true
+          wait "$pid" 2>/dev/null || true
+          active_pid=''
+          return 1
+        fi
+        stage_fields+=("$value")
+      done
+      printf '%s\t%s\thistory-%s' "$name" "$sample" "$history_stage" \
+        >> "$output_dir/history-samples.tsv"
+      for value in "${stage_fields[@]}"; do
+        printf '\t%s' "$value" >> "$output_dir/history-samples.tsv"
+      done
+      printf '\n' >> "$output_dir/history-samples.tsv"
+    done
+    history_tracked_line=$(rg -m 1 \
+      'op=retained-memory stage=history-after-redo ' "$log")
+    capacity_fields=()
+    for key in "${capacity_keys[@]}"; do
+      value=$(profile_value "$key" "$history_tracked_line")
+      if [[ ! "$value" =~ ^[0-9]+$ ]]; then
+        printf 'error: malformed final history memory field %s: %s\n' \
+          "$key" "$history_tracked_line" >&2
+        kill -TERM "$pid" 2>/dev/null || true
+        wait "$pid" 2>/dev/null || true
+        active_pid=''
+        return 1
+      fi
+      capacity_fields+=("$value")
+    done
+  fi
+
   sleep "$settle_seconds"
   memory=$(capture_memory "$pid")
   printf 'document\t%s\t%s\t%s\t%s\t%s\t%s' \
@@ -240,6 +387,22 @@ measure_fixture() {
     printf '\t%s' "$value" >> "$output_dir/samples.tsv"
   done
   printf '\n' >> "$output_dir/samples.tsv"
+  if ((history_edits > 0)); then
+    local -a settled_memory_fields=()
+    IFS=$'\t' read -r -a settled_memory_fields <<< "$memory"
+    printf '%s\t%s\thistory-after-redo-settled' "$name" "$sample" \
+      >> "$output_dir/history-samples.tsv"
+    for value in "${settled_memory_fields[@]}"; do
+      printf '\t%s' "$value" >> "$output_dir/history-samples.tsv"
+    done
+    for key in total_capacity_bytes sparse_index_capacity_bytes \
+               inserted_text_capacity_bytes piece_descriptor_capacity_bytes \
+               history_capacity_bytes viewport_text_capacity_bytes; do
+      value=$(profile_value "$key" "$history_tracked_line")
+      printf '\t%s' "$value" >> "$output_dir/history-samples.tsv"
+    done
+    printf '\n' >> "$output_dir/history-samples.tsv"
+  fi
   stop_editor "$pid"
   active_pid=''
   printf 'sample %s %s: %s\n' "$name" "$sample" "$profile_line"
@@ -250,6 +413,12 @@ printf 'baseline=opened empty regular file\nsettle_seconds=%s\n' \
   "$settle_seconds" > "$output_dir/profile-notes.txt"
 printf 'sample_order=alternates empty-document-first and fixture-first per sample\n' \
   >> "$output_dir/profile-notes.txt"
+if ((history_edits > 0)); then
+  printf 'history_edits=%s; each profile edits, undoes, and redoes this many operations\n' \
+    "$history_edits" >> "$output_dir/profile-notes.txt"
+  printf 'history_edit_bytes=%s; bytes inserted per edit operation\n' \
+    "$history_edit_bytes" >> "$output_dir/profile-notes.txt"
+fi
 printf 'Measuring %s empty-document baselines (settle %s s)\n' \
   "$samples" "$settle_seconds"
 for ((sample = 1; sample <= samples; ++sample)); do
@@ -336,3 +505,9 @@ for fixture in sorted({row["fixture"] for row in rows
 target.write_text("\n".join(lines) + "\n")
 print(target.read_text(), end="")
 PY
+
+if ((history_edits > 0)); then
+  ./scripts/summarize-large-document-history-memory.py \
+    "$output_dir/history-samples.tsv" "$output_dir/samples.tsv" \
+    "$output_dir/history-summary.txt" "$history_edits" "$history_edit_bytes"
+fi
