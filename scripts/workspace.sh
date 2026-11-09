@@ -128,6 +128,8 @@ configure_and_build() {
     local workspace_project="$dependency"
     if [[ "$dependency" == plainroot-toolkit-lua ]]; then
       workspace_project=plainroot-toolkit
+    elif [[ "$dependency" == plainroot-toolkit-graph-view ]]; then
+      workspace_project=plainroot-toolkit
     elif [[ "$dependency" == plainroot-storage-client ]]; then
       workspace_project=plainroot-storage
     elif [[ "$dependency" == plainroot-storage-network-client ]]; then
@@ -184,6 +186,8 @@ configure_and_build() {
     for dependency in "${local_dependencies[@]}"; do
       local workspace_project="$dependency"
       if [[ "$dependency" == plainroot-toolkit-lua ]]; then
+        workspace_project=plainroot-toolkit
+      elif [[ "$dependency" == plainroot-toolkit-graph-view ]]; then
         workspace_project=plainroot-toolkit
       elif [[ "$dependency" == plainroot-storage-client ]]; then
         workspace_project=plainroot-storage
