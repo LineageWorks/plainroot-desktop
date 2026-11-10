@@ -126,7 +126,12 @@ child processes, then the runner removes its temporary bus and settings data.
 reusing it with `PLAINROOT_REBUILD=0`) and starts Hyprland nested inside the
 current Wayland session, using `config/hyprland-debug.lua` without loading the
 normal user config. Run it from a terminal inside the host Wayland session; the
-debug compositor appears as a separate window. Pass `--monitors COUNT` to set
+debug compositor appears as a separate window. The nested output is fixed at
+scale 1.0, independent of the host compositor's scale. The startup summary
+prints both the Hyprland config path and the scale. The default wallpaperd
+configuration is prepared from the staged prefix; a consumer command after
+`--` runs the executable you name (for example, a build-tree or staged binary).
+Pass `--monitors COUNT` to set
 the total monitor count from 1 to 8; the nested display is the first monitor,
 and any additional monitors are created as 1920x1080 headless outputs named
 `plainroot-debug-2`, `plainroot-debug-3`, and so on. For example,

@@ -8,6 +8,7 @@ DEVICE_PROFILE=""
 DEVICE_SIZE=""
 DEVICE_WIDTH=""
 DEVICE_HEIGHT=""
+DEBUG_MONITOR_SCALE="1.0"
 DEVICE_TRANSFORM=0
 DEVICE_RENDERED_WIDTH=""
 DEVICE_RENDERED_HEIGHT=""
@@ -343,6 +344,7 @@ export PLAINROOT_DEBUG_PIPEWIRE_RUNTIME_DIR="$HOST_RUNTIME_DIR"
 export PLAINROOT_WALLPAPERD_INSTANCE_ID="plainroot-debug"
 export PLAINROOT_DEBUG_MONITOR_COUNT="$MONITOR_COUNT"
 export PLAINROOT_DEBUG_MONITOR_SETUP="$ROOT_DIR/scripts/debug-session-monitors.sh"
+export PLAINROOT_DEBUG_MONITOR_SCALE="$DEBUG_MONITOR_SCALE"
 export PLAINROOT_DEBUG_MONITOR_TRANSFORM="$DEVICE_TRANSFORM"
 
 STATE_HOME="${XDG_STATE_HOME:-$HOME/.local/state}"
@@ -436,6 +438,7 @@ fi
 
 printf 'Starting nested debug Hyprland: %s\n' "$HYPRLAND_BIN"
 printf 'Hyprland config: %s/config/hyprland-debug.lua\n' "$ROOT_DIR"
+printf 'Nested monitor scale: %s\n' "$DEBUG_MONITOR_SCALE"
 printf 'Wallpaper config: %s\n' "$WALLPAPERD_CONFIG"
 printf 'Nested monitor count: %s\n' "$MONITOR_COUNT"
 if [[ -n "$DEVICE_PROFILE" ]]; then
