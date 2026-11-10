@@ -12,8 +12,12 @@ editor=$3
 shift 3
 fixtures=("$@")
 settle_seconds=${PLAINROOT_MEMORY_SETTLE_SECONDS:-2}
+memory_sample_interval_ms=${PLAINROOT_MEMORY_SAMPLE_INTERVAL_MS:-25}
 history_edits=${PLAINROOT_EDITOR_LARGE_DOCUMENT_PROFILE_HISTORY_EDITS:-0}
 history_edit_bytes=${PLAINROOT_EDITOR_LARGE_DOCUMENT_PROFILE_EDIT_BYTES:-1}
+workspace_root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)"
+process_memory_sampler="$workspace_root/plainroot-editor/scripts/sample-large-document-process-memory.py"
+memory_summary_script="$workspace_root/scripts/summarize-large-document-memory.py"
 capacity_keys=(
   total_capacity_bytes
   path_string_capacity_bytes
@@ -35,8 +39,14 @@ if [[ ! "$samples" =~ ^[1-9][0-9]*$ ]]; then
   printf 'error: sample count must be a positive integer\n' >&2
   exit 2
 fi
-if [[ ! "$settle_seconds" =~ ^[0-9]+([.][0-9]+)?$ ]]; then
-  printf 'error: settle interval must be a non-negative number of seconds\n' >&2
+if [[ ! "$settle_seconds" =~ ^[0-9]+([.][0-9]+)?$ ||
+      ! "$memory_sample_interval_ms" =~ ^[0-9]+([.][0-9]+)?$ ]]; then
+  printf 'error: settle and memory sampling intervals must be numeric\n' >&2
+  exit 2
+fi
+if ! awk -v interval="$memory_sample_interval_ms" \
+    'BEGIN { exit (interval > 0 ? 0 : 1) }'; then
+  printf 'error: memory sampling interval must be positive\n' >&2
   exit 2
 fi
 if [[ ! "$history_edits" =~ ^[0-9]+$ ]]; then
@@ -93,7 +103,7 @@ fi
 export PLAINROOT_EDITOR_LARGE_DOCUMENTS=1
 export PLAINROOT_EDITOR_LARGE_DOCUMENT_PROFILE=1
 printf '%s\n' \
-  $'kind\tfixture\tsample\trss_kib\tpss_kib\tprivate_kib\tvmhwm_kib\tindex_ms\tfirst_view_ms\tsource_bytes\ttracked_total_bytes\tpath_string_capacity_bytes\tsparse_index_capacity_bytes\tinserted_text_capacity_bytes\tpiece_descriptor_capacity_bytes\thistory_capacity_bytes\tviewport_line_storage_capacity_bytes\tviewport_line_text_capacity_bytes\tviewport_text_capacity_bytes\tpending_edit_text_capacity_bytes' \
+  $'kind\tfixture\tsample\trss_kib\tpss_kib\tprivate_kib\tvmhwm_kib\tindex_ms\tfirst_view_ms\tsource_bytes\ttracked_total_bytes\tpath_string_capacity_bytes\tsparse_index_capacity_bytes\tinserted_text_capacity_bytes\tpiece_descriptor_capacity_bytes\thistory_capacity_bytes\tviewport_line_storage_capacity_bytes\tviewport_line_text_capacity_bytes\tviewport_text_capacity_bytes\tpending_edit_text_capacity_bytes\tlifetime_samples\tlifetime_interval_ms\tlifetime_duration_ms\tlifetime_rss_peak_kib\tlifetime_pss_peak_kib\tlifetime_private_peak_kib\tlifetime_vmhwm_peak_kib' \
   > "$output_dir/samples.tsv"
 if ((history_edits > 0)); then
   printf '%s\n' \
@@ -101,12 +111,16 @@ if ((history_edits > 0)); then
     > "$output_dir/history-samples.tsv"
 fi
 active_pid=''
+active_sampler_pid=''
 baseline_fixture=''
 
 cleanup() {
   if [[ -n "$active_pid" ]]; then
     kill -TERM "$active_pid" 2>/dev/null || true
     wait "$active_pid" 2>/dev/null || true
+  fi
+  if [[ -n "$active_sampler_pid" ]]; then
+    wait "$active_sampler_pid" 2>/dev/null || true
   fi
   if [[ -n "$baseline_fixture" ]]; then
     rm -f -- "$baseline_fixture"
@@ -144,11 +158,53 @@ profile_value() {
   sed -n "s/.*${key}=\\([0-9][0-9]*\\).*/\\1/p" <<<"$line"
 }
 
+start_memory_sampler() {
+  local pid=$1
+  local output=$2
+  python3 "$process_memory_sampler" "$pid" "$output" \
+    --interval-ms "$memory_sample_interval_ms" \
+    >"${output%.tsv}.sampler.log" 2>&1 &
+  active_sampler_pid=$!
+}
+
+read_memory_sampler_summary() {
+  local output=$1
+  local summary="${output%.tsv}.summary.tsv"
+  local line
+  if [[ ! -r "$summary" ]]; then
+    printf 'error: lifetime memory summary not found: %s\n' "$summary" >&2
+    return 1
+  fi
+  line=$(tail -n 1 "$summary")
+  local samples interval duration rss pss private vmhwm
+  IFS=$'\t' read -r samples interval duration rss pss private vmhwm <<< "$line"
+  if [[ ! "$samples" =~ ^[1-9][0-9]*$ ||
+        ! "$interval" =~ ^[0-9]+([.][0-9]+)?$ ||
+        ! "$duration" =~ ^[0-9]+([.][0-9]+)?$ ||
+        ! "$rss" =~ ^[0-9]+$ || ! "$pss" =~ ^[0-9]+$ ||
+        ! "$private" =~ ^[0-9]+$ || ! "$vmhwm" =~ ^[0-9]+$ ]]; then
+    printf 'error: malformed lifetime memory summary: %s\n' "$line" >&2
+    return 1
+  fi
+  printf '%s\t%s\t%s\t%s\t%s\t%s\t%s' \
+    "$samples" "$interval" "$duration" "$rss" "$pss" "$private" "$vmhwm"
+}
+
 stop_editor() {
   local pid=$1
   kill -TERM "$pid" 2>/dev/null || true
   local status=0
   wait "$pid" || status=$?
+  if [[ -n "$active_sampler_pid" ]]; then
+    local sampler_status=0
+    wait "$active_sampler_pid" || sampler_status=$?
+    active_sampler_pid=''
+    if ((sampler_status != 0)); then
+      printf 'error: process memory sampler exited with status %s\n' \
+        "$sampler_status" >&2
+      return 1
+    fi
+  fi
   if ((status != 0 && status != 143 && status != 137)); then
     printf 'error: editor exited unexpectedly (PID %s, status %s)\n' \
       "$pid" "$status" >&2
@@ -159,10 +215,12 @@ stop_editor() {
 measure_empty_document() {
   local sample=$1
   local log="$output_dir/empty-document-$sample.log"
+  local process_memory="$output_dir/empty-document-$sample.process-memory.tsv"
   local pid
   "$editor" "$baseline_fixture" >"$log" 2>&1 &
   pid=$!
   active_pid=$pid
+  start_memory_sampler "$pid" "$process_memory"
   sleep "$settle_seconds"
   if ! kill -0 "$pid" 2>/dev/null; then
     cat "$log" >&2
@@ -171,14 +229,16 @@ measure_empty_document() {
   fi
   local memory
   memory=$(capture_memory "$pid")
+  stop_editor "$pid"
+  active_pid=''
+  local lifetime_memory
+  lifetime_memory=$(read_memory_sampler_summary "$process_memory")
   printf 'baseline\tempty-document\t%s\t%s' "$sample" "$memory" \
     >> "$output_dir/samples.tsv"
   for _ in {1..13}; do
     printf '\t0' >> "$output_dir/samples.tsv"
   done
-  printf '\n' >> "$output_dir/samples.tsv"
-  stop_editor "$pid"
-  active_pid=''
+  printf '\t%s\n' "$lifetime_memory" >> "$output_dir/samples.tsv"
 }
 
 measure_fixture() {
@@ -186,6 +246,7 @@ measure_fixture() {
   local sample=$2
   local name=${fixture##*/}
   local log="$output_dir/${name}-${sample}.log"
+  local process_memory="$output_dir/${name}-${sample}.process-memory.tsv"
   local pid profile_line first_view_line memory_line attempt memory elapsed
   local first_view_elapsed source_bytes success
   local capacity_fields=() history_complete_line history_tracked_line
@@ -194,6 +255,7 @@ measure_fixture() {
   "$editor" "$fixture" >"$log" 2>&1 &
   pid=$!
   active_pid=$pid
+  start_memory_sampler "$pid" "$process_memory"
   profile_line=''
   for attempt in {1..6000}; do
     profile_line=$(rg -m 1 'op=open-to-index-complete' "$log" || true)
@@ -380,13 +442,17 @@ measure_fixture() {
 
   sleep "$settle_seconds"
   memory=$(capture_memory "$pid")
+  stop_editor "$pid"
+  active_pid=''
+  local lifetime_memory
+  lifetime_memory=$(read_memory_sampler_summary "$process_memory")
   printf 'document\t%s\t%s\t%s\t%s\t%s\t%s' \
     "$name" "$sample" "$memory" "$elapsed" "$first_view_elapsed" \
     "$source_bytes" >> "$output_dir/samples.tsv"
   for value in "${capacity_fields[@]}"; do
     printf '\t%s' "$value" >> "$output_dir/samples.tsv"
   done
-  printf '\n' >> "$output_dir/samples.tsv"
+  printf '\t%s\n' "$lifetime_memory" >> "$output_dir/samples.tsv"
   if ((history_edits > 0)); then
     local -a settled_memory_fields=()
     IFS=$'\t' read -r -a settled_memory_fields <<< "$memory"
@@ -403,14 +469,16 @@ measure_fixture() {
     done
     printf '\n' >> "$output_dir/history-samples.tsv"
   fi
-  stop_editor "$pid"
-  active_pid=''
   printf 'sample %s %s: %s\n' "$name" "$sample" "$profile_line"
 }
 
 baseline_fixture=$(mktemp "$output_dir/.empty-document.XXXXXX")
 printf 'baseline=opened empty regular file\nsettle_seconds=%s\n' \
   "$settle_seconds" > "$output_dir/profile-notes.txt"
+printf 'memory_sample_interval_ms=%s\n' "$memory_sample_interval_ms" \
+  >> "$output_dir/profile-notes.txt"
+printf 'memory_sample_scope=periodic process-lifetime samples; RSS/PSS/private peaks may miss short transients\n' \
+  >> "$output_dir/profile-notes.txt"
 printf 'sample_order=alternates empty-document-first and fixture-first per sample\n' \
   >> "$output_dir/profile-notes.txt"
 if ((history_edits > 0)); then
@@ -435,76 +503,8 @@ for ((sample = 1; sample <= samples; ++sample)); do
   fi
 done
 
-python3 - "$output_dir/samples.tsv" "$output_dir/summary.txt" <<'PY'
-import csv
-import math
-import pathlib
-import sys
-
-source = pathlib.Path(sys.argv[1])
-target = pathlib.Path(sys.argv[2])
-with source.open(newline="") as stream:
-    rows = list(csv.DictReader(stream, delimiter="\t"))
-
-def values(kind, fixture, key):
-    convert = float if key in {"index_ms", "first_view_ms"} else int
-    return sorted(convert(row[key]) for row in rows
-                  if row["kind"] == kind and row["fixture"] == fixture)
-
-def percentile(items, percent):
-    rank = max(1, math.ceil(len(items) * percent / 100))
-    return items[rank - 1]
-
-def profile(items):
-    return (f"p50={percentile(items, 50)} p95={percentile(items, 95)} "
-            f"p99={percentile(items, 99)} max={max(items)}")
-
-baseline_rows = [row for row in rows if row["kind"] == "baseline"]
-baseline_private = sorted(int(row["private_kib"]) for row in baseline_rows)
-baseline_pss = sorted(int(row["pss_kib"]) for row in baseline_rows)
-baseline_by_sample = {int(row["sample"]): int(row["private_kib"])
-                      for row in baseline_rows}
-baseline_pss_by_sample = {int(row["sample"]): int(row["pss_kib"])
-                          for row in baseline_rows}
-baseline_hwm = values("baseline", "empty-document", "vmhwm_kib")
-lines = [f"empty_document_baseline samples={len(baseline_private)} "
-         f"private_kib {profile(baseline_private)} "
-         f"pss_kib {profile(baseline_pss)} "
-         f"vmhwm_kib {profile(baseline_hwm)}"]
-for fixture in sorted({row["fixture"] for row in rows
-                       if row["kind"] == "document"}):
-    private = values("document", fixture, "private_kib")
-    private_delta = sorted(
-        int(row["private_kib"]) - baseline_by_sample[int(row["sample"])]
-        for row in rows if row["kind"] == "document" and row["fixture"] == fixture)
-    pss = values("document", fixture, "pss_kib")
-    pss_delta = sorted(
-        int(row["pss_kib"]) - baseline_pss_by_sample[int(row["sample"])]
-        for row in rows if row["kind"] == "document" and row["fixture"] == fixture)
-    hwm = values("document", fixture, "vmhwm_kib")
-    index_ms = values("document", fixture, "index_ms")
-    first_view_ms = values("document", fixture, "first_view_ms")
-    lines.append(
-        f"{fixture} samples={len(private)} "
-        f"paired_private_delta_kib "
-        f"{profile(private_delta)} paired_pss_delta_kib {profile(pss_delta)} "
-        f"private_kib {profile(private)} pss_kib {profile(pss)} "
-        f"vmhwm_kib {profile(hwm)} index_ms {profile(index_ms)} "
-        f"first_view_ms {profile(first_view_ms)}")
-    capacity_fields = (
-        "tracked_total_bytes", "path_string_capacity_bytes",
-        "sparse_index_capacity_bytes", "inserted_text_capacity_bytes",
-        "piece_descriptor_capacity_bytes", "history_capacity_bytes",
-        "viewport_line_storage_capacity_bytes",
-        "viewport_line_text_capacity_bytes", "viewport_text_capacity_bytes",
-        "pending_edit_text_capacity_bytes")
-    lines.append(
-        f"{fixture} retained-capacities " + " ".join(
-            f"{key} {profile(values('document', fixture, key))}"
-            for key in capacity_fields))
-target.write_text("\n".join(lines) + "\n")
-print(target.read_text(), end="")
-PY
+python3 "$memory_summary_script" \
+  "$output_dir/samples.tsv" "$output_dir/summary.txt"
 
 if ((history_edits > 0)); then
   ./scripts/summarize-large-document-history-memory.py \
