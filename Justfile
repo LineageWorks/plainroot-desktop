@@ -68,10 +68,11 @@ debug-session *args: _prepare-run
 
 # Measure first presented large-document viewport frames in a nested session.
 [group("debug")]
-measure-large-document-first-view fixture runs="30" open_mode="deferred": _prepare-run
+measure-large-document-first-view fixture runs="30" open_mode="deferred" profile_dir="": _prepare-run
     PLAINROOT_FIRST_VIEW_OPEN_MODE={{quote(open_mode)}} \
         ./scripts/debug-session.sh -- \
-        ./plainroot-editor/scripts/profile-large-document-first-view.sh {{quote(fixture)}} {{quote(runs)}}
+        ./plainroot-editor/scripts/profile-large-document-first-view.sh \
+        {{quote(fixture)}} {{quote(runs)}} {{quote(profile_dir)}}
 
 # Capture a still image from a monitor in the active debug session.
 [group("debug")]
