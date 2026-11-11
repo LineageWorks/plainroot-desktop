@@ -178,6 +178,9 @@ so Aquamarine skips its optional DRM/session backend. The nested compositor
 gets display and input only through the host Wayland socket. These checks
 intentionally make the recipe fail outside a Wayland session.
 The runtime path stays short enough for Hyprland's Unix-domain IPC socket.
+Set `PLAINROOT_DEBUG_RUNTIME_BASE=/tmp` when the host runtime directory is not
+writable; this relocates only the nested session's private runtime while the
+parent Wayland and PipeWire connections keep using the host runtime.
 On exit, the last Hyprland log is saved to
 `$XDG_STATE_HOME/plainroot/desktop/debug-session/hyprland.log` (or
 `~/.local/state/plainroot/desktop/debug-session/hyprland.log`).

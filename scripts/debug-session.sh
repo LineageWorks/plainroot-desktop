@@ -359,7 +359,13 @@ DEBUG_SESSION_LOG="$ISOLATION_ROOT/session.log"
 : > "$DEBUG_SESSION_LOG"
 export PLAINROOT_DEBUG_SESSION_LOG="$DEBUG_SESSION_LOG"
 
-DEBUG_RUNTIME_DIR="$(mktemp -d "$HOST_RUNTIME_DIR/d.XXXXXX")"
+DEBUG_RUNTIME_BASE="${PLAINROOT_DEBUG_RUNTIME_BASE:-$HOST_RUNTIME_DIR}"
+if [[ ! -d "$DEBUG_RUNTIME_BASE" || ! -w "$DEBUG_RUNTIME_BASE" ]]; then
+  printf 'error: debug runtime base is missing or not writable: %s\n' \
+    "$DEBUG_RUNTIME_BASE" >&2
+  exit 1
+fi
+DEBUG_RUNTIME_DIR="$(mktemp -d "$DEBUG_RUNTIME_BASE/d.XXXXXX")"
 chmod 700 "$DEBUG_RUNTIME_DIR"
 if (( ${#DEBUG_RUNTIME_DIR} + 82 >= 108 )); then
   printf 'error: runtime directory is too long for Hyprland IPC sockets: %s\n' \
