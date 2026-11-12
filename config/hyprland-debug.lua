@@ -35,6 +35,9 @@ hl.config({
 
 hl.bind("ALT + SUPER + RETURN", hl.dsp.exec_cmd("wezterm"))
 hl.bind("ALT + SUPER + A", hl.dsp.exec_cmd([["$PLAINROOT_APPEARANCE_BIN"]]))
+hl.bind("ALT + SUPER + E", hl.dsp.exec_cmd([["$PLAINROOT_EDITOR_BIN"]]))
+hl.bind("ALT + SUPER + C", hl.dsp.exec_cmd([["$PLAINROOT_CALCULATOR_BIN"]]))
+hl.bind("ALT + SUPER + M", hl.dsp.exec_cmd([["$PLAINROOT_SYSTEM_MONITOR_BIN"]]))
 hl.bind("ALT + SUPER + Q", hl.dsp.window.close())
 hl.bind("ALT + SUPER + SHIFT + Q", hl.dsp.exit())
 hl.bind("ALT + SUPER + LEFT", hl.dsp.focus({ workspace = "e-1" }))
