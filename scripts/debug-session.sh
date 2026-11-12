@@ -248,6 +248,9 @@ if ((${#DEBUG_APP_COMMAND[@]})); then
 fi
 WALLPAPERD_BIN="${PLAINROOT_WALLPAPERD_BIN:-$ROOT_DIR/build/plainroot-wallpaperd/plainroot-wallpaperd}"
 APPEARANCE_BIN="${PLAINROOT_APPEARANCE_BIN:-$ROOT_DIR/build/plainroot-appearance/plainroot-appearance}"
+EDITOR_BIN="${PLAINROOT_EDITOR_BIN:-$ROOT_DIR/build/plainroot-editor/plainroot-editor}"
+CALCULATOR_BIN="${PLAINROOT_CALCULATOR_BIN:-$ROOT_DIR/build/plainroot-calculator/plainroot-calculator}"
+SYSTEM_MONITOR_BIN="${PLAINROOT_SYSTEM_MONITOR_BIN:-$ROOT_DIR/build/plainroot-system-monitor/plainroot-system-monitor}"
 SETTINGSD_BIN="${PLAINROOT_SETTINGSD_BIN:-$ROOT_DIR/build/plainroot-settingsd/plainroot-settingsd}"
 HOST_RUNTIME_DIR="${XDG_RUNTIME_DIR:-}"
 PARENT_WAYLAND_DISPLAY="${WAYLAND_DISPLAY:-}"
@@ -311,8 +314,24 @@ if ((${#DEBUG_APP_COMMAND[@]})) &&
   exit 2
 fi
 if [[ ! -x "$APPEARANCE_BIN" ]]; then
-  printf 'error: build-tree plainroot-appearance not found: %s\nRun `just build` first.\n' \
+  printf 'error: build-tree plainroot-editor not found: %s\nRun `just build` first.\n' \
     "$APPEARANCE_BIN" >&2
+  exit 1
+fi
+
+if [[ ! -x "$EDITOR_BIN" ]]; then
+  printf 'error: build-tree plainroot-editor not found: %s\nRun `just build` first.\n' \
+    "$EDITOR_BIN" >&2
+  exit 1
+fi
+if [[ ! -x "$CALCULATOR_BIN" ]]; then
+  printf 'error: build-tree plainroot-calculator not found: %s\nRun `just build` first.\n' \
+    "$CALCULATOR_BIN" >&2
+  exit 1
+fi
+if [[ ! -x "$SYSTEM_MONITOR_BIN" ]]; then
+  printf 'error: build-tree plainroot-system-monitor not found: %s\nRun `just build` first.\n' \
+    "$SYSTEM_MONITOR_BIN" >&2
   exit 1
 fi
 if [[ ! -x "$SETTINGSD_BIN" ]]; then
@@ -339,6 +358,9 @@ fi
 
 export PLAINROOT_WALLPAPERD_BIN="$WALLPAPERD_BIN"
 export PLAINROOT_APPEARANCE_BIN="$APPEARANCE_BIN"
+export PLAINROOT_EDITOR_BIN="$EDITOR_BIN"
+export PLAINROOT_CALCULATOR_BIN="$CALCULATOR_BIN"
+export PLAINROOT_SYSTEM_MONITOR_BIN="$SYSTEM_MONITOR_BIN"
 export PLAINROOT_WALLPAPERD_CONFIG="$WALLPAPERD_CONFIG"
 export PLAINROOT_DEBUG_PIPEWIRE_RUNTIME_DIR="$HOST_RUNTIME_DIR"
 export PLAINROOT_WALLPAPERD_INSTANCE_ID="plainroot-debug"
