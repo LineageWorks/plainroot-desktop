@@ -6,6 +6,22 @@ import math
 import pathlib
 import sys
 
+CAPACITY_FIELDS = (
+    "tracked_total_bytes",
+    "path_string_capacity_bytes",
+    "sparse_index_capacity_bytes",
+    "bidi_analysis_capacity_bytes",
+    "inserted_text_capacity_bytes",
+    "piece_descriptor_capacity_bytes",
+    "history_capacity_bytes",
+    "viewport_line_storage_capacity_bytes",
+    "viewport_bidi_run_capacity_bytes",
+    "viewport_line_text_capacity_bytes",
+    "viewport_shaping_context_capacity_bytes",
+    "viewport_text_capacity_bytes",
+    "pending_edit_text_capacity_bytes",
+)
+
 
 def percentile(values, percent):
     ordered = sorted(values)
@@ -52,7 +68,7 @@ def main():
                 continue
 
             for field in ("rss_kib", "pss_kib", "private_kib", "vmhwm_kib",
-                          "tracked_total_bytes", "history_capacity_bytes"):
+                          *CAPACITY_FIELDS):
                 values = [int(row[field]) for row in stage_rows]
                 lines.append(f"  {stage} {field} {profile(values)}")
 

@@ -22,11 +22,14 @@ capacity_keys=(
   total_capacity_bytes
   path_string_capacity_bytes
   sparse_index_capacity_bytes
+  bidi_analysis_capacity_bytes
   inserted_text_capacity_bytes
   piece_descriptor_capacity_bytes
   history_capacity_bytes
   viewport_line_storage_capacity_bytes
+  viewport_bidi_run_capacity_bytes
   viewport_line_text_capacity_bytes
+  viewport_shaping_context_capacity_bytes
   viewport_text_capacity_bytes
   pending_edit_text_capacity_bytes
 )
@@ -103,11 +106,11 @@ fi
 export PLAINROOT_EDITOR_LARGE_DOCUMENTS=1
 export PLAINROOT_EDITOR_LARGE_DOCUMENT_PROFILE=1
 printf '%s\n' \
-  $'kind\tfixture\tsample\trss_kib\tpss_kib\tprivate_kib\tvmhwm_kib\tindex_ms\tfirst_view_ms\tsource_bytes\ttracked_total_bytes\tpath_string_capacity_bytes\tsparse_index_capacity_bytes\tinserted_text_capacity_bytes\tpiece_descriptor_capacity_bytes\thistory_capacity_bytes\tviewport_line_storage_capacity_bytes\tviewport_line_text_capacity_bytes\tviewport_text_capacity_bytes\tpending_edit_text_capacity_bytes\tlifetime_samples\tlifetime_interval_ms\tlifetime_duration_ms\tlifetime_rss_peak_kib\tlifetime_pss_peak_kib\tlifetime_private_peak_kib\tlifetime_vmhwm_peak_kib' \
+  $'kind\tfixture\tsample\trss_kib\tpss_kib\tprivate_kib\tvmhwm_kib\tindex_ms\tfirst_view_ms\tsource_bytes\ttracked_total_bytes\tpath_string_capacity_bytes\tsparse_index_capacity_bytes\tbidi_analysis_capacity_bytes\tinserted_text_capacity_bytes\tpiece_descriptor_capacity_bytes\thistory_capacity_bytes\tviewport_line_storage_capacity_bytes\tviewport_bidi_run_capacity_bytes\tviewport_line_text_capacity_bytes\tviewport_shaping_context_capacity_bytes\tviewport_text_capacity_bytes\tpending_edit_text_capacity_bytes\tlifetime_samples\tlifetime_interval_ms\tlifetime_duration_ms\tlifetime_rss_peak_kib\tlifetime_pss_peak_kib\tlifetime_private_peak_kib\tlifetime_vmhwm_peak_kib' \
   > "$output_dir/samples.tsv"
 if ((history_edits > 0)); then
   printf '%s\n' \
-    $'fixture\tsample\tstage\trss_kib\tpss_kib\tprivate_kib\tvmhwm_kib\ttracked_total_bytes\tsparse_index_capacity_bytes\tinserted_text_capacity_bytes\tpiece_descriptor_capacity_bytes\thistory_capacity_bytes\tviewport_text_capacity_bytes' \
+    $'fixture\tsample\tstage\trss_kib\tpss_kib\tprivate_kib\tvmhwm_kib\ttracked_total_bytes\tpath_string_capacity_bytes\tsparse_index_capacity_bytes\tbidi_analysis_capacity_bytes\tinserted_text_capacity_bytes\tpiece_descriptor_capacity_bytes\thistory_capacity_bytes\tviewport_line_storage_capacity_bytes\tviewport_bidi_run_capacity_bytes\tviewport_line_text_capacity_bytes\tviewport_shaping_context_capacity_bytes\tviewport_text_capacity_bytes\tpending_edit_text_capacity_bytes' \
     > "$output_dir/history-samples.tsv"
 fi
 active_pid=''
@@ -235,7 +238,7 @@ measure_empty_document() {
   lifetime_memory=$(read_memory_sampler_summary "$process_memory")
   printf 'baseline\tempty-document\t%s\t%s' "$sample" "$memory" \
     >> "$output_dir/samples.tsv"
-  for _ in {1..13}; do
+  for _ in {1..16}; do
     printf '\t0' >> "$output_dir/samples.tsv"
   done
   printf '\t%s\n' "$lifetime_memory" >> "$output_dir/samples.tsv"
@@ -402,9 +405,14 @@ measure_fixture() {
         active_pid=''
         return 1
       fi
-      for key in total_capacity_bytes sparse_index_capacity_bytes \
+      for key in total_capacity_bytes path_string_capacity_bytes \
+                 sparse_index_capacity_bytes bidi_analysis_capacity_bytes \
                  inserted_text_capacity_bytes piece_descriptor_capacity_bytes \
-                 history_capacity_bytes viewport_text_capacity_bytes; do
+                 history_capacity_bytes viewport_line_storage_capacity_bytes \
+                 viewport_bidi_run_capacity_bytes \
+                 viewport_line_text_capacity_bytes \
+                 viewport_shaping_context_capacity_bytes \
+                 viewport_text_capacity_bytes pending_edit_text_capacity_bytes; do
         value=$(profile_value "$key" "$tracked_line")
         if [[ ! "$value" =~ ^[0-9]+$ ]]; then
           printf 'error: malformed retained-memory field %s: %s\n' \
@@ -461,9 +469,14 @@ measure_fixture() {
     for value in "${settled_memory_fields[@]}"; do
       printf '\t%s' "$value" >> "$output_dir/history-samples.tsv"
     done
-    for key in total_capacity_bytes sparse_index_capacity_bytes \
+    for key in total_capacity_bytes path_string_capacity_bytes \
+               sparse_index_capacity_bytes bidi_analysis_capacity_bytes \
                inserted_text_capacity_bytes piece_descriptor_capacity_bytes \
-               history_capacity_bytes viewport_text_capacity_bytes; do
+               history_capacity_bytes viewport_line_storage_capacity_bytes \
+               viewport_bidi_run_capacity_bytes \
+               viewport_line_text_capacity_bytes \
+               viewport_shaping_context_capacity_bytes \
+               viewport_text_capacity_bytes pending_edit_text_capacity_bytes; do
       value=$(profile_value "$key" "$history_tracked_line")
       printf '\t%s' "$value" >> "$output_dir/history-samples.tsv"
     done
