@@ -13,7 +13,9 @@ usage() {
   cat <<EOF
 Usage: ${0##*/} [--monitors COUNT] [--mode WIDTHxHEIGHT@HZ] [--hardware-vulkan] -- APP [ARGS...]
 
-Run APP in private headless Hyprland. Logs are retained under
+Attempt to run APP in private headless Hyprland. Some Hyprland/Aquamarine
+builds still require a DRM allocator and cannot run with this isolated,
+seat-free setup. Logs are retained under
 \$HOME/plainroot-debug-data/headless-sessions. Vulkan clients use lavapipe by
 default. Run through 'just headless-session' to use staged Plainroot libraries.
 EOF
@@ -159,6 +161,9 @@ export XDG_CACHE_HOME="$RUN_DIR/cache" XDG_STATE_HOME="$RUN_DIR/state"
 export XDG_SESSION_TYPE=wayland XDG_CURRENT_DESKTOP=Hyprland DESKTOP_SESSION=hyprland
 export GSETTINGS_BACKEND=memory
 export HYPRLAND_NO_SD_VARS=1 HYPRLAND_NO_SD_TARGET=1 HYPRLAND_NO_SD_NOTIFY=1
+# Keep the test compositor from opening the host seat or KMS device. In some
+# libseat builds, "none" is reported as an unsupported backend; that is
+# expected here and is safer than falling back to a host seat.
 export LIBSEAT_BACKEND=none AQ_NO_KMS_REQUIREMENT=1
 export AQ_DRM_DEVICES="$RUNTIME_DIR/no-physical-drm-device"
 export LIBGL_ALWAYS_SOFTWARE=1

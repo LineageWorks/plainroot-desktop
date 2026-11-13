@@ -48,6 +48,16 @@ MONITOR_TOTAL=0
 for _ in {1..100}; do
   if ! kill -0 "$HYPRLAND_PID" 2>/dev/null; then
     printf 'error: headless Hyprland exited during startup\n' >&2
+    if grep -R -F -q 'Cannot open backend: no allocator available' \
+        "$RUN_DIR/cache/hyprland" 2>/dev/null; then
+      cat >&2 <<'EOF'
+The crash report shows that this Hyprland/Aquamarine build cannot start its
+headless backend without a DRM buffer allocator. This runner intentionally
+does not open a host seat or DRM device, so no application was launched.
+Use a compositor build with allocator-free headless output support or an
+isolated virtual DRM device before retrying this profile.
+EOF
+    fi
     tail -n 80 "$RUN_DIR/hyprland.log" >&2 || true
     exit 1
   fi
