@@ -94,6 +94,12 @@ measure-large-document-first-view-headless fixture runs="30" open_mode="deferred
         ./plainroot-editor/scripts/profile-large-document-first-view.sh \
         {{quote(fixture)}} {{quote(runs)}} "$output_dir"
 
+# Preflight and repeat the large-document first-view matrix in isolated
+# headless Hyprland, retaining fixtures, per-run logs, and a TSV summary.
+[group("benchmarks")]
+rerun-large-document-ui-headless *args:
+    ./scripts/rerun-large-document-ui-headless.sh {{args}}
+
 # Capture a still image from a monitor in the active debug session.
 [group("debug")]
 debug-screenshot monitor delay_seconds="0":
