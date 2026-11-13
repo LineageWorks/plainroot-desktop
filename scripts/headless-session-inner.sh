@@ -1,0 +1,145 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+
+if (($# < 7)); then
+  printf 'error: internal headless-session runner arguments are incomplete\n' >&2
+  exit 2
+fi
+
+RUNTIME_DIR=$1
+RUN_DIR=$2
+HYPRLAND_BIN=$3
+HYPRCTL_BIN=$4
+MONITOR_COUNT=$5
+MONITOR_MODE=$6
+shift 6
+APP_COMMAND=("$@")
+HYPRLAND_PID=""
+SETTINGSD_PID=""
+
+cleanup_session() {
+  local status=$?
+  trap - EXIT INT TERM
+  if [[ -n "$HYPRLAND_PID" ]] && kill -0 "$HYPRLAND_PID" 2>/dev/null; then
+    "$HYPRCTL_BIN" dispatch exit >/dev/null 2>&1 ||
+      kill -TERM "$HYPRLAND_PID" 2>/dev/null || true
+    wait "$HYPRLAND_PID" 2>/dev/null || true
+  fi
+  if [[ -n "$SETTINGSD_PID" ]] && kill -0 "$SETTINGSD_PID" 2>/dev/null; then
+    kill -TERM "$SETTINGSD_PID" 2>/dev/null || true
+    wait "$SETTINGSD_PID" 2>/dev/null || true
+  fi
+  exit "$status"
+}
+trap cleanup_session EXIT INT TERM
+
+SETTINGSD_BIN="${PLAINROOT_SETTINGSD_BIN:-${PLAINROOT_STAGED_PREFIX:-}/bin/plainroot-settingsd}"
+if [[ -x "$SETTINGSD_BIN" ]]; then
+  "$SETTINGSD_BIN" >"$RUN_DIR/settingsd.log" 2>&1 &
+  SETTINGSD_PID=$!
+fi
+
+"$HYPRLAND_BIN" --config "$RUN_DIR/hyprland.lua" >"$RUN_DIR/hyprland.log" 2>&1 &
+HYPRLAND_PID=$!
+WAYLAND_DISPLAY=""
+HYPRLAND_INSTANCE_SIGNATURE=""
+MONITOR_TOTAL=0
+
+for _ in {1..100}; do
+  if ! kill -0 "$HYPRLAND_PID" 2>/dev/null; then
+    printf 'error: headless Hyprland exited during startup\n' >&2
+    tail -n 80 "$RUN_DIR/hyprland.log" >&2 || true
+    exit 1
+  fi
+  for socket in "$RUNTIME_DIR"/wayland-*; do
+    [[ -S "$socket" ]] && { WAYLAND_DISPLAY="${socket##*/}"; break; }
+  done
+  for instance in "$RUNTIME_DIR"/hypr/*; do
+    [[ -d "$instance" ]] && { HYPRLAND_INSTANCE_SIGNATURE="${instance##*/}"; break; }
+  done
+  if [[ -n "$WAYLAND_DISPLAY" && -n "$HYPRLAND_INSTANCE_SIGNATURE" ]]; then
+    export WAYLAND_DISPLAY HYPRLAND_INSTANCE_SIGNATURE
+    if "$HYPRCTL_BIN" -j monitors >"$RUN_DIR/monitors.json" 2>/dev/null; then
+      MONITOR_TOTAL="$(python3 - "$RUN_DIR/monitors.json" <<'PY'
+import json
+import sys
+try:
+    monitors = json.load(open(sys.argv[1], encoding="utf-8"))
+except (OSError, json.JSONDecodeError):
+    raise SystemExit(1)
+if not isinstance(monitors, list):
+    raise SystemExit(1)
+print(len(monitors))
+PY
+      )" || MONITOR_TOTAL=0
+      ((MONITOR_TOTAL > 0)) && break
+    fi
+  fi
+  sleep 0.1
+done
+
+if [[ -z "$WAYLAND_DISPLAY" || -z "$HYPRLAND_INSTANCE_SIGNATURE" ]] ||
+    ((MONITOR_TOTAL < 1)); then
+  printf 'error: headless Hyprland did not publish a Wayland socket and output\n' >&2
+  tail -n 100 "$RUN_DIR/hyprland.log" >&2 || true
+  exit 1
+fi
+
+# Refuse to run if Aquamarine opened a DRM node despite the explicit headless
+# configuration. This protects the host display session from accidental reuse.
+for fd in "/proc/$HYPRLAND_PID"/fd/*; do
+  [[ -e "$fd" ]] || continue
+  target="$(readlink -- "$fd" 2>/dev/null || true)"
+  case "$target" in
+    /dev/dri/card*|/dev/dri/renderD*)
+      printf 'error: headless compositor opened a DRM node: %s\n' "$target" >&2
+      exit 1
+      ;;
+  esac
+done
+
+FIRST_MONITOR="$(python3 - "$RUN_DIR/monitors.json" <<'PY'
+import json
+import sys
+monitors = json.load(open(sys.argv[1], encoding="utf-8"))
+if not monitors or not monitors[0].get("name"):
+    raise SystemExit("error: headless monitor has no reported name")
+print(monitors[0]["name"])
+PY
+)"
+"$HYPRCTL_BIN" keyword monitor "$FIRST_MONITOR,$MONITOR_MODE,0x0,1" \
+  >>"$RUN_DIR/hyprland.log" 2>&1
+for ((index=2; index<=MONITOR_COUNT; ++index)); do
+  name="plainroot-headless-$index"
+  "$HYPRCTL_BIN" output create headless "$name" >>"$RUN_DIR/hyprland.log" 2>&1
+  "$HYPRCTL_BIN" keyword monitor "$name,$MONITOR_MODE,auto,1" >>"$RUN_DIR/hyprland.log" 2>&1
+done
+"$HYPRCTL_BIN" -j monitors >"$RUN_DIR/monitors.json"
+MONITOR_TOTAL="$(python3 - "$RUN_DIR/monitors.json" <<'PY'
+import json
+import sys
+print(len(json.load(open(sys.argv[1], encoding="utf-8"))))
+PY
+)"
+if ((MONITOR_TOTAL < MONITOR_COUNT)); then
+  printf 'error: requested %s headless outputs but Hyprland reports %s\n' \
+    "$MONITOR_COUNT" "$MONITOR_TOTAL" >&2
+  exit 1
+fi
+
+printf 'wayland_display=%s\nhyprland_instance=%s\n' \
+  "$WAYLAND_DISPLAY" "$HYPRLAND_INSTANCE_SIGNATURE" >>"$RUN_DIR/session.txt"
+python3 - "$RUN_DIR/monitors.json" <<'PY'
+import json
+import sys
+for monitor in json.load(open(sys.argv[1], encoding="utf-8")):
+    print("Headless output: {name} {width}x{height}".format(
+        name=monitor.get("name", "unknown"),
+        width=monitor.get("width", 0), height=monitor.get("height", 0)))
+PY
+
+set +e
+"${APP_COMMAND[@]}" 2>&1 | tee "$RUN_DIR/application.log"
+APP_STATUS=${PIPESTATUS[0]}
+set -e
+exit "$APP_STATUS"

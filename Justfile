@@ -66,6 +66,11 @@ reload-services:
 debug-session *args: _prepare-run
     ./scripts/debug-session.sh {{args}}
 
+# Run a consumer in a private headless Hyprland session with staged libraries.
+[group("debug")]
+headless-session *args:
+    ./scripts/run-staged.sh ./scripts/headless-session.sh {{args}}
+
 # Measure first presented large-document viewport frames in a nested session.
 [group("debug")]
 measure-large-document-first-view fixture runs="30" open_mode="deferred" profile_dir="": _prepare-run
@@ -73,6 +78,21 @@ measure-large-document-first-view fixture runs="30" open_mode="deferred" profile
         ./scripts/debug-session.sh -- \
         ./plainroot-editor/scripts/profile-large-document-first-view.sh \
         {{quote(fixture)}} {{quote(runs)}} {{quote(profile_dir)}}
+
+# Repeat the first-content profile on a private headless output.
+# Software-renderer timings are diagnostic, not supported-hardware acceptance data.
+[group("benchmarks")]
+measure-large-document-first-view-headless fixture runs="30" open_mode="deferred" profile_dir="":
+    #!/usr/bin/env bash
+    set -euo pipefail
+    output_dir="{{profile_dir}}"
+    if [[ -z "$output_dir" ]]; then
+        output_dir="$HOME/plainroot-debug-data/large-document-first-view-headless-$(date -u +%Y%m%dT%H%M%SZ)"
+    fi
+    PLAINROOT_FIRST_VIEW_OPEN_MODE={{quote(open_mode)}} \
+        ./scripts/run-staged.sh ./scripts/headless-session.sh -- \
+        ./plainroot-editor/scripts/profile-large-document-first-view.sh \
+        {{quote(fixture)}} {{quote(runs)}} "$output_dir"
 
 # Capture a still image from a monitor in the active debug session.
 [group("debug")]
