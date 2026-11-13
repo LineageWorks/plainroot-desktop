@@ -167,6 +167,30 @@ measure-large-documents *args:
 measure-large-document-memory *args:
     ./scripts/run-staged.sh ./scripts/debug-session.sh -- ./scripts/measure-large-document-memory.sh {{args}}
 
+# Measure real-window large-document interaction latency and process memory.
+[group("benchmarks")]
+measure-large-document-interactions output_dir fixture actions="1000" edit_bytes="4096": _prepare-run
+    #!/usr/bin/env bash
+    set -euo pipefail
+    shopt -s nullglob
+    library_dirs=()
+    for candidate in "$PWD"/build/plainroot-*; do
+        if [[ -d "$candidate" ]]; then
+            library_dirs+=("$candidate")
+        fi
+    done
+    if ((${#library_dirs[@]} == 0)); then
+        echo "error: workspace Plainroot libraries are missing; run just build first" >&2
+        exit 1
+    fi
+    workspace_library_path="$(IFS=:; printf '%s' "${library_dirs[*]}")"
+    export LD_LIBRARY_PATH="$workspace_library_path${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+    exec ./scripts/debug-session.sh -- \
+        ./plainroot-editor/scripts/profile-large-document-interactions.sh \
+        {{quote(output_dir)}} \
+        ./build/plainroot-editor/plainroot-editor \
+        {{quote(fixture)}} {{quote(actions)}} {{quote(edit_bytes)}}
+
 # Run Plainroot Editor from the desktop build tree with the selected locale.
 [group("apps")]
 run-editor *args: _prepare-run
