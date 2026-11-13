@@ -372,7 +372,7 @@ measure_fixture() {
 
     for history_stage in before-edits after-edits after-undo after-redo; do
       process_line=$(rg -m 1 \
-        "op=history-process-memory stage=history-$history_stage " "$log" || true)
+        "op=process-memory stage=history-$history_stage " "$log" || true)
       tracked_line=$(rg -m 1 \
         "op=retained-memory stage=history-$history_stage " "$log" || true)
       if [[ -z "$process_line" || -z "$tracked_line" ]]; then
