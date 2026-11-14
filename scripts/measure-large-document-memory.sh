@@ -23,11 +23,13 @@ capacity_keys=(
   path_string_capacity_bytes
   sparse_index_capacity_bytes
   bidi_analysis_capacity_bytes
+  bidi_visual_index_capacity_bytes
   inserted_text_capacity_bytes
   piece_descriptor_capacity_bytes
   history_capacity_bytes
   viewport_line_storage_capacity_bytes
   viewport_bidi_run_capacity_bytes
+  viewport_bidi_navigation_capacity_bytes
   viewport_line_text_capacity_bytes
   viewport_shaping_context_capacity_bytes
   viewport_text_capacity_bytes
@@ -106,11 +108,11 @@ fi
 export PLAINROOT_EDITOR_LARGE_DOCUMENTS=1
 export PLAINROOT_EDITOR_LARGE_DOCUMENT_PROFILE=1
 printf '%s\n' \
-  $'kind\tfixture\tsample\trss_kib\tpss_kib\tprivate_kib\tvmhwm_kib\tindex_ms\tfirst_view_ms\tsource_bytes\ttracked_total_bytes\tpath_string_capacity_bytes\tsparse_index_capacity_bytes\tbidi_analysis_capacity_bytes\tinserted_text_capacity_bytes\tpiece_descriptor_capacity_bytes\thistory_capacity_bytes\tviewport_line_storage_capacity_bytes\tviewport_bidi_run_capacity_bytes\tviewport_line_text_capacity_bytes\tviewport_shaping_context_capacity_bytes\tviewport_text_capacity_bytes\tpending_edit_text_capacity_bytes\tlifetime_samples\tlifetime_interval_ms\tlifetime_duration_ms\tlifetime_rss_peak_kib\tlifetime_pss_peak_kib\tlifetime_private_peak_kib\tlifetime_vmhwm_peak_kib' \
+  $'kind\tfixture\tsample\trss_kib\tpss_kib\tprivate_kib\tvmhwm_kib\tindex_ms\tfirst_view_ms\tsource_bytes\ttracked_total_bytes\tpath_string_capacity_bytes\tsparse_index_capacity_bytes\tbidi_analysis_capacity_bytes\tbidi_visual_index_capacity_bytes\tinserted_text_capacity_bytes\tpiece_descriptor_capacity_bytes\thistory_capacity_bytes\tviewport_line_storage_capacity_bytes\tviewport_bidi_run_capacity_bytes\tviewport_bidi_navigation_capacity_bytes\tviewport_line_text_capacity_bytes\tviewport_shaping_context_capacity_bytes\tviewport_text_capacity_bytes\tpending_edit_text_capacity_bytes\tlifetime_samples\tlifetime_interval_ms\tlifetime_duration_ms\tlifetime_rss_peak_kib\tlifetime_pss_peak_kib\tlifetime_private_peak_kib\tlifetime_vmhwm_peak_kib' \
   > "$output_dir/samples.tsv"
 if ((history_edits > 0)); then
   printf '%s\n' \
-    $'fixture\tsample\tstage\trss_kib\tpss_kib\tprivate_kib\tvmhwm_kib\ttracked_total_bytes\tpath_string_capacity_bytes\tsparse_index_capacity_bytes\tbidi_analysis_capacity_bytes\tinserted_text_capacity_bytes\tpiece_descriptor_capacity_bytes\thistory_capacity_bytes\tviewport_line_storage_capacity_bytes\tviewport_bidi_run_capacity_bytes\tviewport_line_text_capacity_bytes\tviewport_shaping_context_capacity_bytes\tviewport_text_capacity_bytes\tpending_edit_text_capacity_bytes' \
+    $'fixture\tsample\tstage\trss_kib\tpss_kib\tprivate_kib\tvmhwm_kib\ttracked_total_bytes\tpath_string_capacity_bytes\tsparse_index_capacity_bytes\tbidi_analysis_capacity_bytes\tbidi_visual_index_capacity_bytes\tinserted_text_capacity_bytes\tpiece_descriptor_capacity_bytes\thistory_capacity_bytes\tviewport_line_storage_capacity_bytes\tviewport_bidi_run_capacity_bytes\tviewport_bidi_navigation_capacity_bytes\tviewport_line_text_capacity_bytes\tviewport_shaping_context_capacity_bytes\tviewport_text_capacity_bytes\tpending_edit_text_capacity_bytes' \
     > "$output_dir/history-samples.tsv"
 fi
 active_pid=''
@@ -407,9 +409,11 @@ measure_fixture() {
       fi
       for key in total_capacity_bytes path_string_capacity_bytes \
                  sparse_index_capacity_bytes bidi_analysis_capacity_bytes \
+                 bidi_visual_index_capacity_bytes \
                  inserted_text_capacity_bytes piece_descriptor_capacity_bytes \
                  history_capacity_bytes viewport_line_storage_capacity_bytes \
                  viewport_bidi_run_capacity_bytes \
+                 viewport_bidi_navigation_capacity_bytes \
                  viewport_line_text_capacity_bytes \
                  viewport_shaping_context_capacity_bytes \
                  viewport_text_capacity_bytes pending_edit_text_capacity_bytes; do
@@ -471,9 +475,11 @@ measure_fixture() {
     done
     for key in total_capacity_bytes path_string_capacity_bytes \
                sparse_index_capacity_bytes bidi_analysis_capacity_bytes \
+               bidi_visual_index_capacity_bytes \
                inserted_text_capacity_bytes piece_descriptor_capacity_bytes \
                history_capacity_bytes viewport_line_storage_capacity_bytes \
                viewport_bidi_run_capacity_bytes \
+               viewport_bidi_navigation_capacity_bytes \
                viewport_line_text_capacity_bytes \
                viewport_shaping_context_capacity_bytes \
                viewport_text_capacity_bytes pending_edit_text_capacity_bytes; do
