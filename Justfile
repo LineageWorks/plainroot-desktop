@@ -74,6 +74,7 @@ headless-session *args:
 # Measure first presented large-document viewport frames in a nested session.
 [group("debug")]
 measure-large-document-first-view fixture runs="30" open_mode="deferred" profile_dir="": _prepare-run
+    XDG_STATE_HOME="$PWD/build/large-document-measurements/first-view-debug-session-state" \
     PLAINROOT_FIRST_VIEW_OPEN_MODE={{quote(open_mode)}} \
         ./scripts/debug-session.sh -- \
         ./plainroot-editor/scripts/profile-large-document-first-view.sh \
