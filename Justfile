@@ -80,7 +80,8 @@ measure-large-document-first-view fixture runs="30" open_mode="deferred" profile
         ./plainroot-editor/scripts/profile-large-document-first-view.sh \
         {{quote(fixture)}} {{quote(runs)}} {{quote(profile_dir)}}
 
-# Verify full-document clipboard Copy or Cut with an independent Wayland reader.
+# Verify clipboard Copy/Cut, consumer cancellation, and owner replacement
+# with an independent Wayland client.
 [group("benchmarks")]
 measure-large-document-clipboard mode fixture profile_dir="": _prepare-run
     #!/usr/bin/env bash
