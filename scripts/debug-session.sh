@@ -4,6 +4,7 @@ set -Eeuo pipefail
 ROOT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)"
 HYPRLAND_BIN="${HYPRLAND_BIN:-Hyprland}"
 MONITOR_COUNT="${PLAINROOT_DEBUG_MONITOR_COUNT:-1}"
+EXIT_SESSION_ON_APP_EXIT="${PLAINROOT_DEBUG_EXIT_SESSION_ON_APP_EXIT:-0}"
 DEVICE_PROFILE=""
 DEVICE_SIZE=""
 DEVICE_WIDTH=""
@@ -180,6 +181,14 @@ while (($#)); do
 done
 if [[ ! "$MONITOR_COUNT" =~ ^[1-8]$ ]]; then
   printf 'error: monitor count must be an integer from 1 to 8\n' >&2
+  exit 2
+fi
+if [[ ! "$EXIT_SESSION_ON_APP_EXIT" =~ ^[01]$ ]]; then
+  printf 'error: PLAINROOT_DEBUG_EXIT_SESSION_ON_APP_EXIT must be 0 or 1\n' >&2
+  exit 2
+fi
+if [[ "$EXIT_SESSION_ON_APP_EXIT" == 1 && ${#DEBUG_APP_COMMAND[@]} -eq 0 ]]; then
+  printf 'error: exit-on-app-exit requires a consumer command after --\n' >&2
   exit 2
 fi
 if [[ -n "$DEVICE_SIZE" ]]; then
@@ -368,6 +377,7 @@ export PLAINROOT_DEBUG_MONITOR_COUNT="$MONITOR_COUNT"
 export PLAINROOT_DEBUG_MONITOR_SETUP="$ROOT_DIR/scripts/debug-session-monitors.sh"
 export PLAINROOT_DEBUG_MONITOR_SCALE="$DEBUG_MONITOR_SCALE"
 export PLAINROOT_DEBUG_MONITOR_TRANSFORM="$DEVICE_TRANSFORM"
+export PLAINROOT_DEBUG_EXIT_SESSION_ON_APP_EXIT="$EXIT_SESSION_ON_APP_EXIT"
 
 STATE_HOME="${XDG_STATE_HOME:-$HOME/.local/state}"
 ISOLATION_ROOT="$STATE_HOME/plainroot/desktop/debug-session"
@@ -433,6 +443,7 @@ cleanup() {
 trap cleanup EXIT
 
 export XDG_RUNTIME_DIR="$DEBUG_RUNTIME_DIR"
+export PLAINROOT_DEBUG_SESSION_RUNTIME_DIR="$DEBUG_RUNTIME_DIR"
 export XDG_CONFIG_HOME="$ISOLATION_ROOT/config"
 export XDG_DATA_HOME="$ISOLATION_ROOT/data"
 export XDG_CACHE_HOME="$ISOLATION_ROOT/cache"
@@ -451,12 +462,35 @@ export WAYLAND_DISPLAY="$PARENT_WAYLAND_SOCKET"
 if ((${#DEBUG_APP_COMMAND[@]})); then
   DEBUG_APP_LAUNCHER="$DEBUG_RUNTIME_DIR/launch-consumer.sh"
   DEBUG_APP_LOG="$ISOLATION_ROOT/consumer.log"
+  DEBUG_APP_EXIT_STATUS_FILE="$ISOLATION_ROOT/consumer.exit-status"
   {
-    printf '#!/usr/bin/env bash\nset -Eeuo pipefail\nexec'
+    printf '#!/usr/bin/env bash\nset -uo pipefail\nconsumer_command=('
     for argument in "${DEBUG_APP_COMMAND[@]}"; do
       printf ' %q' "$argument"
     done
-    printf ' >> %q 2>&1\n' "$DEBUG_APP_LOG"
+    printf ')\nconsumer_status_file=%q\n' "$DEBUG_APP_EXIT_STATUS_FILE"
+    printf '"${consumer_command[@]}" >> %q 2>&1\n' "$DEBUG_APP_LOG"
+    cat <<'EOF'
+consumer_status=$?
+printf '%s\n' "$consumer_status" > "$consumer_status_file" || exit 125
+if [[ "${PLAINROOT_DEBUG_EXIT_SESSION_ON_APP_EXIT:-0}" == 1 ]]; then
+  runtime_dir="${XDG_RUNTIME_DIR:-}"
+  owned_runtime_dir="${PLAINROOT_DEBUG_SESSION_RUNTIME_DIR:-}"
+  instance_signature="${HYPRLAND_INSTANCE_SIGNATURE:-}"
+  if [[ "$runtime_dir" == "$owned_runtime_dir" &&
+        "${runtime_dir##*/}" =~ ^d\.[A-Za-z0-9]{6}$ &&
+        "$instance_signature" =~ ^[A-Za-z0-9_]+$ &&
+        -S "$runtime_dir/hypr/$instance_signature/.socket.sock" ]]; then
+    if ! hyprctl --instance "$instance_signature" \
+        eval 'hl.dispatch(hl.dsp.exit())'; then
+      printf 'error: could not exit the owned nested debug session\n' >&2
+    fi
+  else
+    printf 'error: refusing to exit a session outside this debug runtime\n' >&2
+  fi
+fi
+exit "$consumer_status"
+EOF
   } > "$DEBUG_APP_LAUNCHER"
   : > "$DEBUG_APP_LOG"
   chmod 700 "$DEBUG_APP_LAUNCHER"
@@ -558,4 +592,17 @@ if [[ -n "$DEVICE_PROFILE" ]]; then
   wait "$DEBUG_SESSION_PID"
 else
   run_debug_session
+fi
+if [[ "$EXIT_SESSION_ON_APP_EXIT" == 1 ]]; then
+  if [[ ! -f "$DEBUG_APP_EXIT_STATUS_FILE" ]]; then
+    printf 'error: debug consumer did not report its exit status\n' >&2
+    exit 1
+  fi
+  consumer_exit_status="$(<"$DEBUG_APP_EXIT_STATUS_FILE")"
+  if [[ ! "$consumer_exit_status" =~ ^[0-9]{1,3}$ ]] ||
+      ((consumer_exit_status > 255)); then
+    printf 'error: debug consumer reported an invalid exit status\n' >&2
+    exit 1
+  fi
+  exit "$consumer_exit_status"
 fi
