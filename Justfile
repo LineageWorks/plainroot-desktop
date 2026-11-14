@@ -79,6 +79,26 @@ measure-large-document-first-view fixture runs="30" open_mode="deferred" profile
         ./plainroot-editor/scripts/profile-large-document-first-view.sh \
         {{quote(fixture)}} {{quote(runs)}} {{quote(profile_dir)}}
 
+# Verify full-document clipboard Copy or Cut with an independent Wayland reader.
+[group("benchmarks")]
+measure-large-document-clipboard mode fixture profile_dir="": _prepare-run
+    #!/usr/bin/env bash
+    set -Eeuo pipefail
+    mode={{quote(mode)}}
+    profile_dir={{quote(profile_dir)}}
+    if [[ -z "$profile_dir" ]]; then
+        profile_dir="build/large-document-measurements/clipboard-$mode-$(date -u +%Y%m%dT%H%M%SZ)"
+    fi
+    XDG_STATE_HOME="$PWD/build/large-document-measurements/clipboard-debug-session-state" \
+        ./scripts/debug-session.sh -- \
+        ./plainroot-editor/scripts/profile-large-document-clipboard.sh \
+        {{quote(mode)}} {{quote(fixture)}} "$profile_dir"
+    if [[ ! -f "$profile_dir/summary.txt" ]] || \
+        ! grep -Fxq 'result=exact-match' "$profile_dir/summary.txt"; then
+        echo "error: clipboard profile did not complete successfully; inspect $profile_dir and the isolated session log" >&2
+        exit 1
+    fi
+
 # Repeat the first-content profile on a private headless output.
 # Software-renderer timings are diagnostic, not supported-hardware acceptance data.
 [group("benchmarks")]
