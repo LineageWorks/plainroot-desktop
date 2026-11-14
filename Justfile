@@ -185,11 +185,16 @@ measure-large-document-interactions output_dir fixture actions="1000" edit_bytes
     fi
     workspace_library_path="$(IFS=:; printf '%s' "${library_dirs[*]}")"
     export LD_LIBRARY_PATH="$workspace_library_path${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
-    exec ./scripts/debug-session.sh -- \
+    ./scripts/debug-session.sh -- \
         ./plainroot-editor/scripts/profile-large-document-interactions.sh \
         {{quote(output_dir)}} \
         ./build/plainroot-editor/plainroot-editor \
         {{quote(fixture)}} {{quote(actions)}} {{quote(edit_bytes)}}
+    profile_status={{quote(output_dir)}}/profile-status.txt
+    if [[ ! -f "$profile_status" ]] || ! grep -Fxq 'status=passed' "$profile_status"; then
+        echo "error: large-document interaction profile did not complete successfully" >&2
+        exit 1
+    fi
 
 # Run Plainroot Editor from the desktop build tree with the selected locale.
 [group("apps")]
