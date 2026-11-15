@@ -240,7 +240,7 @@ measure_empty_document() {
   lifetime_memory=$(read_memory_sampler_summary "$process_memory")
   printf 'baseline\tempty-document\t%s\t%s' "$sample" "$memory" \
     >> "$output_dir/samples.tsv"
-  for _ in {1..16}; do
+  for _ in index_ms first_view_ms source_bytes "${capacity_keys[@]}"; do
     printf '\t0' >> "$output_dir/samples.tsv"
   done
   printf '\t%s\n' "$lifetime_memory" >> "$output_dir/samples.tsv"
