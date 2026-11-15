@@ -15,6 +15,7 @@ settle_seconds=${PLAINROOT_MEMORY_SETTLE_SECONDS:-2}
 memory_sample_interval_ms=${PLAINROOT_MEMORY_SAMPLE_INTERVAL_MS:-25}
 history_edits=${PLAINROOT_EDITOR_LARGE_DOCUMENT_PROFILE_HISTORY_EDITS:-0}
 history_edit_bytes=${PLAINROOT_EDITOR_LARGE_DOCUMENT_PROFILE_EDIT_BYTES:-1}
+history_pattern=${PLAINROOT_EDITOR_LARGE_DOCUMENT_PROFILE_HISTORY_PATTERN:-append}
 workspace_root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)"
 process_memory_sampler="$workspace_root/plainroot-editor/scripts/sample-large-document-process-memory.py"
 memory_summary_script="$workspace_root/scripts/summarize-large-document-memory.py"
@@ -66,6 +67,14 @@ if ((history_edits > 5000)); then
   exit 2
 fi
 if ((history_edits > 0)); then
+  if [[ "$history_pattern" != append && "$history_pattern" != mixed ]]; then
+    printf 'error: history pattern must be append or mixed\n' >&2
+    exit 2
+  fi
+  if [[ "$history_pattern" == mixed ]] && ((history_edits % 3 != 0)); then
+    printf 'error: mixed history edit count must be a multiple of 3\n' >&2
+    exit 2
+  fi
   if [[ ! "$history_edit_bytes" =~ ^[0-9]+$ ]]; then
     printf 'error: history edit payload must be between 1 and 4096 bytes\n' >&2
     exit 2
@@ -73,6 +82,10 @@ if ((history_edits > 0)); then
   history_edit_bytes=$((10#$history_edit_bytes))
   if ((history_edit_bytes < 1 || history_edit_bytes > 4096)); then
     printf 'error: history edit payload must be between 1 and 4096 bytes\n' >&2
+    exit 2
+  fi
+  if [[ "$history_pattern" == mixed ]] && ((history_edit_bytes != 1)); then
+    printf 'error: mixed history edits always use one-byte changes\n' >&2
     exit 2
   fi
 fi
@@ -371,6 +384,20 @@ measure_fixture() {
         "$name" "$sample" >&2
       return 1
     fi
+    local completed_edits completed_pattern
+    completed_edits=$(profile_value edits "$history_complete_line")
+    completed_pattern=$(sed -n 's/.* pattern=\([^ ]*\).*/\1/p' \
+      <<<"$history_complete_line")
+    if [[ "$completed_edits" != "$history_edits" ||
+          "$completed_pattern" != "$history_pattern" ]]; then
+      cat "$log" >&2
+      kill -TERM "$pid" 2>/dev/null || true
+      wait "$pid" 2>/dev/null || true
+      active_pid=''
+      printf 'error: history profile completion did not match request: %s\n' \
+        "$history_complete_line" >&2
+      return 1
+    fi
 
     for history_stage in before-edits after-edits after-undo after-redo; do
       process_line=$(rg -m 1 \
@@ -505,6 +532,8 @@ if ((history_edits > 0)); then
     "$history_edits" >> "$output_dir/profile-notes.txt"
   printf 'history_edit_bytes=%s; bytes inserted per edit operation\n' \
     "$history_edit_bytes" >> "$output_dir/profile-notes.txt"
+  printf 'history_pattern=%s; mixed cycles insert, replace, and delete one byte at the active viewport caret\n' \
+    "$history_pattern" >> "$output_dir/profile-notes.txt"
 fi
 printf 'Measuring %s empty-document baselines (settle %s s)\n' \
   "$samples" "$settle_seconds"
@@ -528,5 +557,6 @@ python3 "$memory_summary_script" \
 if ((history_edits > 0)); then
   ./scripts/summarize-large-document-history-memory.py \
     "$output_dir/history-samples.tsv" "$output_dir/samples.tsv" \
-    "$output_dir/history-summary.txt" "$history_edits" "$history_edit_bytes"
+    "$output_dir/history-summary.txt" "$history_edits" "$history_edit_bytes" \
+    "$history_pattern"
 fi

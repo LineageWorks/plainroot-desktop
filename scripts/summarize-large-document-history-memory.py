@@ -37,13 +37,14 @@ def profile(values):
 
 
 def main():
-    if len(sys.argv) != 6:
+    if len(sys.argv) != 7:
         print("usage: summarize-large-document-history-memory.py "
-              "HISTORY_TSV SAMPLES_TSV OUTPUT EDITS EDIT_BYTES", file=sys.stderr)
+              "HISTORY_TSV SAMPLES_TSV OUTPUT EDITS EDIT_BYTES PATTERN",
+              file=sys.stderr)
         return 2
 
     history_path, samples_path, output_path = map(pathlib.Path, sys.argv[1:4])
-    edits, edit_bytes = sys.argv[4:6]
+    edits, edit_bytes, pattern = sys.argv[4:7]
     with history_path.open(newline="") as stream:
         history = list(csv.DictReader(stream, delimiter="\t"))
     with samples_path.open(newline="") as stream:
@@ -55,7 +56,8 @@ def main():
               "history-after-undo", "history-after-redo",
               "history-after-redo-settled")
     fixtures = sorted({row["fixture"] for row in history})
-    lines = [f"history_profile edits={edits} edit_bytes={edit_bytes}"]
+    lines = [f"history_profile edits={edits} edit_bytes={edit_bytes} "
+             f"pattern={pattern}"]
 
     for fixture in fixtures:
         fixture_rows = [row for row in history if row["fixture"] == fixture]
