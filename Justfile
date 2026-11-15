@@ -259,7 +259,7 @@ measure-large-document-clipboard mode fixture profile_dir="": _prepare-run
 
 # Exercise a real Wayland clipboard paste into an indexed large document.
 [group("benchmarks")]
-measure-large-document-paste fixture paste_bytes="4096" profile_dir="": _prepare-run
+measure-large-document-paste fixture paste_bytes="4096" profile_dir="" mode="replace-all": _prepare-run
     #!/usr/bin/env bash
     set -Eeuo pipefail
     profile_dir={{quote(profile_dir)}}
@@ -273,7 +273,7 @@ measure-large-document-paste fixture paste_bytes="4096" profile_dir="": _prepare
     mkdir -p -- "$state_home"
     XDG_STATE_HOME="$state_home" ./scripts/debug-session.sh -- \
         ./plainroot-editor/scripts/profile-large-document-paste.sh \
-        {{quote(fixture)}} {{quote(paste_bytes)}} "$profile_dir"
+        {{quote(fixture)}} {{quote(paste_bytes)}} "$profile_dir" {{quote(mode)}}
     if [[ ! -f "$profile_dir/summary.txt" ]] || \
         ! grep -Fxq 'result=exact-clipboard-paste' "$profile_dir/summary.txt"; then
         echo "error: clipboard paste profile did not complete; inspect $profile_dir and the isolated session log" >&2
