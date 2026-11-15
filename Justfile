@@ -128,6 +128,62 @@ measure-large-line-unicode runs="30" size_mib="16" profile_dir="": _prepare-run
         exit 1
     fi
 
+# Exercise both long-line seek and caret placement through the nested compositor.
+# This sends virtual pointer input only to the private debug session.
+[group("benchmarks")]
+measure-large-line-compositor-pointer runs="30" size_mib="16" profile_dir="": _prepare-run
+    #!/usr/bin/env bash
+    set -Eeuo pipefail
+    profile_dir={{quote(profile_dir)}}
+    expected_runs={{quote(runs)}}
+    if [[ -z "$profile_dir" ]]; then
+        profile_dir="build/large-document-measurements/line-compositor-pointer-$(date -u +%Y%m%dT%H%M%SZ)"
+    fi
+    if [[ "$profile_dir" != /* ]]; then
+        profile_dir="$PWD/$profile_dir"
+    fi
+    state_home="$profile_dir/debug-session-state"
+    mkdir -p -- "$profile_dir" "$state_home"
+    profile_status=0
+    PLAINROOT_LINE_WINDOW_PROFILE_DIR="$profile_dir" \
+    PLAINROOT_LINE_WINDOW_PROFILE_RUNS={{quote(runs)}} \
+    PLAINROOT_LINE_WINDOW_PROFILE_MIB={{quote(size_mib)}} \
+    PLAINROOT_LINE_WINDOW_PROFILE_MIXED_SCRIPT=1 \
+    PLAINROOT_LINE_WINDOW_PROFILE_UNICODE_STRESS=1 \
+    PLAINROOT_LINE_WINDOW_PROFILE_REQUIRE_SOURCE_BIDI=1 \
+    PLAINROOT_LINE_WINDOW_PROFILE_REQUIRE_PRESENTATIONS=1 \
+    PLAINROOT_LINE_WINDOW_PROFILE_WAIT_FOR_INDEX=1 \
+    PLAINROOT_LINE_WINDOW_PROFILE_SEEK=1 \
+    PLAINROOT_LINE_WINDOW_PROFILE_SEEK_INPUT=compositor \
+    PLAINROOT_LINE_WINDOW_PROFILE_SEEK_CARET_INPUT=compositor \
+    PLAINROOT_LINE_WINDOW_PROFILE_MEMORY_BASELINE=1 \
+    PLAINROOT_EDITOR_PROFILE_LAUNCHER="$PWD/plainroot-editor/scripts/profile-large-document-compositor-pointer-driver.sh" \
+    PLAINROOT_DEBUG_EXIT_SESSION_ON_APP_EXIT=1 \
+    XDG_STATE_HOME="$state_home" \
+        ./scripts/debug-session.sh -- \
+        ./plainroot-editor/scripts/profile-large-line-windows.sh || profile_status=$?
+    session_root="$state_home/plainroot/desktop/debug-session"
+    for log_name in consumer.log session.log hyprland.log wallpaperd.log; do
+        if [[ -f "$session_root/$log_name" ]]; then
+            cp -- "$session_root/$log_name" "$profile_dir/debug-$log_name"
+        fi
+    done
+    if ((profile_status != 0)) || \
+        [[ ! -f "$profile_dir/debug-consumer.log" ]] || \
+        ! grep -Fq "profile=large-line-window runs=$expected_runs " \
+            "$profile_dir/debug-consumer.log" || \
+        ! grep -Fq 'slider_seek_input=compositor' \
+            "$profile_dir/debug-consumer.log" || \
+        ! grep -Fq 'text_area_pointer_input=compositor' \
+            "$profile_dir/debug-consumer.log" || \
+        ! grep -Fq "compositor_slider_seek_to_presented_ms samples=$expected_runs " \
+            "$profile_dir/debug-consumer.log" || \
+        ! grep -Fq "compositor_pointer_action_to_presented_ms samples=$expected_runs " \
+            "$profile_dir/debug-consumer.log"; then
+        echo "error: compositor pointer long-line profile did not pass; status=$profile_status; inspect $profile_dir" >&2
+        exit 1
+    fi
+
 # Measure the first editable window while a large mixed-script line is indexing.
 # The opt-in exit flag closes only the nested session launched by this recipe.
 [group("benchmarks")]
