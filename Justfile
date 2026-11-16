@@ -214,13 +214,21 @@ measure-large-line-compositor-pointer-drag runs="1" size_mib="16" profile_dir=""
         {{quote(runs)}} {{quote(size_mib)}} "$profile_dir" 1
 
 # Measure the first editable window while a large mixed-script line is indexing.
+# Pass `true` as the final argument to require source-bidi refinement and input
+# processing to overlap that indexing phase.
 # The opt-in exit flag closes only the nested session launched by this recipe.
 [group("benchmarks")]
-measure-large-line-early-index runs="30" size_mib="256" profile_dir="": _prepare-run
+measure-large-line-early-index runs="30" size_mib="256" profile_dir="" source_bidi_during_index="false": _prepare-run
     #!/usr/bin/env bash
     set -Eeuo pipefail
     profile_dir={{quote(profile_dir)}}
     expected_runs={{quote(runs)}}
+    source_bidi_during_index=0
+    case {{quote(source_bidi_during_index)}} in
+        false) ;;
+        true) source_bidi_during_index=1 ;;
+        *) echo "error: source_bidi_during_index must be true or false" >&2; exit 2 ;;
+    esac
     if [[ -z "$profile_dir" ]]; then
         profile_dir="build/large-document-measurements/line-early-index-$(date -u +%Y%m%dT%H%M%SZ)"
     fi
@@ -235,6 +243,8 @@ measure-large-line-early-index runs="30" size_mib="256" profile_dir="": _prepare
     PLAINROOT_LINE_WINDOW_PROFILE_MIB={{quote(size_mib)}} \
     PLAINROOT_LINE_WINDOW_PROFILE_MIXED_SCRIPT=1 \
     PLAINROOT_LINE_WINDOW_PROFILE_UNICODE_STRESS=1 \
+    PLAINROOT_LINE_WINDOW_PROFILE_REQUIRE_SOURCE_BIDI="$source_bidi_during_index" \
+    PLAINROOT_LINE_WINDOW_PROFILE_SOURCE_BIDI_DURING_INDEX="$source_bidi_during_index" \
     PLAINROOT_LINE_WINDOW_REQUIRE_EARLY_INDEX=1 \
     PLAINROOT_LINE_WINDOW_PROFILE_REQUIRE_PRESENTATIONS=1 \
     PLAINROOT_LINE_WINDOW_PROFILE_MEMORY_BASELINE=1 \
@@ -258,6 +268,13 @@ measure-large-line-early-index runs="30" size_mib="256" profile_dir="": _prepare
         ! grep -Fq 'boundary_splits_combining_cluster=1' \
             "$profile_dir/fixture-profile.txt"; then
         echo "error: early-index long-line profile did not pass; status=$profile_status; inspect $profile_dir" >&2
+        exit 1
+    fi
+    if [[ "$source_bidi_during_index" == 1 ]] && \
+        ! grep -Eq \
+            'step=input-during-bidi success=1 .*index_complete=0 .*source_bidi_pending=1' \
+            "$profile_dir/debug-consumer.log"; then
+        echo "error: source-bidi refinement did not overlap line indexing; inspect $profile_dir" >&2
         exit 1
     fi
 
