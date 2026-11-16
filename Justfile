@@ -393,7 +393,7 @@ measure-large-document-interactions output_dir fixture actions="1000" edit_bytes
     fi
     workspace_library_path="$(IFS=:; printf '%s' "${library_dirs[*]}")"
     export LD_LIBRARY_PATH="$workspace_library_path${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
-    ./scripts/debug-session.sh -- \
+    PLAINROOT_DEBUG_SKIP_WALLPAPERD=1 ./scripts/debug-session.sh -- \
         ./plainroot-editor/scripts/profile-large-document-interactions.sh \
         {{quote(output_dir)}} \
         ./build/plainroot-editor/plainroot-editor \
