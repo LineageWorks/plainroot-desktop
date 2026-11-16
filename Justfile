@@ -131,13 +131,22 @@ measure-large-line-unicode runs="30" size_mib="16" profile_dir="": _prepare-run
 # Exercise both long-line seek and caret placement through the nested compositor.
 # This sends virtual pointer input only to the private debug session.
 [group("benchmarks")]
-measure-large-line-compositor-pointer runs="30" size_mib="16" profile_dir="": _prepare-run
+measure-large-line-compositor-pointer runs="30" size_mib="16" profile_dir="" pointer_drag="0": _prepare-run
     #!/usr/bin/env bash
     set -Eeuo pipefail
     profile_dir={{quote(profile_dir)}}
     expected_runs={{quote(runs)}}
+    pointer_drag={{quote(pointer_drag)}}
+    if [[ "$pointer_drag" != 0 && "$pointer_drag" != 1 ]]; then
+        echo "error: pointer_drag must be 0 or 1" >&2
+        exit 2
+    fi
     if [[ -z "$profile_dir" ]]; then
-        profile_dir="build/large-document-measurements/line-compositor-pointer-$(date -u +%Y%m%dT%H%M%SZ)"
+        profile_kind="pointer"
+        if [[ "$pointer_drag" == 1 ]]; then
+            profile_kind="pointer-drag"
+        fi
+        profile_dir="build/large-document-measurements/line-compositor-$profile_kind-$(date -u +%Y%m%dT%H%M%SZ)"
     fi
     if [[ "$profile_dir" != /* ]]; then
         profile_dir="$PWD/$profile_dir"
@@ -156,6 +165,7 @@ measure-large-line-compositor-pointer runs="30" size_mib="16" profile_dir="": _p
     PLAINROOT_LINE_WINDOW_PROFILE_SEEK=1 \
     PLAINROOT_LINE_WINDOW_PROFILE_SEEK_INPUT=compositor \
     PLAINROOT_LINE_WINDOW_PROFILE_SEEK_CARET_INPUT=compositor \
+    PLAINROOT_LINE_WINDOW_PROFILE_POINTER_DRAG="$pointer_drag" \
     PLAINROOT_LINE_WINDOW_PROFILE_MEMORY_BASELINE=1 \
     PLAINROOT_EDITOR_PROFILE_LAUNCHER="$PWD/plainroot-editor/scripts/profile-large-document-compositor-pointer-driver.sh" \
     PLAINROOT_DEBUG_EXIT_SESSION_ON_APP_EXIT=1 \
@@ -183,6 +193,25 @@ measure-large-line-compositor-pointer runs="30" size_mib="16" profile_dir="": _p
         echo "error: compositor pointer long-line profile did not pass; status=$profile_status; inspect $profile_dir" >&2
         exit 1
     fi
+    if [[ "$pointer_drag" == 1 ]] && {
+        ! grep -Fq 'pointer_drag=1' "$profile_dir/debug-consumer.log" ||
+        ! grep -Fq "compositor_pointer_drag_to_presented_ms samples=$expected_runs " \
+            "$profile_dir/debug-consumer.log";
+    }; then
+        echo "error: compositor pointer drag profile did not pass; inspect $profile_dir" >&2
+        exit 1
+    fi
+
+[group("benchmarks")]
+measure-large-line-compositor-pointer-drag runs="1" size_mib="16" profile_dir="":
+    #!/usr/bin/env bash
+    set -Eeuo pipefail
+    profile_dir={{quote(profile_dir)}}
+    if [[ -z "$profile_dir" ]]; then
+        profile_dir="build/large-document-measurements/line-compositor-pointer-drag-$(date -u +%Y%m%dT%H%M%SZ)"
+    fi
+    exec just measure-large-line-compositor-pointer \
+        {{quote(runs)}} {{quote(size_mib)}} "$profile_dir" 1
 
 # Measure the first editable window while a large mixed-script line is indexing.
 # The opt-in exit flag closes only the nested session launched by this recipe.
