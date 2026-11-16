@@ -214,8 +214,10 @@ measure-large-line-compositor-pointer-drag runs="1" size_mib="16" profile_dir=""
         {{quote(runs)}} {{quote(size_mib)}} "$profile_dir" 1
 
 # Measure the first editable window while a large mixed-script line is indexing.
-# Pass `true` as the final argument to require source-bidi refinement and input
-# processing to overlap that indexing phase.
+# Pass `true` as the final argument to keep the initial window available while
+# indexing, then require source-bidi refinement and input to overlap the rest
+# of the document index after the long paragraph's boundary is known and the
+# editor refreshes its provisional viewport with that exact paragraph bound.
 # The opt-in exit flag closes only the nested session launched by this recipe.
 [group("benchmarks")]
 measure-large-line-early-index runs="30" size_mib="256" profile_dir="" source_bidi_during_index="false": _prepare-run
