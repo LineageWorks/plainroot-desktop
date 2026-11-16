@@ -7,8 +7,14 @@ log() {
 }
 
 monitor_count="${PLAINROOT_DEBUG_MONITOR_COUNT:-1}"
+skip_wallpaperd="${PLAINROOT_DEBUG_SKIP_WALLPAPERD:-0}"
 if [[ ! "$monitor_count" =~ ^[1-8]$ ]]; then
   printf 'error: invalid PLAINROOT_DEBUG_MONITOR_COUNT: %s\n' "$monitor_count" >&2
+  exit 2
+fi
+if [[ "$skip_wallpaperd" != 0 && "$skip_wallpaperd" != 1 ]]; then
+  printf 'error: invalid PLAINROOT_DEBUG_SKIP_WALLPAPERD: %s\n' \
+    "$skip_wallpaperd" >&2
   exit 2
 fi
 
@@ -100,14 +106,18 @@ wait_for_wallpaperd() {
   return 1
 }
 
-pipewire_runtime_args=()
-if [[ -n "${PLAINROOT_DEBUG_PIPEWIRE_RUNTIME_DIR:-}" ]]; then
-  pipewire_runtime_args+=("PIPEWIRE_RUNTIME_DIR=$PLAINROOT_DEBUG_PIPEWIRE_RUNTIME_DIR")
+if [[ "$skip_wallpaperd" == 1 ]]; then
+  log "Skipping wallpaperd startup for app-only profile"
+else
+  pipewire_runtime_args=()
+  if [[ -n "${PLAINROOT_DEBUG_PIPEWIRE_RUNTIME_DIR:-}" ]]; then
+    pipewire_runtime_args+=("PIPEWIRE_RUNTIME_DIR=$PLAINROOT_DEBUG_PIPEWIRE_RUNTIME_DIR")
+  fi
+  launch_client wallpaperd "${pipewire_runtime_args[@]}" \
+    "$PLAINROOT_WALLPAPERD_BIN" --run --headless --debug \
+    --config "$PLAINROOT_WALLPAPERD_CONFIG"
+  wait_for_wallpaperd
 fi
-launch_client wallpaperd "${pipewire_runtime_args[@]}" \
-  "$PLAINROOT_WALLPAPERD_BIN" --run --headless --debug \
-  --config "$PLAINROOT_WALLPAPERD_CONFIG"
-wait_for_wallpaperd
 if [[ -n "${PLAINROOT_DEBUG_APP_LAUNCHER:-}" ]]; then
   launch_client consumer "$PLAINROOT_DEBUG_APP_LAUNCHER"
 fi

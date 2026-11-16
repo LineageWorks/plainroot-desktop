@@ -5,6 +5,7 @@ ROOT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)"
 HYPRLAND_BIN="${HYPRLAND_BIN:-Hyprland}"
 MONITOR_COUNT="${PLAINROOT_DEBUG_MONITOR_COUNT:-1}"
 EXIT_SESSION_ON_APP_EXIT="${PLAINROOT_DEBUG_EXIT_SESSION_ON_APP_EXIT:-0}"
+SKIP_WALLPAPERD="${PLAINROOT_DEBUG_SKIP_WALLPAPERD:-0}"
 DEVICE_PROFILE=""
 DEVICE_SIZE=""
 DEVICE_WIDTH=""
@@ -29,7 +30,8 @@ usage() {
   printf '  --orientation rotates the nested monitor while keeping native-mode dimensions.\n'
   printf '  Without an override, orientation follows the profile dimensions.\n'
   printf '  -- APP [ARGS...] starts an additional consumer in the nested session; its output is saved in the debug-session state directory.\n'
-  printf '  wallpaperd starts automatically; set PLAINROOT_WALLPAPERD_CONFIG to choose its config.\n'
+  printf '  wallpaperd starts automatically; set PLAINROOT_DEBUG_SKIP_WALLPAPERD=1 for app-only profiles.\n'
+  printf '  Set PLAINROOT_WALLPAPERD_CONFIG to choose wallpaperd config.\n'
   printf '  Device profiles require a Hyprland host session.\n'
 }
 while (($#)); do
@@ -181,6 +183,10 @@ while (($#)); do
 done
 if [[ ! "$MONITOR_COUNT" =~ ^[1-8]$ ]]; then
   printf 'error: monitor count must be an integer from 1 to 8\n' >&2
+  exit 2
+fi
+if [[ "$SKIP_WALLPAPERD" != 0 && "$SKIP_WALLPAPERD" != 1 ]]; then
+  printf 'error: PLAINROOT_DEBUG_SKIP_WALLPAPERD must be 0 or 1\n' >&2
   exit 2
 fi
 if [[ ! "$EXIT_SESSION_ON_APP_EXIT" =~ ^[01]$ ]]; then
@@ -371,6 +377,7 @@ export PLAINROOT_EDITOR_BIN="$EDITOR_BIN"
 export PLAINROOT_CALCULATOR_BIN="$CALCULATOR_BIN"
 export PLAINROOT_SYSTEM_MONITOR_BIN="$SYSTEM_MONITOR_BIN"
 export PLAINROOT_WALLPAPERD_CONFIG="$WALLPAPERD_CONFIG"
+export PLAINROOT_DEBUG_SKIP_WALLPAPERD="$SKIP_WALLPAPERD"
 export PLAINROOT_DEBUG_PIPEWIRE_RUNTIME_DIR="$HOST_RUNTIME_DIR"
 export PLAINROOT_WALLPAPERD_INSTANCE_ID="plainroot-debug"
 export PLAINROOT_DEBUG_MONITOR_COUNT="$MONITOR_COUNT"
@@ -501,7 +508,11 @@ fi
 printf 'Starting nested debug Hyprland: %s\n' "$HYPRLAND_BIN"
 printf 'Hyprland config: %s/config/hyprland-debug.lua\n' "$ROOT_DIR"
 printf 'Nested monitor scale: %s\n' "$DEBUG_MONITOR_SCALE"
-printf 'Wallpaper config: %s\n' "$WALLPAPERD_CONFIG"
+if [[ "$SKIP_WALLPAPERD" == 1 ]]; then
+  printf 'Wallpaperd startup: skipped for app-only profile\n'
+else
+  printf 'Wallpaper config: %s\n' "$WALLPAPERD_CONFIG"
+fi
 printf 'Nested monitor count: %s\n' "$MONITOR_COUNT"
 if [[ -n "$DEVICE_PROFILE" ]]; then
   printf 'Display profile: %s, orientation %s, transform %s\n' \

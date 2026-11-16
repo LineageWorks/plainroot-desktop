@@ -271,7 +271,7 @@ measure-large-document-paste fixture paste_bytes="4096" profile_dir="" mode="rep
     fi
     state_home="${profile_dir%/}.session-state"
     mkdir -p -- "$state_home"
-    XDG_STATE_HOME="$state_home" ./scripts/debug-session.sh -- \
+    PLAINROOT_DEBUG_SKIP_WALLPAPERD=1 XDG_STATE_HOME="$state_home" ./scripts/debug-session.sh -- \
         ./plainroot-editor/scripts/profile-large-document-paste.sh \
         {{quote(fixture)}} {{quote(paste_bytes)}} "$profile_dir" {{quote(mode)}}
     if [[ ! -f "$profile_dir/summary.txt" ]] || \
@@ -279,6 +279,13 @@ measure-large-document-paste fixture paste_bytes="4096" profile_dir="" mode="rep
         echo "error: clipboard paste profile did not complete; inspect $profile_dir and the isolated session log" >&2
         exit 1
     fi
+
+# Repeat a real Wayland clipboard paste profile in fresh app-only Hyprland sessions.
+[group("benchmarks")]
+measure-large-document-paste-repeat fixture paste_bytes="1048576" runs="30" profile_dir="" mode="append-eof": _prepare-run
+    ./scripts/repeat-large-document-paste-profile.sh \
+        {{quote(fixture)}} {{quote(paste_bytes)}} {{quote(runs)}} \
+        {{quote(profile_dir)}} {{quote(mode)}}
 
 # Repeat the first-content profile on a private headless output.
 # Software-renderer timings are diagnostic, not supported-hardware acceptance data.
