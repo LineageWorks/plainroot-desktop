@@ -272,12 +272,14 @@ measure-large-line-early-index runs="30" size_mib="256" profile_dir="" source_bi
         echo "error: early-index long-line profile did not pass; status=$profile_status; inspect $profile_dir" >&2
         exit 1
     fi
-    if [[ "$source_bidi_during_index" == 1 ]] && \
-        ! grep -Eq \
-            'step=input-during-bidi success=1 .*index_complete=0 .*source_bidi_pending=1' \
-            "$profile_dir/debug-consumer.log"; then
-        echo "error: source-bidi refinement did not overlap line indexing; inspect $profile_dir" >&2
-        exit 1
+    if [[ "$source_bidi_during_index" == 1 ]]; then
+        for ((run = 1; run <= expected_runs; run++)); do
+            run_log="$profile_dir/runs/run-$run.log"
+            if ! rg -q 'step=input-during-bidi success=1 .*index_complete=0 .*source_bidi_pending=1' "$run_log"; then
+                echo "error: source-bidi refinement did not overlap line indexing in run $run; inspect $run_log" >&2
+                exit 1
+            fi
+        done
     fi
 
 # Verify clipboard Copy/Cut, Cut failure preservation, consumer cancellation,
