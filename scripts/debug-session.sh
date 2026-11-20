@@ -2,6 +2,17 @@
 set -Eeuo pipefail
 
 ROOT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)"
+# Debug sessions launch workspace-built consumers from inside Hyprland. An
+# inherited staged-session LD_LIBRARY_PATH takes precedence over their RUNPATH
+# and can load older staged ABIs, so prefer the configured workspace builds.
+WORKSPACE_LIBRARY_PATH=""
+for library_directory in "$ROOT_DIR"/build/*; do
+  [[ -f "$library_directory/meson-private/coredata.dat" ]] || continue
+  WORKSPACE_LIBRARY_PATH+="${WORKSPACE_LIBRARY_PATH:+:}$library_directory"
+done
+if [[ -n "$WORKSPACE_LIBRARY_PATH" ]]; then
+  export LD_LIBRARY_PATH="$WORKSPACE_LIBRARY_PATH${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+fi
 HYPRLAND_BIN="${HYPRLAND_BIN:-Hyprland}"
 MONITOR_COUNT="${PLAINROOT_DEBUG_MONITOR_COUNT:-1}"
 EXIT_SESSION_ON_APP_EXIT="${PLAINROOT_DEBUG_EXIT_SESSION_ON_APP_EXIT:-0}"
@@ -31,7 +42,7 @@ usage() {
   printf '  Without an override, orientation follows the profile dimensions.\n'
   printf '  -- APP [ARGS...] starts an additional consumer in the nested session; its output is saved in the debug-session state directory.\n'
   printf '  wallpaperd starts automatically; set PLAINROOT_DEBUG_SKIP_WALLPAPERD=1 for app-only profiles.\n'
-  printf '  Set PLAINROOT_WALLPAPERD_CONFIG to choose wallpaperd config.\n'
+  printf '  Wallpaperd runs config-free; set PLAINROOT_WALLPAPERD_CONFIG to test a legacy config.\n'
   printf '  Device profiles require a Hyprland host session.\n'
 }
 while (($#)); do
@@ -269,18 +280,12 @@ SYSTEM_MONITOR_BIN="${PLAINROOT_SYSTEM_MONITOR_BIN:-$ROOT_DIR/build/plainroot-sy
 SETTINGSD_BIN="${PLAINROOT_SETTINGSD_BIN:-$ROOT_DIR/build/plainroot-settingsd/plainroot-settingsd}"
 HOST_RUNTIME_DIR="${XDG_RUNTIME_DIR:-}"
 PARENT_WAYLAND_DISPLAY="${WAYLAND_DISPLAY:-}"
+WALLPAPERD_CONFIG=""
 if [[ -n "${PLAINROOT_WALLPAPERD_CONFIG:-}" ]]; then
   WALLPAPERD_CONFIG="$PLAINROOT_WALLPAPERD_CONFIG"
   if [[ "$WALLPAPERD_CONFIG" != /* ]]; then
     WALLPAPERD_CONFIG="$ROOT_DIR/$WALLPAPERD_CONFIG"
   fi
-else
-  STAGE_ROOT="${PLAINROOT_STAGE_ROOT:-$ROOT_DIR/.stage}"
-  if [[ "$STAGE_ROOT" != /* ]]; then
-    STAGE_ROOT="$ROOT_DIR/$STAGE_ROOT"
-  fi
-  "$ROOT_DIR/scripts/stage-wallpaperd-config.sh" "$STAGE_ROOT"
-  WALLPAPERD_CONFIG="$STAGE_ROOT/etc/plainroot/wallpaperd-config.lua"
 fi
 cd -- "$ROOT_DIR"
 
@@ -325,7 +330,7 @@ if [[ ! -x "$WALLPAPERD_BIN" ]]; then
 fi
 if ((${#DEBUG_APP_COMMAND[@]})) &&
     [[ "${DEBUG_APP_COMMAND[0]}" == "$WALLPAPERD_BIN" ]]; then
-  printf 'error: debug-session starts wallpaperd automatically; omit it after -- and set PLAINROOT_WALLPAPERD_CONFIG to choose its config\n' >&2
+  printf 'error: debug-session starts wallpaperd automatically; omit it after -- and set PLAINROOT_WALLPAPERD_CONFIG only for legacy config testing\n' >&2
   exit 2
 fi
 if [[ ! -x "$APPEARANCE_BIN" ]]; then
@@ -365,8 +370,8 @@ for command_name in dbus-run-session dbus-update-activation-environment gdbus; d
     exit 1
   fi
 done
-if [[ ! -f "$WALLPAPERD_CONFIG" ]]; then
-  printf 'error: wallpaperd config not found: %s\nSet PLAINROOT_WALLPAPERD_CONFIG to override it.\n' \
+if [[ -n "$WALLPAPERD_CONFIG" && ! -f "$WALLPAPERD_CONFIG" ]]; then
+  printf 'error: wallpaperd config not found: %s\n' \
     "$WALLPAPERD_CONFIG" >&2
   exit 1
 fi
@@ -511,7 +516,11 @@ printf 'Nested monitor scale: %s\n' "$DEBUG_MONITOR_SCALE"
 if [[ "$SKIP_WALLPAPERD" == 1 ]]; then
   printf 'Wallpaperd startup: skipped for app-only profile\n'
 else
-  printf 'Wallpaper config: %s\n' "$WALLPAPERD_CONFIG"
+  if [[ -n "$WALLPAPERD_CONFIG" ]]; then
+    printf 'Wallpaperd mode: legacy config %s\n' "$WALLPAPERD_CONFIG"
+  else
+    printf 'Wallpaperd mode: Settingsd, black for unassigned outputs\n'
+  fi
 fi
 printf 'Nested monitor count: %s\n' "$MONITOR_COUNT"
 if [[ -n "$DEVICE_PROFILE" ]]; then

@@ -67,7 +67,13 @@ launch_client() {
   local label="$1"
   shift
   local command
-  printf -v command '%q ' env "WAYLAND_DISPLAY=$wayland_display" "$@"
+  local -a launch_environment=("WAYLAND_DISPLAY=$wayland_display")
+  if [[ -n "${PLAINROOT_DEBUG_PIPEWIRE_RUNTIME_DIR:-}" ]]; then
+    launch_environment+=(
+      "PIPEWIRE_RUNTIME_DIR=$PLAINROOT_DEBUG_PIPEWIRE_RUNTIME_DIR"
+    )
+  fi
+  printf -v command '%q ' env "${launch_environment[@]}" "$@"
   command="${command% }"
   log "Launching $label: $command"
   local lua_command
@@ -109,13 +115,11 @@ wait_for_wallpaperd() {
 if [[ "$skip_wallpaperd" == 1 ]]; then
   log "Skipping wallpaperd startup for app-only profile"
 else
-  pipewire_runtime_args=()
-  if [[ -n "${PLAINROOT_DEBUG_PIPEWIRE_RUNTIME_DIR:-}" ]]; then
-    pipewire_runtime_args+=("PIPEWIRE_RUNTIME_DIR=$PLAINROOT_DEBUG_PIPEWIRE_RUNTIME_DIR")
+  wallpaperd_args=("$PLAINROOT_WALLPAPERD_BIN" --run --headless --debug)
+  if [[ -n "${PLAINROOT_WALLPAPERD_CONFIG:-}" ]]; then
+    wallpaperd_args+=(--config "$PLAINROOT_WALLPAPERD_CONFIG")
   fi
-  launch_client wallpaperd "${pipewire_runtime_args[@]}" \
-    "$PLAINROOT_WALLPAPERD_BIN" --run --headless --debug \
-    --config "$PLAINROOT_WALLPAPERD_CONFIG"
+  launch_client wallpaperd "${wallpaperd_args[@]}"
   wait_for_wallpaperd
 fi
 if [[ -n "${PLAINROOT_DEBUG_APP_LAUNCHER:-}" ]]; then

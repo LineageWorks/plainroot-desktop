@@ -76,17 +76,18 @@ if [[ "${1##*/}" == "plainroot-wallpaperd" ]]; then
     esac
   done
 
-  if [[ "$has_run" == true && "$has_config" == false ]]; then
-    wallpaperd_config="${PLAINROOT_WALLPAPERD_CONFIG:-$STAGE_ROOT/etc/plainroot/wallpaperd-config.lua}"
+  if [[ "$has_run" == true && "$has_config" == false &&
+        -n "${PLAINROOT_WALLPAPERD_CONFIG:-}" ]]; then
+    wallpaperd_config="$PLAINROOT_WALLPAPERD_CONFIG"
     if [[ "$wallpaperd_config" != /* ]]; then
       wallpaperd_config="$ROOT_DIR/$wallpaperd_config"
     fi
     if [[ ! -f "$wallpaperd_config" ]]; then
-      printf 'error: staged wallpaperd config is missing: %s\nRun just stage first.\n' \
+      printf 'error: wallpaperd config is missing: %s\n' \
         "$wallpaperd_config" >&2
       exit 1
     fi
-    printf '==> Using wallpaperd config: %s\n' "$wallpaperd_config"
+    printf '==> Using legacy wallpaperd config: %s\n' "$wallpaperd_config"
     set -- "$@" --config "$wallpaperd_config"
   fi
 elif [[ "${1##*/}" == "plainroot-panel" ]]; then
