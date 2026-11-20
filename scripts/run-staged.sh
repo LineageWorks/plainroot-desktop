@@ -66,31 +66,7 @@ if [[ "$1" != /* ]]; then
   fi
 fi
 
-if [[ "${1##*/}" == "plainroot-wallpaperd" ]]; then
-  has_run=false
-  has_config=false
-  for argument in "$@"; do
-    case "$argument" in
-      --run) has_run=true ;;
-      --config) has_config=true ;;
-    esac
-  done
-
-  if [[ "$has_run" == true && "$has_config" == false &&
-        -n "${PLAINROOT_WALLPAPERD_CONFIG:-}" ]]; then
-    wallpaperd_config="$PLAINROOT_WALLPAPERD_CONFIG"
-    if [[ "$wallpaperd_config" != /* ]]; then
-      wallpaperd_config="$ROOT_DIR/$wallpaperd_config"
-    fi
-    if [[ ! -f "$wallpaperd_config" ]]; then
-      printf 'error: wallpaperd config is missing: %s\n' \
-        "$wallpaperd_config" >&2
-      exit 1
-    fi
-    printf '==> Using legacy wallpaperd config: %s\n' "$wallpaperd_config"
-    set -- "$@" --config "$wallpaperd_config"
-  fi
-elif [[ "${1##*/}" == "plainroot-panel" ]]; then
+if [[ "${1##*/}" == "plainroot-panel" ]]; then
   has_config=false
   for argument in "$@"; do
     case "$argument" in

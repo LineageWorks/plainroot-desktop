@@ -42,7 +42,7 @@ usage() {
   printf '  Without an override, orientation follows the profile dimensions.\n'
   printf '  -- APP [ARGS...] starts an additional consumer in the nested session; its output is saved in the debug-session state directory.\n'
   printf '  wallpaperd starts automatically; set PLAINROOT_DEBUG_SKIP_WALLPAPERD=1 for app-only profiles.\n'
-  printf '  Wallpaperd runs config-free; set PLAINROOT_WALLPAPERD_CONFIG to test a legacy config.\n'
+  printf '  Wallpaperd reads applied wallpaper assignments from isolated Settingsd.\n'
   printf '  Device profiles require a Hyprland host session.\n'
 }
 while (($#)); do
@@ -280,13 +280,6 @@ SYSTEM_MONITOR_BIN="${PLAINROOT_SYSTEM_MONITOR_BIN:-$ROOT_DIR/build/plainroot-sy
 SETTINGSD_BIN="${PLAINROOT_SETTINGSD_BIN:-$ROOT_DIR/build/plainroot-settingsd/plainroot-settingsd}"
 HOST_RUNTIME_DIR="${XDG_RUNTIME_DIR:-}"
 PARENT_WAYLAND_DISPLAY="${WAYLAND_DISPLAY:-}"
-WALLPAPERD_CONFIG=""
-if [[ -n "${PLAINROOT_WALLPAPERD_CONFIG:-}" ]]; then
-  WALLPAPERD_CONFIG="$PLAINROOT_WALLPAPERD_CONFIG"
-  if [[ "$WALLPAPERD_CONFIG" != /* ]]; then
-    WALLPAPERD_CONFIG="$ROOT_DIR/$WALLPAPERD_CONFIG"
-  fi
-fi
 cd -- "$ROOT_DIR"
 
 if [[ -z "$HOST_RUNTIME_DIR" || ! -d "$HOST_RUNTIME_DIR" ]]; then
@@ -330,7 +323,7 @@ if [[ ! -x "$WALLPAPERD_BIN" ]]; then
 fi
 if ((${#DEBUG_APP_COMMAND[@]})) &&
     [[ "${DEBUG_APP_COMMAND[0]}" == "$WALLPAPERD_BIN" ]]; then
-  printf 'error: debug-session starts wallpaperd automatically; omit it after -- and set PLAINROOT_WALLPAPERD_CONFIG only for legacy config testing\n' >&2
+  printf 'error: debug-session starts wallpaperd automatically; omit it after --\n' >&2
   exit 2
 fi
 if [[ ! -x "$APPEARANCE_BIN" ]]; then
@@ -370,18 +363,11 @@ for command_name in dbus-run-session dbus-update-activation-environment gdbus; d
     exit 1
   fi
 done
-if [[ -n "$WALLPAPERD_CONFIG" && ! -f "$WALLPAPERD_CONFIG" ]]; then
-  printf 'error: wallpaperd config not found: %s\n' \
-    "$WALLPAPERD_CONFIG" >&2
-  exit 1
-fi
-
 export PLAINROOT_WALLPAPERD_BIN="$WALLPAPERD_BIN"
 export PLAINROOT_APPEARANCE_BIN="$APPEARANCE_BIN"
 export PLAINROOT_EDITOR_BIN="$EDITOR_BIN"
 export PLAINROOT_CALCULATOR_BIN="$CALCULATOR_BIN"
 export PLAINROOT_SYSTEM_MONITOR_BIN="$SYSTEM_MONITOR_BIN"
-export PLAINROOT_WALLPAPERD_CONFIG="$WALLPAPERD_CONFIG"
 export PLAINROOT_DEBUG_SKIP_WALLPAPERD="$SKIP_WALLPAPERD"
 export PLAINROOT_DEBUG_PIPEWIRE_RUNTIME_DIR="$HOST_RUNTIME_DIR"
 export PLAINROOT_WALLPAPERD_INSTANCE_ID="plainroot-debug"
@@ -516,11 +502,7 @@ printf 'Nested monitor scale: %s\n' "$DEBUG_MONITOR_SCALE"
 if [[ "$SKIP_WALLPAPERD" == 1 ]]; then
   printf 'Wallpaperd startup: skipped for app-only profile\n'
 else
-  if [[ -n "$WALLPAPERD_CONFIG" ]]; then
-    printf 'Wallpaperd mode: legacy config %s\n' "$WALLPAPERD_CONFIG"
-  else
-    printf 'Wallpaperd mode: Settingsd, black for unassigned outputs\n'
-  fi
+  printf 'Wallpaperd mode: Settingsd, black for unassigned outputs\n'
 fi
 printf 'Nested monitor count: %s\n' "$MONITOR_COUNT"
 if [[ -n "$DEVICE_PROFILE" ]]; then

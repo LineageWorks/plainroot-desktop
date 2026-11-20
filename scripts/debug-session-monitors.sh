@@ -92,7 +92,7 @@ wait_for_wallpaperd() {
   local status_output=""
   for _ in {1..100}; do
     if status_output="$("$PLAINROOT_WALLPAPERD_BIN" --status 2>&1)" &&
-        grep -Fq 'active config:' <<<"$status_output"; then
+        grep -Fq 'plainroot-wallpaperd is running (pid ' <<<"$status_output"; then
       log "Wallpaperd is ready"
       printf '%s\n' "$status_output" >> "$session_log"
       printf 'Wallpaperd is running in the nested session\n'
@@ -101,7 +101,7 @@ wait_for_wallpaperd() {
     sleep 0.1
   done
 
-  log "error: wallpaperd did not publish active runtime status"
+  log "error: wallpaperd did not publish its PID status"
   printf 'error: wallpaperd did not become ready; its startup log follows\n' >&2
   local wallpaperd_log="$XDG_RUNTIME_DIR/plainroot-wallpaperd.plainroot-debug.log"
   if [[ -f "$wallpaperd_log" ]]; then
@@ -116,9 +116,6 @@ if [[ "$skip_wallpaperd" == 1 ]]; then
   log "Skipping wallpaperd startup for app-only profile"
 else
   wallpaperd_args=("$PLAINROOT_WALLPAPERD_BIN" --run --headless --debug)
-  if [[ -n "${PLAINROOT_WALLPAPERD_CONFIG:-}" ]]; then
-    wallpaperd_args+=(--config "$PLAINROOT_WALLPAPERD_CONFIG")
-  fi
   launch_client wallpaperd "${wallpaperd_args[@]}"
   wait_for_wallpaperd
 fi

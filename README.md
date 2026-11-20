@@ -116,8 +116,8 @@ plainroot-appearance --debug
 ```
 
 Wallpaperd reads each output's saved image, color, and brightness-reactivity
-state from Settingsd. An unassigned output is black. To run the legacy Lua
-configuration during migration, set `PLAINROOT_WALLPAPERD_CONFIG` to that file.
+state from Settingsd. An unassigned output is black. The legacy Lua file is read
+only by the explicit `plainroot-wallpaperd-migrate` utility.
 
 The private bus and temporary settings remain available until you exit that
 shell. Set `PLAINROOT_REBUILD=0 PLAINROOT_STAGE=0` before `just staged-session`
@@ -133,8 +133,7 @@ debug compositor appears as a separate window. The nested output is fixed at
 scale 1.0, independent of the host compositor's scale. The startup summary
 prints both the Hyprland config path and the scale. Wallpaperd starts without
 Lua configuration and uses Settingsd assignments, with black for unassigned
-outputs. Set `PLAINROOT_WALLPAPERD_CONFIG` only to exercise the legacy Lua
-runtime. A consumer command after `--` runs the executable you name (for
+outputs. A consumer command after `--` runs the executable you name (for
 example, a build-tree or staged binary).
 Pass `--monitors COUNT` to set
 the total monitor count from 1 to 8; the nested display is the first monitor,
@@ -218,11 +217,11 @@ session. The wallpaper daemon is stopped when the debug compositor exits. Set
 HYPRLAND_BIN=/mnt/store/myos/Hyprland/auto-build/Hyprland just debug-session
 ```
 
-Wallpaperd does not load a Lua file by default. Set
-`PLAINROOT_WALLPAPERD_CONFIG` to opt into a legacy config during migration.
-`just run-showcase` can then be run from a
-terminal inside the debug session. It uses the build-tree shared libraries, so
-no stage or reinstall is needed while developing. `just stage` remains
+Wallpaperd does not load a Lua file. Use `plainroot-wallpaperd-migrate` to
+inspect or import a legacy config during migration. `just run-showcase` can
+then be run from a terminal inside the debug session. It uses the build-tree
+shared libraries, so no stage or reinstall is needed while developing.
+`just stage` remains
 available for a later staged-install workflow and writes under `.stage/usr`
 without replacing system packages. Run `just run-staged PROGRAM [ARGS...]` to
 build the workspace, refresh the staged prefix, then launch with staged
