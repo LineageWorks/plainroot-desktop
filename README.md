@@ -111,10 +111,13 @@ settingsd, run `just staged-session`. In that shell, for example, start
 wallpaperd in the background and then open Appearance:
 
 ```sh
-plainroot-wallpaperd --run --config \
-  "$PLAINROOT_STAGE_ROOT/etc/plainroot/wallpaperd-config.lua" --debug &
+plainroot-wallpaperd --run --debug &
 plainroot-appearance --debug
 ```
+
+Wallpaperd reads each output's saved image, color, and brightness-reactivity
+state from Settingsd. An unassigned output is black. To run the legacy Lua
+configuration during migration, set `PLAINROOT_WALLPAPERD_CONFIG` to that file.
 
 The private bus and temporary settings remain available until you exit that
 shell. Set `PLAINROOT_REBUILD=0 PLAINROOT_STAGE=0` before `just staged-session`
@@ -128,9 +131,11 @@ current Wayland session, using `config/hyprland-debug.lua` without loading the
 normal user config. Run it from a terminal inside the host Wayland session; the
 debug compositor appears as a separate window. The nested output is fixed at
 scale 1.0, independent of the host compositor's scale. The startup summary
-prints both the Hyprland config path and the scale. The default wallpaperd
-configuration is prepared from the staged prefix; a consumer command after
-`--` runs the executable you name (for example, a build-tree or staged binary).
+prints both the Hyprland config path and the scale. Wallpaperd starts without
+Lua configuration and uses Settingsd assignments, with black for unassigned
+outputs. Set `PLAINROOT_WALLPAPERD_CONFIG` only to exercise the legacy Lua
+runtime. A consumer command after `--` runs the executable you name (for
+example, a build-tree or staged binary).
 Pass `--monitors COUNT` to set
 the total monitor count from 1 to 8; the nested display is the first monitor,
 and any additional monitors are created as 1920x1080 headless outputs named
@@ -199,7 +204,8 @@ recipes save timestamped files under `$HOME/plainroot-debug-data`. Press `Ctrl+C
 to stop recording. They use `grim` and `wf-recorder` respectively.
 
 The small config disables animations, blur, and shadows, and launches the
-build-tree `plainroot-wallpaperd`. It does not start a terminal automatically;
+build-tree `plainroot-wallpaperd` in Settingsd mode. It does not start a
+terminal automatically;
 `ALT + SUPER + RETURN` opens the configured terminal and
 `ALT + SUPER + A` opens the build-tree `plainroot-appearance`.
 `ALT + SUPER + 1..9` switches workspaces, `ALT + SUPER + LEFT/RIGHT` moves
@@ -212,10 +218,9 @@ session. The wallpaper daemon is stopped when the debug compositor exits. Set
 HYPRLAND_BIN=/mnt/store/myos/Hyprland/auto-build/Hyprland just debug-session
 ```
 
-The wallpaper config defaults to
-`$XDG_CONFIG_HOME/plainroot/wallpaperd/01-calm-coast.lua` (or
-`~/.config/plainroot/wallpaperd/01-calm-coast.lua`); override it with
-`PLAINROOT_WALLPAPERD_CONFIG`. `just run-showcase` can then be run from a
+Wallpaperd does not load a Lua file by default. Set
+`PLAINROOT_WALLPAPERD_CONFIG` to opt into a legacy config during migration.
+`just run-showcase` can then be run from a
 terminal inside the debug session. It uses the build-tree shared libraries, so
 no stage or reinstall is needed while developing. `just stage` remains
 available for a later staged-install workflow and writes under `.stage/usr`
