@@ -522,10 +522,10 @@ run-lua-todos *args: _prepare-run
 run-system-monitor *args: _prepare-run
     ./scripts/run-localized.sh {{quote(locale)}} "$PWD/build/plainroot-system-monitor/po" ./build/plainroot-system-monitor/plainroot-system-monitor {{args}}
 
-# Build if needed and run panels from the panel's optional configuration.
+# Run the top status bar with its optional monitor configuration.
 [group("apps")]
 run-panel *args: _prepare-run
-    ./build/plainroot-panel/plainroot-panel {{args}}
+    ./scripts/run-localized.sh {{quote(locale)}} "$PWD/build/plainroot-panel/po" ./build/plainroot-panel/plainroot-panel {{args}}
 
 # Build and run the standalone audio visualizer test app with debug logs.
 [group("tests")]
