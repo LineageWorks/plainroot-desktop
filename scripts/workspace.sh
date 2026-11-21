@@ -36,6 +36,7 @@ PROJECTS=(
   plainroot-filechooser
   plainroot-panel
   plainroot-wallpaperd
+  plainroot-plugins
   plainroot-about
   plainroot-appearance
   plainroot-cli
@@ -343,7 +344,6 @@ stage_outputs() {
     meson install -C "$BUILD_ROOT/$project" --no-rebuild \
       --destdir "$STAGE_ROOT"
   done
-  "$ROOT_DIR/scripts/stage-wallpaperd-config.sh" "$STAGE_ROOT"
 }
 
 stage_all() {

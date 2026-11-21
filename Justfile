@@ -487,6 +487,10 @@ memory *args:
 run-wallpaperd *args: _prepare-run
     ./build/plainroot-wallpaperd/plainroot-wallpaperd {{args}}
 
+[group("apps")]
+run-visualizer-overlay *args: _prepare-run
+    ./build/plainroot-plugins/plainroot-audio-visualizer-overlay {{args}}
+
 # Invoke the showcase from a terminal inside the debug Hyprland session.
 [group("apps")]
 run-showcase *args: _prepare-run
@@ -604,8 +608,10 @@ run-wallpaperd-layout-tests *args: _prepare-run
     ./build/plainroot-wallpaperd/plainroot-wallpaperd-layout-tests {{args}}
 
 [group("tests")]
-run-wallpaperd-plugin-loader-tests *args: _prepare-run
-    ./build/plainroot-wallpaperd/plainroot-wallpaperd-plugin-loader-tests {{args}}
+run-plugins-loader-tests *args: _prepare-run
+    ./build/plainroot-plugins/plainroot-plugins-plugin-loader-tests {{args}}
+
+alias run-wallpaperd-plugin-loader-tests := run-plugins-loader-tests
 
 [group("tests")]
 run-wallpaperd-scene-tests *args: _prepare-run

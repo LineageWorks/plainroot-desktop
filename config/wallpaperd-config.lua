@@ -1,6 +1,5 @@
--- Workspace wallpaperd configuration used by the nested Hyprland session.
--- Paths in this source config are relative to this file. Staging replaces the
--- plugin path with its absolute workspace build-tree location.
+-- Legacy wallpaperd configuration example for plainroot-wallpaperd-migrate.
+-- The old plugin path is read as data by the migrator.
 return {
   default = {
     image = "/usr/share/backgrounds/forest-6706559_1920.jpg",
@@ -13,7 +12,7 @@ return {
       path = "../build/plainroot-wallpaperd/libplainroot-sound-visualizer.so",
       settings = {
         view = "bars",
-        -- Leave output unset so nested sessions can use their generated name.
+        -- Leave output unset to follow the default monitor.
         center = true,
         bar_count = 64,
         sample_count = 800,
