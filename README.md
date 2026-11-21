@@ -31,7 +31,7 @@ just run-ctl --help # show PlainrootDE command-line client usage
 just run-billiards # build and run the large-scale Lua UI consumer
 just run-settingsd # run the settings service in the foreground
 just run-wallpaperd [ARGS...] # run wallpaperd with the supplied options
-just run-plugins   # run the desktop Clock, Weather, and Sound Visualizer widgets
+just run-pluginsd --run # run the desktop Clock, Weather, and Sound Visualizer widgets
 just run-visualizer-overlay # run the separate audio overlay from plainroot-plugins
 just run-showcase # build workspace if needed, then run from the build tree
 just run-todos    # build and run the standalone toolkit todo-list example

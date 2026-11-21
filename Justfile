@@ -492,8 +492,10 @@ run-visualizer-overlay *args: _prepare-run
     ./build/plainroot-plugins/plainroot-audio-visualizer-overlay {{args}}
 
 [group("apps")]
-run-plugins *args: _prepare-run
-    ./scripts/run-localized.sh {{quote(locale)}} "$PWD/build/plainroot-plugins/po" ./build/plainroot-plugins/plainroot-plugins {{args}}
+run-pluginsd *args: _prepare-run
+    ./scripts/run-localized.sh {{quote(locale)}} "$PWD/build/plainroot-plugins/po" ./build/plainroot-plugins/plainroot-pluginsd {{args}}
+
+alias run-plugins := run-pluginsd
 
 # Invoke the showcase from a terminal inside the debug Hyprland session.
 [group("apps")]
