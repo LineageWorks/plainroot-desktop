@@ -34,9 +34,9 @@ PROJECTS=(
   plainroot-ui-mdviewer
   plainroot-toolkit
   plainroot-filechooser
-  plainroot-panel
   plainroot-wallpaperd
   plainroot-plugins
+  plainroot-panel
   plainroot-about
   plainroot-appearance
   plainroot-cli
