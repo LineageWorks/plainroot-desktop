@@ -241,8 +241,9 @@ worktrees without building and launching a program.
 
 The submodules include the shared libraries, applications, documentation, and
 art assets. `plainroot-panel` currently provides an empty black top panel on each
-available output. The workspace also builds `plainroot-system-info` for read-only
-host metrics, `plainroot-audio-visualizer` for renderer-neutral audio
+available output. The [status bar roadmap](plainroot-docs/plainroot-panel-roadmap.md)
+defines its fixed desktop layout. The workspace also builds
+`plainroot-system-info` for read-only host metrics, `plainroot-audio-visualizer` for renderer-neutral audio
 visualization, `plainroot-graph` for renderer-neutral graph coordinates and
 layouts, and `plainroot-canvas-lua` for reusable Lua-driven 2D views. The build
 order places each library before its consumers. The shared
