@@ -138,6 +138,8 @@ configure_and_build() {
       workspace_project=plainroot-storage
     elif [[ "$dependency" == plainroot-appearance-operations ]]; then
       workspace_project=plainroot-appearance
+    elif [[ "$dependency" == plainroot-plugins-client ]]; then
+      workspace_project=plainroot-plugins
     fi
     local pc_file="$BUILD_ROOT/$workspace_project/meson-uninstalled/$dependency-uninstalled.pc"
     if [[ ! -f "$pc_file" ]]; then
