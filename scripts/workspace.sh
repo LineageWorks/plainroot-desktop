@@ -37,6 +37,7 @@ PROJECTS=(
   plainroot-wallpaperd
   plainroot-plugins
   plainroot-panel
+  plainroot-notifications
   plainroot-about
   plainroot-appearance
   plainroot-cli

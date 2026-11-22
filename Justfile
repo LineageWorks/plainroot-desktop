@@ -472,6 +472,14 @@ run-appearance *args: _prepare-run
 run-settingsd *args: _prepare-run
     ./build/plainroot-settingsd/plainroot-settingsd {{args}}
 
+[group("apps")]
+run-notificationsd *args: _prepare-run
+    ./scripts/run-localized.sh {{quote(locale)}} "$PWD/build/plainroot-notifications/po" ./build/plainroot-notifications/plainroot-notificationsd {{args}}
+
+[group("apps")]
+run-notify *args: _prepare-run
+    ./scripts/run-localized.sh {{quote(locale)}} "$PWD/build/plainroot-notifications/po" ./build/plainroot-notifications/plainroot-notify {{args}}
+
 # Run the user-facing command-line client from the workspace build tree.
 [group("apps")]
 run-ctl *args: _prepare-run

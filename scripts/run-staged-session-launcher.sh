@@ -80,6 +80,21 @@ fi
 session_root="$(mktemp -d "$runtime_base/pr.XXXXXX")"
 chmod 700 "$session_root"
 
+export XDG_CONFIG_HOME="$session_root/config"
+export XDG_DATA_HOME="$session_root/data"
+export XDG_CACHE_HOME="$session_root/cache"
+export XDG_STATE_HOME="$session_root/state"
+
+notificationsd_bin="$PLAINROOT_STAGED_PREFIX/bin/plainroot-notificationsd"
+if [[ -x "$notificationsd_bin" ]]; then
+  mkdir -p "$XDG_DATA_HOME/dbus-1/services"
+  cat > "$XDG_DATA_HOME/dbus-1/services/org.freedesktop.Notifications.service" <<EOF
+[D-BUS Service]
+Name=org.freedesktop.Notifications
+Exec="$notificationsd_bin"
+EOF
+fi
+
 if [[ "${PLAINROOT_STAGED_FILECHOOSER:-0}" == "1" ]]; then
   staged_filechooser="$PLAINROOT_STAGED_PREFIX/libexec/plainroot-filechooser-portal"
   portal_broker=/usr/libexec/xdg-desktop-portal
@@ -117,10 +132,6 @@ EOF
 default=hyprland;gtk
 org.freedesktop.impl.portal.FileChooser=plainroot;gtk
 EOF
-  export XDG_CONFIG_HOME="$session_root/config"
-  export XDG_DATA_HOME="$session_root/data"
-  export XDG_CACHE_HOME="$session_root/cache"
-  export XDG_STATE_HOME="$session_root/state"
   portal_data_dirs="${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
   case ":$portal_data_dirs:" in
     *:/usr/share:*) ;;
