@@ -473,17 +473,20 @@ run-settingsd *args: _prepare-run
     ./build/plainroot-settingsd/plainroot-settingsd {{args}}
 
 [group("apps")]
+[positional-arguments]
 run-notificationsd *args: _prepare-run
-    ./scripts/run-localized.sh {{quote(locale)}} "$PWD/build/plainroot-notifications/po" ./build/plainroot-notifications/plainroot-notificationsd {{args}}
+    ./scripts/run-localized.sh {{quote(locale)}} "$PWD/build/plainroot-notifications/po" ./build/plainroot-notifications/plainroot-notificationsd "$@"
 
 [group("apps")]
+[positional-arguments]
 run-notify *args: _prepare-run
-    ./scripts/run-localized.sh {{quote(locale)}} "$PWD/build/plainroot-notifications/po" ./build/plainroot-notifications/plainroot-notify {{args}}
+    ./scripts/run-localized.sh {{quote(locale)}} "$PWD/build/plainroot-notifications/po" ./build/plainroot-notifications/plainroot-notify "$@"
 
 # Run the user-facing command-line client from the workspace build tree.
 [group("apps")]
+[positional-arguments]
 run-ctl *args: _prepare-run
-    ./scripts/run-localized.sh {{quote(locale)}} "$PWD/build/plainroot-cli/po" ./build/plainroot-cli/plainroot-ctl {{args}}
+    ./scripts/run-localized.sh {{quote(locale)}} "$PWD/build/plainroot-cli/po" ./build/plainroot-cli/plainroot-ctl "$@"
 
 # Run the optional agent-side memory client from its sibling checkout.
 [group("tools")]
