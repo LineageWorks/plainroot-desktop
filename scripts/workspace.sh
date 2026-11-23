@@ -334,6 +334,8 @@ stage_outputs() {
     meson install -C "$BUILD_ROOT/$project" --no-rebuild \
       --destdir "$STAGE_ROOT"
   done
+  install -D -m 755 "$ROOT_DIR/scripts/host-uri-opener.sh" \
+    "$STAGE_ROOT/${PREFIX#/}/libexec/plainroot-open-host-uri"
 }
 
 stage_all() {
