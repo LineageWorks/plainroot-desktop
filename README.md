@@ -60,6 +60,10 @@ Plainroot RSS is included in the workspace build and stage. It requires the
 libxml2, SQLite, FriBidi, and GLib development packages. See the
 [Plainroot RSS README](plainroot-rss/README.md) for feed and tray behavior.
 
+Plainroot Notifications uses libxml2 for body markup, SQLite for retained
+notifications, and libcanberra for themed and file-based sounds. See the
+[freedesktop coverage plan](plainroot-notifications/SPEC-COVERAGE.md).
+
 Plainroot Editor is a keyboard-first plain-text editor included in the workspace
 build and default stage. The production document path remains capped at 64 MiB;
 an opt-in development preview is advancing the large-document editing goal.
