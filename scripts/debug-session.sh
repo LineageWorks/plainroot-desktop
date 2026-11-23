@@ -2,6 +2,8 @@
 set -Eeuo pipefail
 
 ROOT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)"
+source "$ROOT_DIR/scripts/host-uri-opener.sh"
+capture_host_uri_opener
 # Debug sessions launch workspace-built consumers from inside Hyprland. An
 # inherited staged-session LD_LIBRARY_PATH takes precedence over their RUNPATH
 # and can load older staged ABIs, so prefer the configured workspace builds.
