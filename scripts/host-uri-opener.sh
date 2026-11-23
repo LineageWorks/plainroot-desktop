@@ -30,46 +30,30 @@ capture_host_uri_opener() {
   export PLAINROOT_HOST_URI_OPENER="${BASH_SOURCE[0]}"
 }
 
-capture_existing_staged_host() {
-  local runtime="${XDG_RUNTIME_DIR:-}" data="${XDG_DATA_HOME:-}"
-  local pid entry name saved value first
-  local -a launcher
-  # A shell opened before the opener was added can recover the host context
-  # that the staged launcher inherited before it started the private bus.
-  [[ -n "$runtime" && "$data" == "$runtime"/pr.??????/data ]] || return 1
-  read -r pid < "$runtime/plainroot-staged-session/launcher.pid" || return 1
-  [[ "$pid" =~ ^[1-9][0-9]*$ && -O "/proc/$pid" ]] || return 1
-  mapfile -d '' -t launcher < "/proc/$pid/cmdline" || return 1
-  [[ "${launcher[1]:-}" == */scripts/run-staged-session-launcher.sh ]] || return 1
-  for name in "${host_uri_environment[@]}"; do
-    unset "PLAINROOT_HOST_URI_$name"
+in_staged_session() {
+  [[ -n "${PLAINROOT_STAGED_PREFIX:-}" &&
+     -n "${DBUS_SESSION_BUS_ADDRESS:-}" &&
+     -n "${XDG_RUNTIME_DIR:-}" &&
+     "${XDG_DATA_HOME:-}" == "$XDG_RUNTIME_DIR"/pr.??????/data ]]
+}
+
+run_staged_firefox() {
+  local firefox host_data profile url
+  local -a urls=()
+  if ! firefox="$(command -v firefox)"; then
+    printf 'error: Firefox is required for the staged browser\n' >&2
+    exit 1
+  fi
+
+  host_data="${PLAINROOT_HOST_URI_XDG_DATA_HOME:-$HOME/.local/share}"
+  profile="${PLAINROOT_FIREFOX_DEV_PROFILE:-$host_data/plainroot/firefox-dev}"
+  mkdir -p -m 700 -- "$profile" || exit 1
+  profile="$(realpath -- "$profile")" || exit 1
+
+  for url in "$@"; do
+    urls+=(--url "$url")
   done
-  while IFS= read -r -d '' entry; do
-    name="${entry%%=*}"
-    for saved in "${host_uri_environment[@]}"; do
-      [[ "$name" == "$saved" ]] || continue
-      value="${entry#*=}"
-      first="${value%%:*}"
-      # Strip the staged prefix that run-staged.sh prepended to these paths.
-      case "$name" in
-        PATH|LD_LIBRARY_PATH|XDG_CONFIG_DIRS|XDG_DATA_DIRS)
-          while [[ "$first" == "${PLAINROOT_STAGED_PREFIX:?}"/* ]]; do
-            if [[ "$value" != *:* ]]; then break 2; fi
-            value="${value#*:}"
-            first="${value%%:*}"
-          done
-          ;;
-        GSETTINGS_SCHEMA_DIR)
-          if [[ "$value" == "${PLAINROOT_STAGED_PREFIX:?}"/* ]]; then break; fi
-          ;;
-      esac
-      export "PLAINROOT_HOST_URI_$name=$value"
-      break
-    done
-  done < "/proc/$pid/environ" || return 1
-  [[ -n "${PLAINROOT_HOST_URI_DBUS_SESSION_BUS_ADDRESS:-}" &&
-     "$PLAINROOT_HOST_URI_DBUS_SESSION_BUS_ADDRESS" != "${DBUS_SESSION_BUS_ADDRESS:-}" ]] || return 1
-  PLAINROOT_HOST_URI_GIO=gio
+  exec "$firefox" --profile "$profile" "${urls[@]}"
 }
 
 if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
@@ -81,8 +65,11 @@ if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
     *) exit 2 ;;
   esac
 
-  if [[ -z "${PLAINROOT_HOST_URI_GIO:-}" ]] && ! capture_existing_staged_host; then
-    printf 'plainroot: could not find the staged session’s host browser environment\n' >&2
+  if in_staged_session; then
+    run_staged_firefox "$1"
+  fi
+  if [[ -z "${PLAINROOT_HOST_URI_GIO:-}" ]]; then
+    printf 'plainroot: could not find the host browser environment\n' >&2
     exit 1
   fi
 

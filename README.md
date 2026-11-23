@@ -135,10 +135,12 @@ child processes, then the runner removes its temporary bus and settings data.
 
 Run `just run-staged-firefox` in the staged shell to open Firefox's extension
 debugging page. The profile persists under the host data directory at
-`plainroot/firefox-dev` and can be overridden with
-`PLAINROOT_FIREFOX_DEV_PROFILE`. Pass a URL to open it in that profile. Firefox
-can run alongside the host browser, and temporary add-ons can be loaded from
-the debugging page. Firefox unloads temporary add-ons when it exits.
+`plainroot/firefox-dev`. Web links from RSS and Weather open in this same
+profile inside the staged session. To use another development profile, export
+`PLAINROOT_FIREFOX_DEV_PROFILE` in the staged shell before starting the apps.
+Pass URLs to the recipe to open them directly in staged Firefox, which can run
+alongside the host browser. Load temporary add-ons from the debugging page and
+reload them after Firefox exits.
 
 `just debug-session` prepares the workspace build (building by default, or
 reusing it with `PLAINROOT_REBUILD=0`) and starts Hyprland nested inside the
