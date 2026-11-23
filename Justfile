@@ -533,6 +533,11 @@ run-lua-todos *args: _prepare-run
 run-system-monitor *args: _prepare-run
     ./scripts/run-localized.sh {{quote(locale)}} "$PWD/build/plainroot-system-monitor/po" ./build/plainroot-system-monitor/plainroot-system-monitor {{args}}
 
+# Run Plainroot RSS with the workspace libraries.
+[group("apps")]
+run-rss *args: _prepare-run
+    ./scripts/run-localized.sh {{quote(locale)}} "$PWD/build/plainroot-rss/po" ./build/plainroot-rss/plainroot-rss {{args}}
+
 # Run the top status bar with its optional monitor configuration.
 [group("apps")]
 run-panel *args: _prepare-run
