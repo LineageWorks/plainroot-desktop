@@ -108,6 +108,16 @@ done
 # package directories.
 export PKG_CONFIG_PATH="$LOCAL_PKGCONFIG_PATH"
 
+workspace_dependency_project() {
+  case "$1" in
+    plainroot-toolkit-lua|plainroot-toolkit-graph-view) printf '%s\n' plainroot-toolkit ;;
+    plainroot-storage-client|plainroot-storage-network-client) printf '%s\n' plainroot-storage ;;
+    plainroot-appearance-operations) printf '%s\n' plainroot-appearance ;;
+    plainroot-plugins-client) printf '%s\n' plainroot-plugins ;;
+    *) printf '%s\n' "$1" ;;
+  esac
+}
+
 configure_and_build() {
   local project="$1"
   local project_dir="$ROOT_DIR/$project"
@@ -118,7 +128,7 @@ configure_and_build() {
     --pkg-config-path "$LOCAL_PKGCONFIG_PATH"
   )
   local -a local_dependencies=()
-  local dependency
+  local dependency workspace_project
 
   if [[ ! -f "$project_dir/meson.build" ]]; then
     printf 'error: missing Meson project: %s\n' "$project_dir" >&2
@@ -129,20 +139,7 @@ configure_and_build() {
       "$project_dir/meson.build" | sort -u
   )
   for dependency in "${local_dependencies[@]}"; do
-    local workspace_project="$dependency"
-    if [[ "$dependency" == plainroot-toolkit-lua ]]; then
-      workspace_project=plainroot-toolkit
-    elif [[ "$dependency" == plainroot-toolkit-graph-view ]]; then
-      workspace_project=plainroot-toolkit
-    elif [[ "$dependency" == plainroot-storage-client ]]; then
-      workspace_project=plainroot-storage
-    elif [[ "$dependency" == plainroot-storage-network-client ]]; then
-      workspace_project=plainroot-storage
-    elif [[ "$dependency" == plainroot-appearance-operations ]]; then
-      workspace_project=plainroot-appearance
-    elif [[ "$dependency" == plainroot-plugins-client ]]; then
-      workspace_project=plainroot-plugins
-    fi
+    workspace_project="$(workspace_dependency_project "$dependency")"
     local pc_file="$BUILD_ROOT/$workspace_project/meson-uninstalled/$dependency-uninstalled.pc"
     if [[ ! -f "$pc_file" ]]; then
       printf 'error: %s requires %s from the workspace build, but its uninstalled package is missing: %s\n' \
@@ -190,18 +187,7 @@ configure_and_build() {
     local dependency_info expected_build_dir
     dependency_info="$(meson introspect --dependencies "$build_dir")"
     for dependency in "${local_dependencies[@]}"; do
-      local workspace_project="$dependency"
-      if [[ "$dependency" == plainroot-toolkit-lua ]]; then
-        workspace_project=plainroot-toolkit
-      elif [[ "$dependency" == plainroot-toolkit-graph-view ]]; then
-        workspace_project=plainroot-toolkit
-      elif [[ "$dependency" == plainroot-storage-client ]]; then
-        workspace_project=plainroot-storage
-      elif [[ "$dependency" == plainroot-storage-network-client ]]; then
-        workspace_project=plainroot-storage
-      elif [[ "$dependency" == plainroot-appearance-operations ]]; then
-        workspace_project=plainroot-appearance
-      fi
+      workspace_project="$(workspace_dependency_project "$dependency")"
       expected_build_dir="$(cd -- "$BUILD_ROOT/$workspace_project" && pwd -P)"
       if ! grep -Fq "$expected_build_dir/" <<<"$dependency_info"; then
         printf 'error: %s did not resolve %s from its workspace build directory: %s\n' \
