@@ -110,6 +110,7 @@ export PKG_CONFIG_PATH="$LOCAL_PKGCONFIG_PATH"
 
 workspace_dependency_project() {
   case "$1" in
+    plainroot-source) printf '%s\n' plainroot-core ;;
     plainroot-toolkit-lua|plainroot-toolkit-graph-view) printf '%s\n' plainroot-toolkit ;;
     plainroot-storage-client|plainroot-storage-network-client) printf '%s\n' plainroot-storage ;;
     plainroot-appearance-operations) printf '%s\n' plainroot-appearance ;;
