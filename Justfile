@@ -658,6 +658,12 @@ run-staged-session *args:
 staged-session:
     ./scripts/run-staged-session.sh bash
 
+# Open Firefox with the persistent development profile on the staged session bus.
+[group("staged")]
+[positional-arguments]
+run-staged-firefox *urls:
+    ./scripts/run-staged-firefox.sh "$@"
+
 # Open a private staged session with Plainroot selected for FileChooser tests.
 [group("staged")]
 staged-filechooser-session:

@@ -41,6 +41,7 @@ just run-audio-visualizer-test # run the standalone visualizer demo
 just run-staged PROGRAM [ARGS...] # build, stage, then run (bare names resolve via PATH)
 just run-staged-session PROGRAM [ARGS...] # run staged with private D-Bus/settingsd
 just staged-session # open a shell in a persistent staged session
+just run-staged-firefox [URL...] # open Firefox with the staged development profile
 just stop-staged-session # stop it from another terminal
 just status       # show pinned submodule commits
 just update       # update submodules to their configured branches
@@ -131,6 +132,13 @@ shell. Set `PLAINROOT_REBUILD=0 PLAINROOT_STAGE=0` before `just staged-session`
 to reuse the existing build and stage. To stop the session from another
 terminal, run `just stop-staged-session`; it signals the staged session and its
 child processes, then the runner removes its temporary bus and settings data.
+
+Run `just run-staged-firefox` in the staged shell to open Firefox's extension
+debugging page. The profile persists under the host data directory at
+`plainroot/firefox-dev` and can be overridden with
+`PLAINROOT_FIREFOX_DEV_PROFILE`. Pass a URL to open it in that profile. Firefox
+can run alongside the host browser, and temporary add-ons can be loaded from
+the debugging page. Firefox unloads temporary add-ons when it exits.
 
 `just debug-session` prepares the workspace build (building by default, or
 reusing it with `PLAINROOT_REBUILD=0`) and starts Hyprland nested inside the
