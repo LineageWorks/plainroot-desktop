@@ -1,7 +1,8 @@
 # plainroot-desktop
 
-`plainroot-desktop` coordinates the independent PlainrootDE repositories, Component code remains in its own repository; this repository pins known-compatible commits as Git submodules
-and provides top-level developer tasks with `just`.
+`plainroot-desktop` contains PlainrootDE's workspace tooling and the Plainroot
+RSS application. It pins the independently maintained components as Git
+submodules and provides workspace tasks with `just`.
 
 ## Checkout
 
@@ -10,8 +11,7 @@ git clone --recurse-submodules git@github.com:LineageWorks/plainroot-desktop.git
 cd plainroot-desktop
 ```
 
-The root workspace is a separate Git repository. Each component remains an
-independent repository and can also be cloned and developed by itself.
+Components tracked as submodules can also be cloned and developed independently.
 
 ## Tasks
 
@@ -27,6 +27,7 @@ just run-about     # run the About application
 just run-appearance # run the appearance application
 just run-calculator # run the calculator application
 just run-editor    # run Plainroot Editor
+just run-rss       # run the RSS and Atom reader
 just run-ctl --help # show PlainrootDE command-line client usage
 just run-billiards # build and run the large-scale Lua UI consumer
 just run-settingsd # run the settings service in the foreground
@@ -53,6 +54,10 @@ Localized run recipes default to English. Select another supported locale with
 `just --set locale ru run-showcase`; use `system` to follow the session locale.
 The calculator is built and staged with the desktop workspace and requires the
 system `libqalculate` development package.
+
+Plainroot RSS is included in the workspace build and stage. It requires the
+libxml2, SQLite, FriBidi, and GLib development packages. See the
+[Plainroot RSS README](plainroot-rss/README.md) for feed and tray behavior.
 
 Plainroot Editor is a keyboard-first plain-text editor included in the workspace
 build and default stage. The production document path remains capped at 64 MiB;
