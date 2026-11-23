@@ -1,9 +1,0 @@
-src/desktop/hyprland_edit_workspace.cpp
-src/desktop/main.cpp
-src/desktop/daemon_control.cpp
-src/desktop/edit_session.cpp
-src/desktop/editor.cpp
-src/desktop/settings_dialog.cpp
-src/desktop/weather.cpp
-src/desktop/widget.cpp
-po/lua-messages.cpp

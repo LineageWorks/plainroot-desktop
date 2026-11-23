@@ -143,3 +143,11 @@
 	path = plainroot-graph-lua
 	url = git@github.com:LineageWorks/plainroot-graph-lua.git
 	branch = main
+[submodule "plainroot-notifications"]
+	path = plainroot-notifications
+	url = git@github.com:LineageWorks/plainroot-notifications.git
+	branch = main
+[submodule "plainroot-plugins"]
+	path = plainroot-plugins
+	url = git@github.com:LineageWorks/plainroot-plugins.git
+	branch = main
