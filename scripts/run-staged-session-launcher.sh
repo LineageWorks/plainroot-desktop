@@ -6,7 +6,9 @@ if (($# == 0)); then
   printf 'Usage: %s PROGRAM [ARG ...]\n' "${0##*/}" >&2
   exit 2
 fi
-app=("$@")
+source "$ROOT_DIR/scripts/staged-program.sh"
+prepare_staged_program "$ROOT_DIR" "$@"
+app=("${staged_command[@]}")
 
 if [[ -z "${XDG_RUNTIME_DIR:-}" || ! -d "$XDG_RUNTIME_DIR" || \
       ! -w "$XDG_RUNTIME_DIR" ]]; then
@@ -73,11 +75,8 @@ if [[ ! -x "$settingsd_bin" ]]; then
   exit 1
 fi
 
-runtime_base="${XDG_RUNTIME_DIR:-${TMPDIR:-/tmp}}"
-if [[ ! -d "$runtime_base" || ! -w "$runtime_base" ]]; then
-  runtime_base="${TMPDIR:-/tmp}"
-fi
-session_root="$(mktemp -d "$runtime_base/pr.XXXXXX")"
+check_staged_libraries "$settingsd_bin"
+session_root="$(mktemp -d "$XDG_RUNTIME_DIR/pr.XXXXXX")"
 chmod 700 "$session_root"
 
 export XDG_CONFIG_HOME="$session_root/config"
@@ -87,6 +86,7 @@ export XDG_STATE_HOME="$session_root/state"
 
 notificationsd_bin="$PLAINROOT_STAGED_PREFIX/bin/plainroot-notificationsd"
 if [[ -x "$notificationsd_bin" ]]; then
+  check_staged_libraries "$notificationsd_bin"
   mkdir -p "$XDG_DATA_HOME/dbus-1/services"
   cat > "$XDG_DATA_HOME/dbus-1/services/org.freedesktop.Notifications.service" <<EOF
 [D-BUS Service]
@@ -109,6 +109,8 @@ if [[ "${PLAINROOT_STAGED_FILECHOOSER:-0}" == "1" ]]; then
       >&2
     exit 1
   fi
+
+  check_staged_libraries "$staged_filechooser"
 
   # Keep this opt-in portal routing entirely inside the temporary private
   # session. The normal staged session must not alter the host portal choice.

@@ -27,8 +27,9 @@ running workspace consumers against the intended PlainrootDE libraries.
   portion of `stage`. It reuses a complete Meson build tree; if any project
   tree is missing setup files, the workspace is incomplete and must be set up
   and built.
-- `just test` builds the workspace and then runs its project test suites. Do
-  not run tests unless asked or required by the task instructions.
+- `just test` prepares the workspace with the same reuse rule and then runs
+  its project test suites. Do not run tests unless asked or required by the
+  task instructions.
 - `just debug-session` uses the reuse-aware build preparation path. It builds by
   default and honors `PLAINROOT_REBUILD=0` when reusing a complete build tree;
   a missing or incomplete workspace still needs setup and a build.
@@ -38,14 +39,17 @@ running workspace consumers against the intended PlainrootDE libraries.
 - Workspace builds use each project's Meson uninstalled metadata through the
   workspace `PKG_CONFIG_PATH`; inspect Meson output when verifying which local
   Plainroot libraries a project resolved.
-- `just stage` installs built outputs under `.stage/usr` and stages the
-  wallpaperd config. It does not install into the host system.
+- `just stage` replaces the generated `.stage/usr` prefix from a fresh Meson
+  install and updates `.stage/etc/plainroot/panels.lua`. Wallpaperd uses
+  Settingsd. Other files under `.stage/etc` are preserved.
 - `just run-staged ...` first runs `build-if-needed`. `PLAINROOT_STAGE=1`
   refreshes the staged prefix; `PLAINROOT_STAGE=0` reuses it and can therefore
   run stale staged binaries or resources after source changes.
-- `run-staged.sh` puts staged executables and libraries first in `PATH` and
-  `LD_LIBRARY_PATH`, and configures staged XDG data and shader paths. Distinguish
-  a build-tree executable from the libraries and resources loaded from `.stage`.
+- `run-staged.sh` resolves bare Plainroot executables in the stage and keeps
+  host utilities available on `PATH`. Its library search path contains staged
+  directories, and it checks the chosen native executable for Plainroot
+  libraries outside the stage. Workspace runs and nested debug sessions use
+  the configured project list from `scripts/workspace-paths.sh`.
 - `just run-staged-session ...` uses the staged runtime environment with a
   private D-Bus session and staged settings daemon. It is separate from the
   nested Hyprland debug session.

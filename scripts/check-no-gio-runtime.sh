@@ -2,7 +2,8 @@
 set -Eeuo pipefail
 
 ROOT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)"
-BUILD_ROOT="${1:-${PLAINROOT_BUILD_ROOT:-$ROOT_DIR/build}}"
+source "$ROOT_DIR/scripts/workspace-paths.sh"
+BUILD_ROOT="${1:-$(workspace_build_root "$ROOT_DIR")}"
 STAGE_ROOT="${2:-${PLAINROOT_STAGE_ROOT:-$ROOT_DIR/.stage}}"
 if [[ "$BUILD_ROOT" != /* ]]; then
   BUILD_ROOT="$ROOT_DIR/$BUILD_ROOT"
@@ -20,11 +21,7 @@ if ! command -v ldd >/dev/null 2>&1; then
   exit 1
 fi
 
-runtime_dirs=()
-while IFS= read -r -d '' project_dir; do
-  runtime_dirs+=("$project_dir")
-done < <(find "$BUILD_ROOT" -mindepth 1 -maxdepth 1 -type d -name 'plainroot-*' -print0)
-runtime_library_path="$(IFS=:; printf '%s' "${runtime_dirs[*]}")"
+runtime_library_path="$(workspace_library_path "$BUILD_ROOT")"
 
 targets=()
 add_target() {
@@ -72,7 +69,7 @@ fi
 failed=0
 for target in "${targets[@]}"; do
   printf 'Checking runtime closure: %s\n' "${target#"$BUILD_ROOT"/}"
-  if ! output="$(LD_LIBRARY_PATH="$runtime_library_path${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" ldd "$target" 2>&1)"; then
+  if ! output="$(LD_LIBRARY_PATH="$runtime_library_path" ldd "$target" 2>&1)"; then
     printf '%s\n' "$output" >&2
     failed=1
     continue

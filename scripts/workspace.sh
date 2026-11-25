@@ -2,51 +2,13 @@
 set -Eeuo pipefail
 
 ROOT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)"
-BUILD_ROOT="${PLAINROOT_BUILD_ROOT:-$ROOT_DIR/build}"
+source "$ROOT_DIR/scripts/workspace-paths.sh"
+BUILD_ROOT="$(workspace_build_root "$ROOT_DIR")"
 STAGE_ROOT="${PLAINROOT_STAGE_ROOT:-$ROOT_DIR/.stage}"
 PREFIX="${PLAINROOT_PREFIX:-/usr}"
 BUILD_TYPE="${PLAINROOT_BUILD_TYPE:-debugoptimized}"
 MD4C_SOURCE_DIR="$ROOT_DIR/third_party/md4c"
 MCU_SOURCE_DIR="$ROOT_DIR/third_party/material-color-utilities"
-
-PROJECTS=(
-  plainroot-core
-  plainroot-net
-  plainroot-storage
-  plainroot-storaged
-  plainroot-i18n
-  plainroot-config
-  plainroot-audio
-  plainroot-image
-  plainroot-render
-  plainroot-graph
-  plainroot-graph-lua
-  plainroot-system-info
-  plainroot-audio-visualizer
-  plainroot-canvas-lua
-  plainroot-gfx-vulkan
-  plainroot-wayland
-  plainroot-settings-client
-  plainroot-settingsd
-  plainroot-state
-  plainroot-validation
-  plainroot-ui
-  plainroot-ui-mdviewer
-  plainroot-toolkit
-  plainroot-filechooser
-  plainroot-wallpaperd
-  plainroot-plugins
-  plainroot-notifications
-  plainroot-panel
-  plainroot-about
-  plainroot-appearance
-  plainroot-cli
-  plainroot-calculator
-  plainroot-editor
-  plainroot-rss
-  plainroot-billiards
-  plainroot-system-monitor
-)
 
 usage() {
   printf 'Usage: %s {build|build-if-needed|build-audio-visualizer-test|test|stage|stage-only}\n' "${0##*/}"
@@ -69,9 +31,6 @@ if [[ "$PLAINROOT_REBUILD" != "0" && "$PLAINROOT_REBUILD" != "1" ]]; then
   exit 2
 fi
 
-if [[ "$BUILD_ROOT" != /* ]]; then
-  BUILD_ROOT="$ROOT_DIR/$BUILD_ROOT"
-fi
 if [[ "$STAGE_ROOT" != /* ]]; then
   STAGE_ROOT="$ROOT_DIR/$STAGE_ROOT"
 fi
@@ -308,11 +267,7 @@ test_all() {
     printf '\n==> Reusing existing workspace build (PLAINROOT_REBUILD=0)\n'
   fi
   local WORKSPACE_LIBRARY_PATH=""
-  local library_directory
-  for library_directory in "$BUILD_ROOT"/*; do
-    [[ -f "$library_directory/meson-private/coredata.dat" ]] || continue
-    WORKSPACE_LIBRARY_PATH+="${WORKSPACE_LIBRARY_PATH:+:}$library_directory"
-  done
+  WORKSPACE_LIBRARY_PATH="$(workspace_library_path "$BUILD_ROOT")"
   if [[ -z "$WORKSPACE_LIBRARY_PATH" ]]; then
     printf 'error: no configured workspace library directories were found\n' >&2
     exit 1
@@ -326,19 +281,7 @@ test_all() {
   "$ROOT_DIR/scripts/check-no-gio-runtime.sh" "$BUILD_ROOT" "$STAGE_ROOT"
 }
 
-stage_outputs() {
-  for project in "${PROJECTS[@]}"; do
-    if [[ "$project" == plainroot-billiards ]]; then
-      printf '\n==> Excluding %s from the default desktop stage\n' "$project"
-      continue
-    fi
-    printf '\n==> Stage %s under %s\n' "$project" "$STAGE_ROOT"
-    meson install -C "$BUILD_ROOT/$project" --no-rebuild \
-      --destdir "$STAGE_ROOT"
-  done
-  install -D -m 755 "$ROOT_DIR/scripts/host-uri-opener.sh" \
-    "$STAGE_ROOT/${PREFIX#/}/libexec/plainroot-open-host-uri"
-}
+source "$ROOT_DIR/scripts/stage-workspace.sh"
 
 stage_all() {
   if [[ "$PLAINROOT_REBUILD" == "1" ]] || ! build_tree_exists; then

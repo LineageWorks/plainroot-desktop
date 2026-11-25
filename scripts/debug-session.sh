@@ -4,17 +4,8 @@ set -Eeuo pipefail
 ROOT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)"
 source "$ROOT_DIR/scripts/host-uri-opener.sh"
 capture_host_uri_opener
-# Debug sessions launch workspace-built consumers from inside Hyprland. An
-# inherited staged-session LD_LIBRARY_PATH takes precedence over their RUNPATH
-# and can load older staged ABIs, so prefer the configured workspace builds.
-WORKSPACE_LIBRARY_PATH=""
-for library_directory in "$ROOT_DIR"/build/*; do
-  [[ -f "$library_directory/meson-private/coredata.dat" ]] || continue
-  WORKSPACE_LIBRARY_PATH+="${WORKSPACE_LIBRARY_PATH:+:}$library_directory"
-done
-if [[ -n "$WORKSPACE_LIBRARY_PATH" ]]; then
-  export LD_LIBRARY_PATH="$WORKSPACE_LIBRARY_PATH${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
-fi
+source "$ROOT_DIR/scripts/workspace-paths.sh"
+BUILD_ROOT="$(workspace_build_root "$ROOT_DIR")"
 HYPRLAND_BIN="${HYPRLAND_BIN:-Hyprland}"
 MONITOR_COUNT="${PLAINROOT_DEBUG_MONITOR_COUNT:-1}"
 EXIT_SESSION_ON_APP_EXIT="${PLAINROOT_DEBUG_EXIT_SESSION_ON_APP_EXIT:-0}"
@@ -274,12 +265,12 @@ if ((${#DEBUG_APP_COMMAND[@]})); then
     exit 1
   fi
 fi
-WALLPAPERD_BIN="${PLAINROOT_WALLPAPERD_BIN:-$ROOT_DIR/build/plainroot-wallpaperd/plainroot-wallpaperd}"
-APPEARANCE_BIN="${PLAINROOT_APPEARANCE_BIN:-$ROOT_DIR/build/plainroot-appearance/plainroot-appearance}"
-EDITOR_BIN="${PLAINROOT_EDITOR_BIN:-$ROOT_DIR/build/plainroot-editor/plainroot-editor}"
-CALCULATOR_BIN="${PLAINROOT_CALCULATOR_BIN:-$ROOT_DIR/build/plainroot-calculator/plainroot-calculator}"
-SYSTEM_MONITOR_BIN="${PLAINROOT_SYSTEM_MONITOR_BIN:-$ROOT_DIR/build/plainroot-system-monitor/plainroot-system-monitor}"
-SETTINGSD_BIN="${PLAINROOT_SETTINGSD_BIN:-$ROOT_DIR/build/plainroot-settingsd/plainroot-settingsd}"
+WALLPAPERD_BIN="${PLAINROOT_WALLPAPERD_BIN:-$BUILD_ROOT/plainroot-wallpaperd/plainroot-wallpaperd}"
+APPEARANCE_BIN="${PLAINROOT_APPEARANCE_BIN:-$BUILD_ROOT/plainroot-appearance/plainroot-appearance}"
+EDITOR_BIN="${PLAINROOT_EDITOR_BIN:-$BUILD_ROOT/plainroot-editor/plainroot-editor}"
+CALCULATOR_BIN="${PLAINROOT_CALCULATOR_BIN:-$BUILD_ROOT/plainroot-calculator/plainroot-calculator}"
+SYSTEM_MONITOR_BIN="${PLAINROOT_SYSTEM_MONITOR_BIN:-$BUILD_ROOT/plainroot-system-monitor/plainroot-system-monitor}"
+SETTINGSD_BIN="${PLAINROOT_SETTINGSD_BIN:-$BUILD_ROOT/plainroot-settingsd/plainroot-settingsd}"
 HOST_RUNTIME_DIR="${XDG_RUNTIME_DIR:-}"
 PARENT_WAYLAND_DISPLAY="${WAYLAND_DISPLAY:-}"
 cd -- "$ROOT_DIR"
@@ -318,7 +309,7 @@ elif [[ ! -x "$HYPRLAND_BIN" ]]; then
   exit 1
 fi
 
-if [[ ! -x "$WALLPAPERD_BIN" ]]; then
+if [[ "$SKIP_WALLPAPERD" != 1 && ! -x "$WALLPAPERD_BIN" ]]; then
   printf 'error: build-tree wallpaperd not found: %s\nRun `just build` first.\n' \
     "$WALLPAPERD_BIN" >&2
   exit 1
@@ -329,7 +320,7 @@ if ((${#DEBUG_APP_COMMAND[@]})) &&
   exit 2
 fi
 if [[ ! -x "$APPEARANCE_BIN" ]]; then
-  printf 'error: build-tree plainroot-editor not found: %s\nRun `just build` first.\n' \
+  printf 'error: build-tree plainroot-appearance not found: %s\nRun `just build` first.\n' \
     "$APPEARANCE_BIN" >&2
   exit 1
 fi
@@ -365,6 +356,9 @@ for command_name in dbus-run-session dbus-update-activation-environment gdbus; d
     exit 1
   fi
 done
+# Nested clients use the configured workspace libraries even when launched
+# from a staged shell. Resolve shaders alongside the selected Vulkan library.
+use_workspace_libraries "$BUILD_ROOT"
 export PLAINROOT_WALLPAPERD_BIN="$WALLPAPERD_BIN"
 export PLAINROOT_APPEARANCE_BIN="$APPEARANCE_BIN"
 export PLAINROOT_EDITOR_BIN="$EDITOR_BIN"
@@ -422,7 +416,9 @@ cat > "$DEBUG_RUNTIME_DIR/dbus-session.conf" <<EOF
 EOF
 
 cleanup() {
-  "$WALLPAPERD_BIN" --stop >/dev/null 2>&1 || true
+  if [[ "$SKIP_WALLPAPERD" != 1 ]]; then
+    "$WALLPAPERD_BIN" --stop >/dev/null 2>&1 || true
+  fi
   local wallpaperd_log="$DEBUG_RUNTIME_DIR/plainroot-wallpaperd.plainroot-debug.log"
   if [[ -f "$wallpaperd_log" ]]; then
     if cp -- "$wallpaperd_log" "$ISOLATION_ROOT/wallpaperd.log"; then

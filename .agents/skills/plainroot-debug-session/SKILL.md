@@ -30,19 +30,14 @@ an orientation override. Keep the requested native width and height intact;
 orientation is represented by the nested output transform. Report both native
 window dimensions and logical rendered dimensions when they matter.
 
-Before starting a session, check how the current `debug-session` Just recipe
-prepares its build. In this checkout it depends on the unconditional `build`
-recipe, so `PLAINROOT_REBUILD=0 just debug-session ...` still builds. The
-`PLAINROOT_REBUILD=0` setting is honored by `workspace.sh build-if-needed` when
-the build tree is complete. Do not claim a Just command will reuse artifacts
-without checking its dependency chain; if reuse is required, explain the
-current recipe behavior and use the already-built session script only after
-confirming its required binaries exist.
+The `debug-session` Just recipe uses `_prepare-run` and
+`workspace.sh build-if-needed`. Set `PLAINROOT_REBUILD=0` to reuse a complete
+build tree. An incomplete tree still triggers a build. The debug launcher uses
+the configured workspace project library directories.
 
-`PLAINROOT_WALLPAPERD_CONFIG` selects wallpaperd's config for the session.
-Inspect the config path and plugin/view settings when a visualizer or wallpaper
-does not match expectations. Keep config selection distinct from build and
-staging decisions.
+Wallpaperd reads background settings from the nested session's dedicated
+Settingsd. Unassigned outputs start black. Use the current Settingsd values
+and the wallpaperd log when diagnosing a background mismatch.
 
 ## Evidence and diagnosis
 

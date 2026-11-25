@@ -11,33 +11,6 @@ locale_directory="$2"
 program="$3"
 shift 3
 
-# Workspace executables carry a RUNPATH to their local libraries, but an
-# inherited LD_LIBRARY_PATH takes precedence over RUNPATH and can select stale
-# installed copies. Prefer every configured sibling project build directory
-# when launching an executable from a Meson workspace build tree.
-if [[ "$program" == /* ]]; then
-  program_path="$program"
-else
-  program_path="$PWD/$program"
-fi
-program_directory="$(cd -- "$(dirname -- "$program_path")" && pwd -P)"
-project_build_directory="$program_directory"
-while [[ "$project_build_directory" != "/" &&
-        ! -f "$project_build_directory/meson-private/coredata.dat" ]]; do
-  project_build_directory="$(dirname -- "$project_build_directory")"
-done
-if [[ -f "$project_build_directory/meson-private/coredata.dat" ]]; then
-  workspace_build_root="$(dirname -- "$project_build_directory")"
-  workspace_library_path=""
-  for library_directory in "$workspace_build_root"/*; do
-    [[ -f "$library_directory/meson-private/coredata.dat" ]] || continue
-    workspace_library_path+="${workspace_library_path:+:}$library_directory"
-  done
-  if [[ -n "$workspace_library_path" ]]; then
-    export LD_LIBRARY_PATH="$workspace_library_path${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
-  fi
-fi
-
 case "$selected_locale" in
   system)
     if [[ -n "$locale_directory" ]]; then

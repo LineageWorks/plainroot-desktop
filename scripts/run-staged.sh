@@ -3,6 +3,7 @@ set -Eeuo pipefail
 
 ROOT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)"
 source "$ROOT_DIR/scripts/host-uri-opener.sh"
+source "$ROOT_DIR/scripts/staged-program.sh"
 capture_host_uri_opener
 STAGE_ROOT="${PLAINROOT_STAGE_ROOT:-$ROOT_DIR/.stage}"
 PREFIX="${PLAINROOT_PREFIX:-/usr}"
@@ -19,6 +20,7 @@ fi
 if [[ "$STAGE_ROOT" != /* ]]; then
   STAGE_ROOT="$ROOT_DIR/$STAGE_ROOT"
 fi
+STAGE_ROOT="$(realpath -m -- "$STAGE_ROOT")"
 
 "$ROOT_DIR/scripts/update-repos-if-requested.sh"
 
@@ -42,13 +44,13 @@ export PLAINROOT_STAGE_ROOT="$STAGE_ROOT"
 
 library_paths=()
 for directory in "$STAGED_PREFIX/lib" "$STAGED_PREFIX/lib64" \
-                 "$STAGED_PREFIX"/lib/*-linux-gnu; do
+                 "$STAGED_PREFIX"/lib/*-linux-gnu*; do
   [[ -d "$directory" ]] && library_paths+=("$directory")
 done
 staged_library_path="$(IFS=:; printf '%s' "${library_paths[*]}")"
 
 export PATH="$STAGED_PREFIX/bin:$PATH"
-export LD_LIBRARY_PATH="${staged_library_path}${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+export LD_LIBRARY_PATH="$staged_library_path"
 export XDG_DATA_DIRS="$STAGED_PREFIX/share:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
 export XDG_CONFIG_DIRS="$STAGED_PREFIX/etc/xdg:${XDG_CONFIG_DIRS:-/etc/xdg}"
 export PLAINROOT_I18N_LOCALE_DIR="${PLAINROOT_I18N_LOCALE_DIR:-$STAGED_PREFIX/share/locale}"
@@ -57,38 +59,5 @@ if [[ -d "$STAGED_PREFIX/share/glib-2.0/schemas" ]]; then
   export GSETTINGS_SCHEMA_DIR="$STAGED_PREFIX/share/glib-2.0/schemas"
 fi
 
-if [[ "$1" != /* ]]; then
-  if [[ "$1" == */* ]]; then
-    set -- "$ROOT_DIR/$1" "${@:2}"
-  elif executable="$(type -P -- "$1")"; then
-    set -- "$executable" "${@:2}"
-  else
-    printf 'error: program is not on the staged or host PATH: %s\n' "$1" >&2
-    exit 127
-  fi
-fi
-
-if [[ "${1##*/}" == "plainroot-panel" ]]; then
-  has_config=false
-  for argument in "$@"; do
-    case "$argument" in
-      --config) has_config=true ;;
-    esac
-  done
-
-  if [[ "$has_config" == false ]]; then
-    panel_config="${PLAINROOT_PANEL_CONFIG:-$STAGE_ROOT/etc/plainroot/panels.lua}"
-    if [[ "$panel_config" != /* ]]; then
-      panel_config="$ROOT_DIR/$panel_config"
-    fi
-    if [[ ! -f "$panel_config" ]]; then
-      printf 'error: staged panel config is missing: %s\nRun just stage first.\n' \
-        "$panel_config" >&2
-      exit 1
-    fi
-    printf '==> Using panel config: %s\n' "$panel_config"
-    set -- "$@" --config "$panel_config"
-  fi
-fi
-
-exec "$@"
+prepare_staged_program "$ROOT_DIR" "$@"
+exec "${staged_command[@]}"

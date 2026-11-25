@@ -38,13 +38,14 @@ just run-showcase # build workspace if needed, then run from the build tree
 just run-todos    # build and run the standalone toolkit todo-list example
 just run-panel   # build workspace if needed, then run the black panel
 just run-audio-visualizer-test # run the standalone visualizer demo
-just run-staged PROGRAM [ARGS...] # build, stage, then run (bare names resolve via PATH)
+just run-staged PROGRAM [ARGS...] # build, stage, then run
 just run-staged-session PROGRAM [ARGS...] # run staged with private D-Bus/settingsd
 just staged-session # open a shell in a persistent staged session
 just run-staged-firefox [URL...] # open Firefox with the staged development profile
 just stop-staged-session # stop it from another terminal
-just status       # show pinned submodule commits
+just status       # show pins, branches, and worktree changes
 just update       # update submodules to their configured branches
+just push         # preflight and push first-party branches, then workspace pins
 ```
 
 Recipes are grouped by workflow. Use `just --groups` to see the categories or
@@ -106,7 +107,17 @@ staged run still refreshes `.stage/usr` from those build outputs. Set
 `run-staged`, set `PLAINROOT_STAGE=0` to skip
 refreshing `.stage/usr` and reuse its current contents; the staged prefix must
 already exist. `PLAINROOT_STAGE=1` (the default) refreshes it from the workspace
-build outputs.
+build outputs. The refresh replaces the generated install prefix and updates
+`.stage/etc/plainroot/panels.lua`. Other staged configuration files remain in
+place. Use a different stage root for a separate install.
+
+Bare `plainroot-*` program names resolve under the staged prefix. Other
+programs such as `qalculate-gtk` can still resolve through the host PATH.
+For a native executable passed to the staged runner, Plainroot shared
+libraries must resolve from the stage. External dependencies still use the
+system loader paths. Use `just run-editor` (or another `run-*` recipe) to use
+workspace build libraries instead. Run recipes for individual daemons use the
+caller's D-Bus session.
 
 Use `just run-staged-session PROGRAM [ARGS...]` when an application needs
 `plainroot-settingsd` from the staged prefix. It starts a private D-Bus session,
@@ -135,7 +146,8 @@ The private bus and temporary settings remain available until you exit that
 shell. Set `PLAINROOT_REBUILD=0 PLAINROOT_STAGE=0` before `just staged-session`
 to reuse the existing build and stage. To stop the session from another
 terminal, run `just stop-staged-session`; it signals the staged session and its
-child processes, then the runner removes its temporary bus and settings data.
+child processes and waits for the launcher and its recorded children to
+exit. The runner removes its temporary bus and settings data.
 
 Run `just run-staged-firefox` in the staged shell to open Firefox's extension
 debugging page. The profile persists under the host data directory at

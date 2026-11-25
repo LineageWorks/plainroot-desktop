@@ -70,12 +70,11 @@ HYPRLAND_BIN="$(resolve_executable "$HYPRLAND_BIN")"
 HYPRCTL_BIN="$(resolve_executable "$HYPRCTL_BIN")"
 command -v dbus-run-session >/dev/null 2>&1 || { printf 'error: dbus-run-session is required\n' >&2; exit 1; }
 command -v python3 >/dev/null 2>&1 || { printf 'error: python3 is required\n' >&2; exit 1; }
-if [[ "${APP_COMMAND[0]}" == */* && "${APP_COMMAND[0]}" != /* ]]; then
-  APP_COMMAND[0]="$ROOT_DIR/${APP_COMMAND[0]#./}"
-fi
-if [[ "${APP_COMMAND[0]}" == */* && ! -x "${APP_COMMAND[0]}" ]]; then
-  printf 'error: application is not executable: %s\n' "${APP_COMMAND[0]}" >&2
-  exit 1
+source "$ROOT_DIR/scripts/staged-program.sh"
+prepare_staged_program "$ROOT_DIR" "${APP_COMMAND[@]}"
+APP_COMMAND=("${staged_command[@]}")
+if [[ -x "$PLAINROOT_STAGED_PREFIX/bin/plainroot-settingsd" ]]; then
+  check_staged_libraries "$PLAINROOT_STAGED_PREFIX/bin/plainroot-settingsd"
 fi
 
 ARTIFACT_ROOT="${PLAINROOT_HEADLESS_ARTIFACT_ROOT:-$HOME/plainroot-debug-data/headless-sessions}"
