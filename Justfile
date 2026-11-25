@@ -334,10 +334,12 @@ run-core-log-concurrency-test *args: _prepare-run
 run-gfx-vulkan-polygon-mesh-tests *args: _prepare-run
     ./scripts/run-workspace.sh plainroot-gfx-vulkan/plainroot-gfx-vulkan-polygon-mesh-tests "$@"
 
+# Run all registered shape frame cases, or pass a case number for debugging.
 [group("tests")]
 [positional-arguments]
 run-gfx-vulkan-shape-frame-tests *args: _prepare-run
-    ./scripts/run-workspace.sh plainroot-gfx-vulkan/plainroot-gfx-vulkan-shape-frame-tests "$@"
+    if (($#)); then ./scripts/run-workspace.sh plainroot-gfx-vulkan/plainroot-gfx-vulkan-shape-frame-tests "$@"; \
+    else ./scripts/run-workspace-meson-tests.sh plainroot-gfx-vulkan 'Vulkan shape frame - *'; fi
 
 [group("tests")]
 [positional-arguments]
@@ -359,15 +361,15 @@ run-gfx-vulkan-text-tests *args: _prepare-run
 run-render-shape-command-tests *args: _prepare-run
     ./scripts/run-workspace.sh plainroot-render/plainroot-render-shape-command-tests "$@"
 
+# Run the GSettings persistence test with a private bus and temporary settings.
 [group("tests")]
-[positional-arguments]
-run-settingsd-stale-client *args: _prepare-run
-    ./scripts/run-workspace.sh plainroot-settingsd/stale-settings-client "$@"
+run-settingsd-stale-client: _prepare-run
+    ./scripts/run-workspace-meson-tests.sh plainroot-settingsd 'GSettings persistence'
 
+# Run the settings preservation and rollback checks with temporary settings.
 [group("tests")]
-[positional-arguments]
-run-settingsd-test-settings *args: _prepare-run
-    ./scripts/run-workspace.sh plainroot-settingsd/test-settings "$@"
+run-settingsd-test-settings: _prepare-run
+    ./scripts/run-workspace-meson-tests.sh plainroot-settingsd 'settings preservation and rollback'
 
 [group("tests")]
 [positional-arguments]
@@ -409,15 +411,12 @@ run-ui-widgets-tests *args: _prepare-run
 run-wallpaperd-config-tests *args: _prepare-run
     ./scripts/run-workspace.sh plainroot-wallpaperd/plainroot-wallpaperd-config-tests "$@"
 
-[group("tests")]
-[positional-arguments]
-run-wallpaperd-layout-tests *args: _prepare-run
-    ./scripts/run-workspace.sh plainroot-wallpaperd/plainroot-wallpaperd-layout-tests "$@"
-
+# Run the registered plugin loader cases, or pass a module path for debugging.
 [group("tests")]
 [positional-arguments]
 run-plugins-loader-tests *args: _prepare-run
-    ./scripts/run-workspace.sh plainroot-plugins/plainroot-plugins-plugin-loader-tests "$@"
+    if (($#)); then ./scripts/run-workspace.sh plainroot-plugins/plainroot-plugins-plugin-loader-tests "$@"; \
+    else ./scripts/run-workspace-meson-tests.sh plainroot-plugins 'plugin loader' 'sound visualizer *'; fi
 
 alias run-wallpaperd-plugin-loader-tests := run-plugins-loader-tests
 
@@ -425,11 +424,6 @@ alias run-wallpaperd-plugin-loader-tests := run-plugins-loader-tests
 [positional-arguments]
 run-wallpaperd-scene-tests *args: _prepare-run
     ./scripts/run-workspace.sh plainroot-wallpaperd/plainroot-wallpaperd-scene-tests "$@"
-
-[group("tests")]
-[positional-arguments]
-run-wallpaperd-ui-scene-tests *args: _prepare-run
-    ./scripts/run-workspace.sh plainroot-wallpaperd/plainroot-wallpaperd-ui-scene-tests "$@"
 
 # Optionally update repositories and build; refresh the stage before running.
 [group("staged")]

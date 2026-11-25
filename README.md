@@ -83,9 +83,10 @@ example of building an application with `plainroot-toolkit-lua`. It is built
 with the workspace, but excluded from the default desktop stage and install
 set. The install strategy will add a user choice to include it or omit it.
 
-`just --list` also shows a matching `run-*` command for each currently
-configured test executable. These commands run one binary for focused
-debugging; `just test` runs the full test suites.
+Use `just --group tests --list` to browse focused checks. The Settingsd recipes
+use Meson’s isolated test environment. The plugin loader and Vulkan shape
+frame recipes run their registered cases when called without arguments.
+`just test` runs the workspace Meson suites and integration checks.
 
 Meson remains the build system for each project. Build directories are kept in
 the workspace's `build/` directory. Build-tree pkg-config metadata lets each
