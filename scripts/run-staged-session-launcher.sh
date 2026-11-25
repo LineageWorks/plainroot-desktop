@@ -91,7 +91,7 @@ if [[ -x "$notificationsd_bin" ]]; then
   cat > "$XDG_DATA_HOME/dbus-1/services/org.freedesktop.Notifications.service" <<EOF
 [D-BUS Service]
 Name=org.freedesktop.Notifications
-Exec="$notificationsd_bin"
+Exec="$notificationsd_bin" --run
 EOF
 fi
 
