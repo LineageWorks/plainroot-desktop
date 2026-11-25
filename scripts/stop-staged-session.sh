@@ -14,6 +14,7 @@ done
 
 control_dir="$XDG_RUNTIME_DIR/plainroot-staged-session"
 pid_file="$control_dir/launcher.pid"
+environment_file="$control_dir/attach.env"
 lock_file="$control_dir/lock"
 if [[ -L "$control_dir" || -L "$pid_file" || -L "$lock_file" ]]; then
   printf 'error: staged-session control path must not be a symlink\n' >&2
@@ -29,7 +30,7 @@ if [[ ! -f "$lock_file" ]]; then
 fi
 exec {session_lock}<"$lock_file"
 if flock -n "$session_lock"; then
-  rm -f -- "$pid_file"
+  rm -f -- "$environment_file" "$pid_file"
   printf 'No staged session is running.\n'
   exit 0
 fi
@@ -114,9 +115,7 @@ for _ in {1..50}; do
     fi
   done
   if ((running == 0)) && flock -n "$session_lock"; then
-    if [[ "$(cat -- "$pid_file" 2>/dev/null || true)" == "$session_pid" ]]; then
-      rm -f -- "$pid_file"
-    fi
+    rm -f -- "$environment_file" "$pid_file"
     printf 'Staged session stopped.\n'
     exit 0
   fi

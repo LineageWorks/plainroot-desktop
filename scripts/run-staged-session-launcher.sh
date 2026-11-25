@@ -7,6 +7,7 @@ if (($# == 0)); then
   exit 2
 fi
 source "$ROOT_DIR/scripts/staged-program.sh"
+source "$ROOT_DIR/scripts/staged-session-daemons.sh"
 prepare_staged_program "$ROOT_DIR" "$@"
 app=("${staged_command[@]}")
 
@@ -59,11 +60,11 @@ chmod 600 "$pid_file"
 
 session_root=""
 cleanup_session() {
+  # A stop request can arrive while dbus-run-session is already exiting.
+  trap '' INT TERM
+  rm -f -- "$environment_file" "$pid_file"
   if [[ -n "$session_root" ]]; then
     rm -rf -- "$session_root"
-  fi
-  if [[ "$(cat -- "$pid_file" 2>/dev/null || true)" == "$BASHPID" ]]; then
-    rm -f -- "$environment_file" "$pid_file"
   fi
 }
 trap cleanup_session EXIT
@@ -77,7 +78,6 @@ if [[ ! -x "$settingsd_bin" ]]; then
   exit 1
 fi
 
-check_staged_libraries "$settingsd_bin"
 session_root="$(mktemp -d "$XDG_RUNTIME_DIR/pr.XXXXXX")"
 chmod 700 "$session_root"
 
@@ -88,12 +88,15 @@ export XDG_STATE_HOME="$session_root/state"
 
 notificationsd_bin="$PLAINROOT_STAGED_PREFIX/bin/plainroot-notificationsd"
 if [[ -x "$notificationsd_bin" ]]; then
-  check_staged_libraries "$notificationsd_bin"
+  notifications_mode=
+  if ! staged_session_has_wayland; then
+    notifications_mode=' --no-display'
+  fi
   mkdir -p "$XDG_DATA_HOME/dbus-1/services"
   cat > "$XDG_DATA_HOME/dbus-1/services/org.freedesktop.Notifications.service" <<EOF
 [D-BUS Service]
 Name=org.freedesktop.Notifications
-Exec="$notificationsd_bin" --run
+Exec="$notificationsd_bin" --run$notifications_mode
 EOF
 fi
 
@@ -162,8 +165,8 @@ cat > "$session_root/dbus-session.conf" <<EOF
 </busconfig>
 EOF
 
-printf 'Starting staged session with settingsd: %s\n' "$settingsd_bin"
+printf 'Starting staged session from %s\n' "$PLAINROOT_STAGED_PREFIX"
 printf 'Temporary session data: %s (removed on exit)\n' "$session_root"
 dbus-run-session --config-file="$session_root/dbus-session.conf" -- \
   "$ROOT_DIR/scripts/run-staged-session-child.sh" \
-  "$session_root" "$environment_file" "$BASHPID" "$settingsd_bin" "${app[@]}" 9>&-
+  "$session_root" "$environment_file" "$BASHPID" "${app[@]}" 9>&-

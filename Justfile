@@ -431,13 +431,13 @@ run-wallpaperd-scene-tests *args: _prepare-run
 run-staged *args:
     ./scripts/run-staged.sh "$@"
 
-# Run a staged program with a private D-Bus session and staged settingsd.
+# Run a staged program with the desktop daemons on a private D-Bus session.
 [group("staged")]
 [positional-arguments]
 run-staged-session *args:
     ./scripts/run-staged-session.sh "$@"
 
-# Open a shell that keeps the staged D-Bus/settingsd session alive.
+# Open a shell that keeps the private staged session and its daemons alive.
 [group("staged")]
 staged-session:
     ./scripts/run-staged-session.sh bash

@@ -39,7 +39,7 @@ just run-todos    # build and run the standalone toolkit todo-list example
 just run-panel   # build workspace if needed, then run the black panel
 just run-audio-visualizer-test # run the standalone visualizer demo
 just run-staged PROGRAM [ARGS...] # build, stage, then run
-just run-staged-session PROGRAM [ARGS...] # run staged with private D-Bus/settingsd
+just run-staged-session PROGRAM [ARGS...] # run with the staged session daemons
 just staged-session # open a shell in a persistent staged session
 just attach-staged-session [PROGRAM [ARGS...]] # join the active staged session
 just run-staged-firefox [URL...] # open Firefox with the staged development profile
@@ -121,22 +121,29 @@ system loader paths. Use `just run-editor` (or another `run-*` recipe) to use
 workspace build libraries instead. Run recipes for individual daemons use the
 caller's D-Bus session.
 
-Use `just run-staged-session PROGRAM [ARGS...]` when an application needs
-`plainroot-settingsd` from the staged prefix. It starts a private D-Bus session,
-launches `.stage/usr/bin/plainroot-settingsd`, and gives both processes temporary
-XDG config/data/cache/state directories. Those settings and compatibility files
-are removed when the application exits, leaving the host session bus and saved
-settings untouched. Its temporary keyfile GSettings backend shares settings
-between apps in the staged session, so GTK apps can read Appearance's selected
-theme. Restart GTK apps that do not support live theme updates. This runner does
-not start a full desktop session or its portal services; use `just debug-session`
-for nested Hyprland testing.
-For a session where you can launch several staged programs against the same
-settingsd, run `just staged-session`. In that shell, for example, start
-wallpaperd in the background and then open Appearance:
+Use `just run-staged-session PROGRAM [ARGS...]` to run a program with the staged
+daemons on a private D-Bus session. Use `just staged-session` to keep the session
+open in a shell. Both commands share temporary XDG directories and a keyfile
+GSettings backend with the daemons, so GTK apps can read Appearance's selected
+theme. Restart GTK apps that do not support live theme updates.
+
+Settingsd starts first. When present in the stage, Notificationsd, Networkd,
+and Storaged in `--session` mode start next. Networkd uses a private mountpoint
+directory. Actual SFTP mounts still require a user systemd manager on its bus.
+With a Wayland connection, the session also starts Wallpaperd, Pluginsd, and
+the FileChooser backend. Pluginsd launches the audio visualizer worker when
+the widget is present in its layout. Open the panel manually if needed. The
+FileChooser broker routing is still opt-in through `just staged-filechooser-session`.
+
+The graphical daemons draw on the connected Wayland display. For a separate
+compositor, use `just debug-session` and run the staged session inside it.
+Each daemon writes to its own log under
+`$XDG_STATE_HOME/plainroot/staged-session/` while the session is active. The
+startup output identifies any daemon that could not start.
+
+Open Appearance from the staged shell to update the running wallpaper:
 
 ```sh
-plainroot-wallpaperd --run --debug &
 plainroot-appearance --debug
 ```
 
