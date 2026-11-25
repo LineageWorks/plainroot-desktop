@@ -41,6 +41,7 @@ just run-audio-visualizer-test # run the standalone visualizer demo
 just run-staged PROGRAM [ARGS...] # build, stage, then run
 just run-staged-session PROGRAM [ARGS...] # run staged with private D-Bus/settingsd
 just staged-session # open a shell in a persistent staged session
+just attach-staged-session [PROGRAM [ARGS...]] # join the active staged session
 just run-staged-firefox [URL...] # open Firefox with the staged development profile
 just stop-staged-session # stop it from another terminal
 just status       # show pins, branches, and worktree changes
@@ -143,12 +144,17 @@ Wallpaperd reads each output's saved image, color, and brightness-reactivity
 state from Settingsd. An unassigned output is black. The legacy Lua file is read
 only by the explicit `plainroot-wallpaperd-migrate` utility.
 
-The private bus and temporary settings remain available until you exit that
-shell. Set `PLAINROOT_REBUILD=0 PLAINROOT_STAGE=0` before `just staged-session`
-to reuse the existing build and stage. To stop the session from another
-terminal, run `just stop-staged-session`; it signals the staged session and its
-child processes and waits for the launcher and its recorded children to
-exit. The runner removes its temporary bus and settings data.
+From another terminal, use `just attach-staged-session` to open a shell in the
+active session, or `just attach-staged-session plainroot-appearance` to run a
+single program. It reuses the private Settingsd, temporary settings, and staged
+libraries. The original session owns their lifetime. If you started it before
+the attach command was added, restart it once to make it attachable.
+
+Set `PLAINROOT_REBUILD=0 PLAINROOT_STAGE=0` before `just staged-session` to reuse
+the existing build and stage. To stop the session, exit the original shell or
+run `just stop-staged-session` from another terminal. It signals the launcher
+and its children, then the runner removes its temporary bus and settings data.
+Attached shells exit independently.
 
 Run `just run-staged-firefox` in the staged shell to open Firefox's extension
 debugging page. The profile persists under the host data directory at

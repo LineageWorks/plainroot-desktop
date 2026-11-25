@@ -28,6 +28,7 @@ fi
 control_dir="$XDG_RUNTIME_DIR/plainroot-staged-session"
 lock_file="$control_dir/lock"
 pid_file="$control_dir/launcher.pid"
+environment_file="$control_dir/attach.env"
 if [[ -L "$control_dir" ]]; then
   printf 'error: staged-session control path must not be a symlink: %s\n' \
     "$control_dir" >&2
@@ -52,6 +53,7 @@ if ! flock -n 9; then
   fi
   exit 1
 fi
+rm -f -- "$environment_file"
 printf '%s\n' "$BASHPID" > "$pid_file"
 chmod 600 "$pid_file"
 
@@ -61,7 +63,7 @@ cleanup_session() {
     rm -rf -- "$session_root"
   fi
   if [[ "$(cat -- "$pid_file" 2>/dev/null || true)" == "$BASHPID" ]]; then
-    rm -f -- "$pid_file"
+    rm -f -- "$environment_file" "$pid_file"
   fi
 }
 trap cleanup_session EXIT
@@ -164,4 +166,4 @@ printf 'Starting staged session with settingsd: %s\n' "$settingsd_bin"
 printf 'Temporary session data: %s (removed on exit)\n' "$session_root"
 dbus-run-session --config-file="$session_root/dbus-session.conf" -- \
   "$ROOT_DIR/scripts/run-staged-session-child.sh" \
-  "$session_root" "$settingsd_bin" "${app[@]}" 9>&-
+  "$session_root" "$environment_file" "$BASHPID" "$settingsd_bin" "${app[@]}" 9>&-

@@ -442,6 +442,12 @@ run-staged-session *args:
 staged-session:
     ./scripts/run-staged-session.sh bash
 
+# Open a shell or run a command in the active staged session.
+[group("staged")]
+[positional-arguments]
+attach-staged-session *args:
+    ./scripts/attach-staged-session.sh "$@"
+
 # Open Firefox with the persistent development profile on the staged session bus.
 [group("staged")]
 [positional-arguments]

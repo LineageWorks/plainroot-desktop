@@ -1,14 +1,18 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
-if (($# < 3)); then
-  printf 'Usage: %s SESSION_DIR SETTINGSD PROGRAM [ARG ...]\n' "${0##*/}" >&2
+if (($# < 5)); then
+  printf 'Usage: %s SESSION_DIR ENVIRONMENT_FILE LAUNCHER_PID SETTINGSD PROGRAM [ARG ...]\n' "${0##*/}" >&2
   exit 2
 fi
 
+ROOT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)"
+source "$ROOT_DIR/scripts/staged-session-environment.sh"
 session_root=$1
-settingsd_bin=$2
-shift 2
+environment_file=$2
+launcher_pid=$3
+settingsd_bin=$4
+shift 4
 app=("$@")
 
 export XDG_CONFIG_HOME="$session_root/config"
@@ -51,4 +55,5 @@ if [[ "$ready" != true ]]; then
   exit 1
 fi
 
+publish_staged_session_environment "$session_root" "$environment_file" "$launcher_pid"
 "${app[@]}"
