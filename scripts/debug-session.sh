@@ -4,8 +4,15 @@ set -Eeuo pipefail
 ROOT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)"
 source "$ROOT_DIR/scripts/host-uri-opener.sh"
 capture_host_uri_opener
-source "$ROOT_DIR/scripts/workspace-paths.sh"
 source "$ROOT_DIR/scripts/session-daemon-options.sh"
+source "$ROOT_DIR/scripts/session-preflight.sh"
+source "$ROOT_DIR/scripts/session-artifacts.sh"
+session_plan_only=0 session_json=0 session_existing_only=0
+prepare_workspace=0
+if [[ "${1:-}" == --prepare-workspace ]]; then
+  prepare_workspace=1
+  shift
+fi
 BUILD_ROOT="$(workspace_build_root "$ROOT_DIR")"
 HYPRLAND_BIN="${HYPRLAND_BIN:-Hyprland}"
 MONITOR_COUNT="${PLAINROOT_DEBUG_MONITOR_COUNT:-1}"
@@ -43,7 +50,8 @@ usage() {
   printf '  --laptop-size overrides its size, for example 1440x900.\n'
   printf '  --orientation rotates the nested monitor while keeping native-mode dimensions.\n'
   printf '  Without an override, orientation follows the profile dimensions.\n'
-  printf '  -- APP [ARGS...] starts an additional consumer in the nested session; its output is saved in the debug-session state directory.\n'
+  printf '  -- APP [ARGS...] starts an additional consumer in the nested session; its output is saved in the run artifact directory.\n'
+  print_session_preflight_options
   print_session_daemon_options
   printf 'The default is settingsd,wallpaperd. Set PLAINROOT_DEBUG_DAEMONS to choose a starting list.\n'
   printf '  Wallpaperd reads applied wallpaper assignments from isolated Settingsd.\n'
@@ -51,7 +59,10 @@ usage() {
 }
 while (($#)); do
   case "$1" in
-    --daemons|--daemons=*|--enable-daemon|--enable-daemon=*|--disable-daemon|--disable-daemon=*)
+    --plan) session_plan_only=1; shift ;;
+    --json) session_json=1; shift ;;
+    --existing-only) session_existing_only=1; shift ;;
+    --daemons|--daemons=*|--enable-daemon|--enable-daemon=*|--disable-daemon|--disable-daemon=*|--require-daemon|--require-daemon=*)
       apply_session_daemon_option "$@"
       shift "$session_daemon_option_args"
       ;;
@@ -202,6 +213,8 @@ while (($#)); do
 done
 export_session_daemon_selection PLAINROOT_DEBUG_DAEMONS
 session_daemon_selection=$PLAINROOT_DEBUG_DAEMONS
+export_required_session_daemons
+validate_session_output_options
 if [[ ! "$MONITOR_COUNT" =~ ^[1-8]$ ]]; then
   printf 'error: monitor count must be an integer from 1 to 8\n' >&2
   exit 2
@@ -252,6 +265,22 @@ if [[ -n "$DEVICE_PROFILE" ]]; then
     DEVICE_RENDERED_HEIGHT="$DEVICE_WIDTH"
   fi
 fi
+WALLPAPERD_BIN="${PLAINROOT_WALLPAPERD_BIN:-$BUILD_ROOT/plainroot-wallpaperd/plainroot-wallpaperd}"
+if session_daemon_enabled wallpaperd && ((${#DEBUG_APP_COMMAND[@]})) &&
+    [[ "$(session_command_path "${DEBUG_APP_COMMAND[0]}")" == "$WALLPAPERD_BIN" ]]; then
+  printf 'error: debug-session starts wallpaperd automatically; omit it after --\n' >&2
+  exit 2
+fi
+resolve_session_preparation workspace
+if ((session_plan_only)); then
+  session_plan nested "$session_daemon_selection" \
+    "$(session_command_path "${DEBUG_APP_COMMAND[0]:-}")" "$(session_command_path "$HYPRLAND_BIN")" \
+    monitor_count "$MONITOR_COUNT" profile "$DEVICE_PROFILE" orientation "${DEVICE_ORIENTATION:-}" \
+    native_size "$DEVICE_SIZE" logical_size "${DEVICE_RENDERED_WIDTH:+${DEVICE_RENDERED_WIDTH}x${DEVICE_RENDERED_HEIGHT}}" \
+    host_window_action "${DEVICE_PROFILE:+float-and-resize}"
+  exit
+fi
+enforce_session_preparation
 if [[ -n "$DEVICE_PROFILE" ]]; then
   if [[ -z "$HOST_HYPRLAND_INSTANCE_SIGNATURE" ]]; then
     printf 'error: device profiles require a Hyprland host session to size the floating window\n' >&2
@@ -262,23 +291,6 @@ if [[ -n "$DEVICE_PROFILE" ]]; then
     exit 1
   fi
 fi
-if ((${#DEBUG_APP_COMMAND[@]})); then
-  if [[ "${DEBUG_APP_COMMAND[0]}" == */* && "${DEBUG_APP_COMMAND[0]}" != /* ]]; then
-    DEBUG_APP_COMMAND[0]="$ROOT_DIR/${DEBUG_APP_COMMAND[0]#./}"
-  fi
-  if [[ "${DEBUG_APP_COMMAND[0]}" == */* ]]; then
-    if [[ ! -x "${DEBUG_APP_COMMAND[0]}" ]]; then
-      printf 'error: consumer executable not found or not executable: %s\n' \
-        "${DEBUG_APP_COMMAND[0]}" >&2
-      exit 1
-    fi
-  elif ! command -v "${DEBUG_APP_COMMAND[0]}" >/dev/null 2>&1; then
-    printf 'error: consumer executable not found in PATH: %s\n' \
-      "${DEBUG_APP_COMMAND[0]}" >&2
-    exit 1
-  fi
-fi
-WALLPAPERD_BIN="${PLAINROOT_WALLPAPERD_BIN:-$BUILD_ROOT/plainroot-wallpaperd/plainroot-wallpaperd}"
 APPEARANCE_BIN="${PLAINROOT_APPEARANCE_BIN:-$BUILD_ROOT/plainroot-appearance/plainroot-appearance}"
 EDITOR_BIN="${PLAINROOT_EDITOR_BIN:-$BUILD_ROOT/plainroot-editor/plainroot-editor}"
 CALCULATOR_BIN="${PLAINROOT_CALCULATOR_BIN:-$BUILD_ROOT/plainroot-calculator/plainroot-calculator}"
@@ -322,15 +334,23 @@ elif [[ ! -x "$HYPRLAND_BIN" ]]; then
   exit 1
 fi
 
-if session_daemon_enabled wallpaperd && [[ ! -x "$WALLPAPERD_BIN" ]]; then
-  printf 'error: build-tree wallpaperd not found: %s\nRun `just build` first.\n' \
-    "$WALLPAPERD_BIN" >&2
-  exit 1
+for command_name in dbus-run-session dbus-update-activation-environment gdbus hyprctl python3 wezterm; do
+  if ! command -v "$command_name" >/dev/null 2>&1; then
+    printf 'error: %s is required for an isolated debug session\n' "$command_name" >&2
+    exit 1
+  fi
+done
+if ((prepare_workspace && !session_existing_only)); then
+  "$ROOT_DIR/scripts/update-repos-if-requested.sh"
+  "$ROOT_DIR/scripts/workspace.sh" build-if-needed
 fi
-if session_daemon_enabled wallpaperd && ((${#DEBUG_APP_COMMAND[@]})) &&
-    [[ "${DEBUG_APP_COMMAND[0]}" == "$WALLPAPERD_BIN" ]]; then
-  printf 'error: debug-session starts wallpaperd automatically; omit it after --\n' >&2
-  exit 2
+if ((${#DEBUG_APP_COMMAND[@]})); then
+  consumer="$(session_command_path "${DEBUG_APP_COMMAND[0]}")"
+  if [[ ! -f "$consumer" || ! -x "$consumer" ]]; then
+    printf 'error: consumer executable not found: %s\n' "${DEBUG_APP_COMMAND[0]}" >&2
+    exit 1
+  fi
+  DEBUG_APP_COMMAND[0]=$consumer
 fi
 if [[ ! -x "$APPEARANCE_BIN" ]]; then
   printf 'error: build-tree plainroot-appearance not found: %s\nRun `just build` first.\n' \
@@ -353,22 +373,6 @@ if [[ ! -x "$SYSTEM_MONITOR_BIN" ]]; then
     "$SYSTEM_MONITOR_BIN" >&2
   exit 1
 fi
-if session_daemon_enabled settingsd && [[ ! -x "$SETTINGSD_BIN" ]]; then
-  printf 'error: build-tree plainroot-settingsd not found: %s\nRun `just build` first.\n' \
-    "$SETTINGSD_BIN" >&2
-  exit 1
-fi
-if ! command -v wezterm >/dev/null 2>&1; then
-  printf 'error: wezterm is required for the debug session\n' >&2
-  exit 1
-fi
-for command_name in dbus-run-session dbus-update-activation-environment gdbus; do
-  if ! command -v "$command_name" >/dev/null 2>&1; then
-    printf 'error: %s is required for an isolated debug session\n' \
-      "$command_name" >&2
-    exit 1
-  fi
-done
 # Nested clients use the configured workspace libraries even when launched
 # from a staged shell. Resolve shaders alongside the selected Vulkan library.
 use_workspace_libraries "$BUILD_ROOT"
@@ -385,8 +389,29 @@ export PLAINROOT_DEBUG_MONITOR_SCALE="$DEBUG_MONITOR_SCALE"
 export PLAINROOT_DEBUG_MONITOR_TRANSFORM="$DEVICE_TRANSFORM"
 export PLAINROOT_DEBUG_EXIT_SESSION_ON_APP_EXIT="$EXIT_SESSION_ON_APP_EXIT"
 
-STATE_HOME="${XDG_STATE_HOME:-$HOME/.local/state}"
-ISOLATION_ROOT="$STATE_HOME/plainroot/desktop/debug-session"
+begin_session_result nested "" "$BUILD_ROOT" ""
+ISOLATION_ROOT="$PLAINROOT_SESSION_ARTIFACT_DIR"
+DEBUG_RUNTIME_DIR=""
+
+cleanup() {
+  local status=$? log_path
+  if [[ -n "$DEBUG_RUNTIME_DIR" ]]; then
+    for log_path in "$DEBUG_RUNTIME_DIR"/hypr/*/hyprland.log; do
+      if [[ -f "$log_path" ]]; then
+        if cp -- "$log_path" "$ISOLATION_ROOT/hyprland.log"; then
+          printf 'Hyprland log saved: %s/hyprland.log\n' "$ISOLATION_ROOT"
+        fi
+        break
+      fi
+    done
+    rm -rf -- "$DEBUG_RUNTIME_DIR"
+  fi
+  finish_session_result "$status"
+}
+trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+
 mkdir -p \
   "$ISOLATION_ROOT/config" \
   "$ISOLATION_ROOT/data" \
@@ -408,7 +433,6 @@ chmod 700 "$DEBUG_RUNTIME_DIR"
 if (( ${#DEBUG_RUNTIME_DIR} + 82 >= 108 )); then
   printf 'error: runtime directory is too long for Hyprland IPC sockets: %s\n' \
     "$DEBUG_RUNTIME_DIR" >&2
-  rmdir -- "$DEBUG_RUNTIME_DIR"
   exit 1
 fi
 
@@ -429,20 +453,6 @@ cat > "$DEBUG_RUNTIME_DIR/dbus-session.conf" <<EOF
   </policy>
 </busconfig>
 EOF
-
-cleanup() {
-  local log_path
-  for log_path in "$DEBUG_RUNTIME_DIR"/hypr/*/hyprland.log; do
-    if [[ -f "$log_path" ]]; then
-      if cp -- "$log_path" "$ISOLATION_ROOT/hyprland.log"; then
-        printf 'Hyprland log saved: %s/hyprland.log\n' "$ISOLATION_ROOT"
-      fi
-      break
-    fi
-  done
-  rm -rf -- "$DEBUG_RUNTIME_DIR"
-}
-trap cleanup EXIT
 
 export XDG_RUNTIME_DIR="$DEBUG_RUNTIME_DIR"
 export PLAINROOT_DEBUG_SESSION_RUNTIME_DIR="$DEBUG_RUNTIME_DIR"

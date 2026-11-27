@@ -58,7 +58,7 @@ launch_client() {
   fi
   printf -v command '%q ' env "${launch_environment[@]}" "$@"
   command="${command% }"
-  printf 'Launching %s: %s\n' "$label" "$command" >> "$PLAINROOT_DEBUG_SESSION_LOG"
+  printf 'Launching %s\n' "$label" >> "$PLAINROOT_DEBUG_SESSION_LOG"
   local lua_command
   printf -v lua_command 'hl.dispatch(hl.dsp.exec_cmd(%s))' "$(lua_quote "$command")"
   local output
@@ -107,5 +107,6 @@ if [[ -n "${PLAINROOT_DEBUG_APP_LAUNCHER:-}" ]]; then
   launch_client consumer "$PLAINROOT_DEBUG_APP_LAUNCHER"
 fi
 
+report_session_ready "$XDG_RUNTIME_DIR" "$wayland_display"
 wait "$hyprland_pid"
 hyprland_pid=""

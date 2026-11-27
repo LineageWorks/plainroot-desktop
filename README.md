@@ -18,12 +18,18 @@ Components tracked as submodules can also be cloned and developed independently.
 ```sh
 just              # list available tasks
 just build        # configure and build all Meson components
-just test         # build, then run each component's Meson tests
+just test         # prepare the workspace and report each project's test result
+just test-list PROJECT [--json] # list tests from the existing Meson build
+just test-project PROJECT [TEST...] # run focused tests without rebuilding
 just stage        # install to .stage/usr without sudo or system changes
 just debug-session [--monitors COUNT] [--phone | --tablet | --laptop | --phone-size WxH | --tablet-size WxH | --laptop-size WxH] [--orientation portrait|landscape] [-- APP [ARGS...]] # nested consumer review
 just headless-session [OPTIONS] -- PROGRAM [ARGS...] # run on an isolated headless compositor
-just debug-screenshot MONITOR [DELAY_SECONDS] # capture one debug-session monitor after an optional delay
-just debug-record MONITOR # record one debug-session monitor
+just doctor --json # inspect local prerequisites
+just session-status [--json] [RUN_ID] # inspect active and retained session results
+just session-logs RUN_ID # list the paths to retained logs
+just session-stop RUN_ID # stop this session from another terminal
+just debug-screenshot --session RUN_ID MONITOR [DELAY_SECONDS]
+just debug-record --session RUN_ID MONITOR
 just run-about     # run the About application
 just run-appearance # run the appearance application
 just run-calculator # run the calculator application
@@ -53,6 +59,40 @@ just push         # preflight and push first-party branches, then workspace pins
 Recipes are grouped by workflow. Use `just --groups` to see the categories or
 `just --group apps --list` to browse one category; groups only filter listings,
 so invoke a recipe by its usual name, such as `just run-about`.
+
+### Agent and automation workflow
+
+Use `just --list` to find a recipe and `just --show RECIPE` to inspect its entry
+point. Before running a session, inspect the resolved plan:
+
+```sh
+just doctor --json
+just debug-session --plan --json --phone --orientation landscape
+just headless-session --plan --json --existing-only --require-daemon settingsd -- plainroot-about
+just run-staged-session --plan --json --existing-only --daemons none -- plainroot-about
+```
+
+Help, plans, and doctor leave the build, stage, and repository untouched.
+Plans show the effective preparation actions and resolved executable. Doctor
+reports static prerequisites. Actual compositor support is determined at launch.
+`--existing-only` forbids builds, stage refreshes, and repository updates. It uses
+the workspace build for nested sessions and the existing prefix for staged and
+headless sessions. `--require-daemon NAME` selects a daemon and fails startup if
+it cannot become ready. Later options that disable a required daemon are invalid.
+
+When runtime startup begins, the launcher prints a run ID and artifact path.
+Use `just session-status --json RUN_ID` for its versioned result, including
+startup readiness by daemon, the exit code, and the artifact directory.
+`just session-logs RUN_ID` prints the available log paths. The registry defaults
+to `$HOME/plainroot-debug-data/sessions` and can be isolated with
+`PLAINROOT_SESSION_REGISTRY`. Headless artifacts keep their separate
+`$HOME/plainroot-debug-data/headless-sessions` directory. Set
+`PLAINROOT_HEADLESS_ARTIFACT_ROOT` to choose another one.
+
+For a focused change, run `just test-list plainroot-ui` and then
+`just test-project plainroot-ui "UI layout containers"`. These commands use
+the configured build tree. `just test` runs the broader workspace suite and
+prints per-project outcomes and Meson log locations.
 
 Localized run recipes default to English. Select another supported locale with
 `just --set locale ru run-showcase`; use `system` to follow the session locale.
@@ -153,9 +193,8 @@ D-Bus activation on the private bus. `just attach-staged-session` also works wit
 
 The graphical daemons draw on the connected Wayland display. For a separate
 compositor, use `just debug-session` and run the staged session inside it.
-Each daemon writes to its own log under
-`$XDG_STATE_HOME/plainroot/staged-session/` while the session is active. The
-startup output identifies any daemon that could not start.
+Each daemon writes a log in the session artifact directory. Logs remain
+available by run ID after the temporary XDG directories are removed.
 
 Open Appearance from the staged shell to update the running wallpaper:
 
@@ -237,8 +276,7 @@ a consumer automatically, for example:
 just debug-session --phone --orientation portrait -- ./build/plainroot-toolkit/plainroot-toolkit-showcase
 ```
 
-Consumer output is saved to
-`~/.local/state/plainroot/desktop/debug-session/consumer.log`. The host
+Consumer output is saved to `consumer.log` in the session artifact directory. The host
 Hyprland session floats and sizes only the nested
 compositor window. Choose one profile per session. Device profiles
 require a Hyprland host. When rotated, clients can read the unchanged native mode
@@ -266,9 +304,7 @@ The runtime path stays short enough for Hyprland's Unix-domain IPC socket.
 Set `PLAINROOT_DEBUG_RUNTIME_BASE=/tmp` when the host runtime directory is not
 writable; this relocates only the nested session's private runtime while the
 parent Wayland and PipeWire connections keep using the host runtime.
-On exit, the last Hyprland log is saved to
-`$XDG_STATE_HOME/plainroot/desktop/debug-session/hyprland.log` (or
-`~/.local/state/plainroot/desktop/debug-session/hyprland.log`).
+On exit, the Hyprland log is saved to `hyprland.log` in that run’s artifact directory.
 
 From a terminal inside that debug session, capture or record a specific output:
 
@@ -280,8 +316,10 @@ just debug-record plainroot-debug-2
 
 Screenshots accept an optional delay in seconds (default `0`), including
 fractional values such as `0.75`, useful for capturing transient UI. Both
-recipes save timestamped files under `$HOME/plainroot-debug-data`. Press `Ctrl+C`
-to stop recording. They use `grim` and `wf-recorder` respectively.
+recipes save timestamped files under the run’s `captures/` directory. From
+another terminal, pass `--session RUN_ID` to select a ready nested or headless
+session. Press `Ctrl+C` to stop recording. The tools are `grim` and
+`wf-recorder` respectively.
 
 The small config disables animations, blur, and shadows. The graphical daemons
 start after the nested compositor configures its outputs.

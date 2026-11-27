@@ -66,6 +66,9 @@ orchestration belongs in Just or a script.
 - Keep environment controls explicit in comments and error messages. Do not
   silently change defaults such as rebuild, stage refresh, locale, monitor
   profile, or config selection.
+- Keep session help and `--plan --json` free of build, stage, repository, and
+  runtime mutations. Use `just doctor --json` for static prerequisite checks.
+  Use the run ID for inspecting a session, capturing an output, or stopping it.
 - Make external and session side effects explicit. Repository updates, host
   installation, publishing, stopping services, cleanup, and launching optional
   consumers belong behind clear commands or explicit arguments.

@@ -1,11 +1,24 @@
 #!/usr/bin/env bash
 
-source "$(dirname -- "${BASH_SOURCE[0]}")/session-daemon-options.sh"
+source "$ROOT_DIR/scripts/session-daemon-options.sh"
+source "$ROOT_DIR/scripts/session-artifacts.sh"
 
 session_has_wayland() {
   local socket=${WAYLAND_DISPLAY:-wayland-0}
   [[ "$socket" == /* ]] || socket="$XDG_RUNTIME_DIR/$socket"
   [[ -S "$socket" ]]
+}
+
+session_daemon_log() {
+  case "$1" in
+    settingsd) printf '%s\n' "${session_settingsd_log:-$daemon_log_dir/${2##*/}.log}" ;;
+    wallpaperd) printf '%s\n' "${session_wallpaperd_log:-$daemon_log_dir/${2##*/}.log}" ;;
+    *) printf '%s/%s.log\n' "$daemon_log_dir" "${2##*/}" ;;
+  esac
+}
+
+session_daemon_required() {
+  [[ ",${PLAINROOT_SESSION_REQUIRED_DAEMONS:-none}," == *",$1,"* ]]
 }
 
 start_session_daemon() {
@@ -14,13 +27,17 @@ start_session_daemon() {
   local name="${executable##*/}" log pid attempt response
   local names="${session_daemon_bus_names[$key]:-}"
   local bus_name="${names%% *}"
-  log="$daemon_log_dir/$name.log"
-  case "$key" in
-    settingsd) log=${session_settingsd_log:-$log} ;;
-    wallpaperd) log=${session_wallpaperd_log:-$log} ;;
-  esac
-  if [[ "$session_daemon_source" == staged ]]; then
-    check_staged_libraries "$executable" || return 1
+  log="$(session_daemon_log "$key" "$executable")"
+  if [[ ! -f "$executable" || ! -x "$executable" ]]; then
+    printf 'Executable is missing: %s\n' "$executable" > "$log"
+    report_session_daemon "$key" missing "$log" executable-unavailable
+    printf 'error: %s executable is missing; see %s\n' "$key" "$log" >&2
+    return 1
+  fi
+  if [[ "$session_daemon_source" == staged ]] && ! check_staged_libraries "$executable" >"$log" 2>&1; then
+    report_session_daemon "$key" failed "$log" library-check-failed
+    printf 'error: staged dependency check failed for %s; see %s\n' "$key" "$log" >&2
+    return 1
   fi
 
   "$executable" "$@" >"$log" 2>&1 &
@@ -42,6 +59,7 @@ start_session_daemon() {
       sleep 0.1
       continue
     fi
+    report_session_daemon "$key" ready "$log" "" || return 1
     printf 'Started %s (PID %s)\n' "$name" "$pid"
     return 0
   done
@@ -49,16 +67,19 @@ start_session_daemon() {
   printf 'error: %s did not become ready; see %s\n' "$name" "$log" >&2
   tail -n 12 -- "$log" >&2 || true
   kill -TERM "$pid" 2>/dev/null || true
+  report_session_daemon "$key" failed "$log" not-ready
   return 1
 }
 
 start_optional_session_daemon() {
-  local key=$1 executable=$2
+  local key=$1
   session_daemon_enabled "$key" || return 0
-  if [[ ! -x "$executable" ]]; then
-    printf 'Skipping %s: executable is missing: %s\n' "$key" "$executable"
-  elif ! start_session_daemon "$@"; then
-    printf 'warning: continuing the session without %s\n' "${executable##*/}" >&2
+  if ! start_session_daemon "$@"; then
+    if session_daemon_required "$key"; then
+      printf 'error: required daemon %s did not become ready\n' "$key" >&2
+      return 1
+    fi
+    printf 'warning: continuing the session without %s\n' "$key" >&2
   fi
 }
 
@@ -123,12 +144,21 @@ start_selected_session_daemons() {
     start_optional_session_daemon pluginsd "${session_daemon_bin[pluginsd]}" --run
     start_optional_session_daemon filechooser "${session_daemon_bin[filechooser]}"
   else
-    local key
+    local key log failed=0
     for key in wallpaperd pluginsd filechooser; do
       if session_daemon_enabled "$key"; then
-        printf 'Skipping %s: no Wayland socket\n' "$key"
+        log="$(session_daemon_log "$key" "${session_daemon_bin[$key]}")"
+        printf 'No Wayland socket is available.\n' > "$log"
+        report_session_daemon "$key" missing "$log" no-wayland-socket
+        if session_daemon_required "$key"; then
+          printf 'error: required daemon %s needs a Wayland socket; see %s\n' "$key" "$log" >&2
+          failed=1
+        else
+          printf 'Skipping %s: no Wayland socket\n' "$key"
+        fi
       fi
     done
+    return "$failed"
   fi
 }
 

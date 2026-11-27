@@ -1,0 +1,145 @@
+#!/usr/bin/env python3
+"""Exercise workflow isolation and record handling without a real compositor."""
+
+import json
+import os
+from pathlib import Path
+import subprocess
+import tempfile
+import time
+import unittest
+
+WORKSPACE = Path(__file__).resolve().parents[1]
+
+
+class SessionWorkflows(unittest.TestCase):
+    def setUp(self):
+        # Unix socket paths must fit the kernel's short sockaddr_un limit.
+        self.root = Path(self.enterContext(tempfile.TemporaryDirectory(prefix="p", dir="/tmp")))
+        self.stage = self.root / "stage" / "usr" / "bin"
+        self.stage.mkdir(parents=True)
+        self.programs = self.root / "bin"
+        self.programs.mkdir()
+        self.runtime = self.root / "runtime"
+        self.runtime.mkdir(mode=0o700)
+        self.env = {
+            key: value for key, value in os.environ.items()
+            if not key.startswith(("PLAINROOT_", "HYPRLAND_", "WAYLAND_", "DBUS_"))
+            and key != "DISPLAY"
+        }
+        self.env.update(
+            PATH=f'{self.programs}:{self.env["PATH"]}',
+            XDG_RUNTIME_DIR=str(self.runtime),
+            PLAINROOT_STAGE_ROOT=str(self.stage.parents[1]),
+            PLAINROOT_BUILD_ROOT=str(self.root / "unbuilt"),
+            PLAINROOT_SESSION_REGISTRY=str(self.root / "sessions"),
+            PLAINROOT_HEADLESS_ARTIFACT_ROOT=str(self.root / "headless"),
+        )
+
+    def just(self, *args, check=True):
+        return subprocess.run(["just", *args], cwd=WORKSPACE, env=self.env,
+                              capture_output=True, text=True, check=check, timeout=15)
+
+    def runs(self):
+        return json.loads(self.just("session-status", "--json").stdout)
+
+    def fake(self, path, contents):
+        path.write_text(contents)
+        path.chmod(0o700)
+
+    def test_preflight_does_not_prepare_either_tree(self):
+        # A regression must fail the test before Git can touch worktrees.
+        self.fake(self.programs / "git", "#!/bin/sh\nexit 99\n")
+        self.env["PLAINROOT_UPDATE_REPOS"] = "1"
+        for command in ("debug-session", "headless-session", "run-staged-session"):
+            self.assertIn("--existing-only", self.just(command, "--help").stdout)
+        plan = json.loads(self.just("headless-session", "--plan", "--json",
+                                    "--existing-only", "--", "/usr/bin/true").stdout)
+        self.assertEqual(plan["build_action"], "unused")
+        self.assertEqual(plan["stage_action"], "reuse")
+        self.assertEqual(plan["repositories"], "none")
+        self.assertFalse((self.root / "unbuilt").exists())
+        self.assertFalse((self.root / "sessions").exists())
+        self.assertEqual(list(self.stage.iterdir()), [])
+
+    def test_failed_required_daemon_retains_log(self):
+        run = self.just("run-staged-session", "--existing-only", "--daemons", "none",
+                        "--require-daemon", "settingsd", "--", "/usr/bin/true", check=False)
+        self.assertEqual(run.returncode, 1, run.stderr)
+        result, = self.runs()
+        self.assertEqual((result["status"], result["exit_code"]), ("failed", 1))
+        settingsd = result["daemons"]["settingsd"]
+        self.assertEqual(settingsd["status"], "missing")
+        self.assertIn(settingsd["log"], self.just("session-logs", result["run_id"]).stdout)
+        self.assertEqual(result["daemons"]["wallpaperd"]["status"], "disabled")
+        self.assertFalse((self.root / "unbuilt").exists())
+
+    def test_capture_and_stop_target_the_identified_headless_session(self):
+        self.fake(self.programs / "Hyprland", """#!/usr/bin/env python3
+import os
+import signal
+import socket
+from pathlib import Path
+
+assert "WAYLAND_DISPLAY" not in os.environ
+runtime = Path(os.environ["XDG_RUNTIME_DIR"])
+ipc = runtime / "hypr" / "fixture"
+ipc.mkdir(parents=True)
+wayland = socket.socket(socket.AF_UNIX)
+wayland.bind(str(runtime / "wayland-1"))
+hyprland = socket.socket(socket.AF_UNIX)
+hyprland.bind(str(ipc / ".socket.sock"))
+signal.pause()
+""")
+        self.fake(self.programs / "hyprctl", """#!/bin/sh
+if [ "$1" = -j ]; then
+    printf '%s\n' '[{"name":"FIXTURE","width":1920,"height":1080}]'
+fi
+""")
+        self.fake(self.programs / "grim", """#!/bin/bash
+set -eu
+test "$1 $2" = "-o FIXTURE"
+test -S "$WAYLAND_DISPLAY"
+test "$WAYLAND_DISPLAY" = "$XDG_RUNTIME_DIR/wayland-1"
+test -z "${WAYLAND_SOCKET:-}"
+touch -- "$3"
+""")
+        self.env["WAYLAND_SOCKET"] = "999"
+        self.env["HYPRLAND_BIN"] = str(self.programs / "Hyprland")
+        self.env["HYPRCTL_BIN"] = str(self.programs / "hyprctl")
+        self.env["PLAINROOT_HEADLESS_RUNTIME_BASE"] = str(self.root)
+        command = ["just", "headless-session", "--existing-only", "--daemons", "none",
+                   "--hardware-vulkan", "--", "/usr/bin/sleep", "30"]
+        with (self.root / "headless.log").open("w+") as log:
+            with subprocess.Popen(command, cwd=WORKSPACE, env=self.env, stdout=log,
+                                  stderr=subprocess.STDOUT, start_new_session=True) as session:
+                try:
+                    for _ in range(80):
+                        runs = self.runs()
+                        if runs and runs[0]["status"] == "ready":
+                            break
+                        if session.poll() is not None:
+                            log.seek(0)
+                            self.fail(log.read())
+                        time.sleep(0.05)
+                    else:
+                        log.seek(0)
+                        self.fail(log.read())
+                    run_id = runs[0]["run_id"]
+                    implicit = self.just("debug-screenshot", "FIXTURE", check=False)
+                    self.assertNotEqual(implicit.returncode, 0)
+                    capture = self.just("debug-screenshot", "--session", run_id, "FIXTURE")
+                    self.assertTrue(Path(capture.stdout.strip()).is_file())
+                    stop = self.just("session-stop", run_id, check=False)
+                    self.assertEqual(stop.returncode, 0, stop.stderr)
+                    session.wait(timeout=8)
+                    self.assertEqual(self.runs()[0]["status"], "stopped")
+                    stopped = self.just("debug-screenshot", "--session", run_id, "FIXTURE", check=False)
+                    self.assertNotEqual(stopped.returncode, 0)
+                finally:
+                    if session.poll() is None:
+                        os.killpg(session.pid, 15)
+
+
+if __name__ == "__main__":
+    unittest.main()

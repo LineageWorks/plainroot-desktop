@@ -56,28 +56,25 @@ if ! flock -n 9; then
   exit 1
 fi
 rm -f -- "$environment_file"
-printf '%s\n' "$BASHPID" > "$pid_file"
-chmod 600 "$pid_file"
 
+source "$ROOT_DIR/scripts/workspace-paths.sh"
+begin_session_result staged "" "$(workspace_build_root "$ROOT_DIR")" "$PLAINROOT_STAGED_PREFIX"
 session_root=""
 cleanup_session() {
+  local status=$?
   # A stop request can arrive while dbus-run-session is already exiting.
   trap '' INT TERM
   rm -f -- "$environment_file" "$pid_file"
   if [[ -n "$session_root" ]]; then
     rm -rf -- "$session_root"
   fi
+  finish_session_result "$status"
 }
 trap cleanup_session EXIT
 trap 'exit 143' TERM
 trap 'exit 130' INT
-
-settingsd_bin="$PLAINROOT_STAGED_PREFIX/bin/plainroot-settingsd"
-if session_daemon_enabled settingsd && [[ ! -x "$settingsd_bin" ]]; then
-  printf 'error: staged settingsd is missing: %s\nRun just stage first.\n' \
-    "$settingsd_bin" >&2
-  exit 1
-fi
+printf '%s\n' "$BASHPID" > "$pid_file"
+chmod 600 "$pid_file"
 
 session_root="$(mktemp -d "$XDG_RUNTIME_DIR/pr.XXXXXX")"
 chmod 700 "$session_root"

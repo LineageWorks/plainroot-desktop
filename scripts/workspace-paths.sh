@@ -69,3 +69,15 @@ use_workspace_libraries() {
     unset PLAINROOT_GFX_VULKAN_SHADER_DIR
   fi
 }
+
+# Print the first project that needs setup, with failure status when incomplete.
+workspace_first_unconfigured_project() {
+  local build_root=$1 project
+  for project in "${PROJECTS[@]}"; do
+    if [[ ! -f "$build_root/$project/meson-private/coredata.dat" ||
+          ! -f "$build_root/$project/build.ninja" ]]; then
+      printf '%s\n' "$project"
+      return 1
+    fi
+  done
+}

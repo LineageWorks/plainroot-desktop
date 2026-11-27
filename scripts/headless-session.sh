@@ -3,6 +3,15 @@ set -Eeuo pipefail
 
 ROOT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)"
 source "$ROOT_DIR/scripts/session-daemon-options.sh"
+source "$ROOT_DIR/scripts/session-preflight.sh"
+source "$ROOT_DIR/scripts/session-artifacts.sh"
+session_plan_only=0 session_json=0 session_existing_only=0
+preparation=inherited
+if [[ "${1:-}" == --prepare-stage ]]; then
+  preparation=staged
+  shift
+fi
+original_args=("$@")
 declare -A selected_session_daemons
 set_session_daemon_selection "${PLAINROOT_HEADLESS_DAEMONS-settingsd}"
 HYPRLAND_BIN="${HYPRLAND_BIN:-Hyprland}"
@@ -22,13 +31,17 @@ seat-free setup. Logs are retained under
 \$HOME/plainroot-debug-data/headless-sessions. Vulkan clients use lavapipe by
 default. Run through 'just headless-session' to use staged Plainroot libraries.
 EOF
+  print_session_preflight_options
   print_session_daemon_options
   printf 'The default is settingsd. Set PLAINROOT_HEADLESS_DAEMONS to choose a starting list.\n'
 }
 
 while (($#)); do
   case "$1" in
-    --daemons|--daemons=*|--enable-daemon|--enable-daemon=*|--disable-daemon|--disable-daemon=*)
+    --plan) session_plan_only=1; shift ;;
+    --json) session_json=1; shift ;;
+    --existing-only) session_existing_only=1; shift ;;
+    --daemons|--daemons=*|--enable-daemon|--enable-daemon=*|--disable-daemon|--disable-daemon=*|--require-daemon|--require-daemon=*)
       apply_session_daemon_option "$@"
       shift "$session_daemon_option_args"
       ;;
@@ -52,6 +65,8 @@ while (($#)); do
 done
 export_session_daemon_selection PLAINROOT_HEADLESS_DAEMONS
 session_daemon_selection=$PLAINROOT_HEADLESS_DAEMONS
+export_required_session_daemons
+validate_session_output_options
 
 [[ "$MONITOR_COUNT" =~ ^[1-8]$ ]] || {
   printf 'error: monitor count must be an integer from 1 to 8\n' >&2; exit 2;
@@ -62,9 +77,14 @@ session_daemon_selection=$PLAINROOT_HEADLESS_DAEMONS
 ((${#APP_COMMAND[@]})) || {
   printf 'error: pass the application to run after --\n' >&2; usage >&2; exit 2;
 }
-[[ -n "${PLAINROOT_STAGED_PREFIX:-}" && -d "$PLAINROOT_STAGED_PREFIX" ]] || {
-  printf 'error: staged libraries are not active; run through just headless-session\n' >&2; exit 1;
-}
+resolve_session_preparation "$preparation"
+if ((session_plan_only)); then
+  program="$(resolve_staged_program "$ROOT_DIR" "${APP_COMMAND[0]}" "$stage_prefix")" || program="${APP_COMMAND[0]}"
+  session_plan headless "$session_daemon_selection" "$program" "$(session_command_path "$HYPRLAND_BIN")" \
+    monitor_count "$MONITOR_COUNT" monitor_mode "$MONITOR_MODE" software_vulkan "$SOFTWARE_VULKAN"
+  exit
+fi
+enforce_session_preparation
 
 resolve_executable() {
   local name="$1"
@@ -82,13 +102,27 @@ HYPRCTL_BIN="$(resolve_executable "$HYPRCTL_BIN")"
 command -v dbus-run-session >/dev/null 2>&1 || { printf 'error: dbus-run-session is required\n' >&2; exit 1; }
 command -v gdbus >/dev/null 2>&1 || { printf 'error: gdbus is required\n' >&2; exit 1; }
 command -v python3 >/dev/null 2>&1 || { printf 'error: python3 is required\n' >&2; exit 1; }
-source "$ROOT_DIR/scripts/staged-program.sh"
+if [[ "$preparation" == staged ]]; then
+  PLAINROOT_SESSION_EXISTING_ONLY=$session_existing_only \
+    exec "$ROOT_DIR/scripts/run-staged.sh" "$ROOT_DIR/scripts/headless-session.sh" "${original_args[@]}"
+fi
 prepare_staged_program "$ROOT_DIR" "${APP_COMMAND[@]}"
 APP_COMMAND=("${staged_command[@]}")
 
 ARTIFACT_ROOT="${PLAINROOT_HEADLESS_ARTIFACT_ROOT:-$HOME/plainroot-debug-data/headless-sessions}"
 mkdir -p -- "$ARTIFACT_ROOT"
 RUN_DIR="$(mktemp -d "$ARTIFACT_ROOT/run-$(date -u +%Y%m%dT%H%M%SZ)-XXXXXX")"
+begin_session_result headless "$RUN_DIR" "$build_root" "$PLAINROOT_STAGED_PREFIX"
+RUN_DIR="$PLAINROOT_SESSION_ARTIFACT_DIR"
+RUNTIME_DIR=""
+cleanup_runtime() {
+  local status=$?
+  [[ -z "$RUNTIME_DIR" ]] || rm -rf -- "$RUNTIME_DIR"
+  finish_session_result "$status"
+}
+trap cleanup_runtime EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
 chmod 700 "$RUN_DIR"
 mkdir -m 700 "$RUN_DIR/config" "$RUN_DIR/data" "$RUN_DIR/cache" "$RUN_DIR/state"
 
@@ -106,7 +140,6 @@ RUNTIME_DIR="$(mktemp -d "$RUNTIME_BASE/pr.XXXXXX")"
 chmod 700 "$RUNTIME_DIR"
 if (( ${#RUNTIME_DIR} + 82 >= 108 )); then
   printf 'error: runtime path is too long for Wayland and Hyprland sockets: %s\n' "$RUNTIME_DIR" >&2
-  rm -rf -- "$RUN_DIR" "$RUNTIME_DIR"
   exit 1
 fi
 
@@ -115,8 +148,7 @@ if ((SOFTWARE_VULKAN)); then
   if [[ ! -r "$VULKAN_ICD" ]]; then
     printf 'error: software Vulkan ICD not found: %s\n' "$VULKAN_ICD" >&2
     printf 'Install lavapipe or pass --hardware-vulkan explicitly.\n' >&2
-    rm -rf -- "$RUN_DIR" "$RUNTIME_DIR"
-    exit 1
+      exit 1
   fi
 else
   VULKAN_ICD=""
@@ -159,13 +191,8 @@ EOF
   printf 'software_vulkan=%s\nvulkan_icd=%s\nstaged_prefix=%s\n' \
     "$SOFTWARE_VULKAN" "${VULKAN_ICD:-system default}" "$PLAINROOT_STAGED_PREFIX"
   printf 'daemons=%s\n' "$PLAINROOT_HEADLESS_DAEMONS"
-  printf 'application='
-  printf '%q ' "${APP_COMMAND[@]}"
-  printf '\n'
+  printf 'application=%s\n' "${APP_COMMAND[0]}"
 } > "$RUN_DIR/session.txt"
-
-cleanup_runtime() { rm -rf -- "$RUNTIME_DIR"; }
-trap cleanup_runtime EXIT
 
 export XDG_RUNTIME_DIR="$RUNTIME_DIR"
 export XDG_CONFIG_HOME="$RUN_DIR/config" XDG_DATA_HOME="$RUN_DIR/data"

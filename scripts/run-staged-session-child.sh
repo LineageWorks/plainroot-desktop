@@ -25,7 +25,7 @@ export XDG_STATE_HOME="$session_root/state"
 export GSETTINGS_BACKEND=keyfile
 mkdir -p "$XDG_CONFIG_HOME" "$XDG_DATA_HOME" "$XDG_CACHE_HOME" "$XDG_STATE_HOME"
 
-daemon_log_dir="$XDG_STATE_HOME/plainroot/staged-session"
+daemon_log_dir="$PLAINROOT_SESSION_ARTIFACT_DIR"
 mkdir -p -- "$daemon_log_dir"
 session_daemon_selection=${PLAINROOT_STAGED_DAEMONS:-all}
 configure_session_daemon_binaries staged "$PLAINROOT_STAGED_PREFIX"
@@ -46,4 +46,5 @@ export PLAINROOT_WALLPAPERD_INSTANCE_ID="staged-${session_root##*.}"
 start_selected_settingsd
 start_selected_session_daemons
 publish_staged_session_environment "$session_root" "$environment_file" "$launcher_pid"
+report_session_ready
 "${app[@]}"

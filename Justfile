@@ -8,15 +8,38 @@ locale := "en"
 default:
     @just --list
 
+# Inspect tools and build, stage, and display prerequisites without changing them.
+[group("help")]
+[positional-arguments]
+doctor *args:
+    @./scripts/workspace-doctor.sh "$@"
+
 # Build all pinned Meson projects against each other's uninstalled packages.
 [group("build")]
 build:
     ./scripts/workspace.sh build
 
-# Build, then run each project's Meson test suite.
+# Prepare the workspace and run all project tests, then report each result.
 [group("tests")]
 test:
     ./scripts/workspace.sh test
+
+# List tests in a configured project. Add --json for names and suites.
+[group("tests")]
+[positional-arguments]
+test-list *args:
+    @./scripts/run-workspace-meson-tests.sh --list "$@"
+
+# Run all tests in one built project, or select tests by name. Reuses the build.
+[group("tests")]
+[positional-arguments]
+test-project project *tests:
+    @./scripts/run-workspace-meson-tests.sh "$@"
+
+# Verify session planning, daemon failures, and scoped capture and stop.
+[group("tests")]
+check-session-workflows:
+    python3 tests/session-workflows.py
 
 # Verify Plainroot selection and GTK FileChooser fallback using a private D-Bus session.
 [group("tests")]
@@ -64,14 +87,14 @@ reload-services:
 # Build if needed, then start isolated nested Hyprland with wallpaperd.
 [group("debug")]
 [positional-arguments]
-debug-session *args: _prepare-run
-    ./scripts/debug-session.sh "$@"
+debug-session *args:
+    @./scripts/debug-session.sh --prepare-workspace "$@"
 
 # Run a consumer in a private headless Hyprland session with staged libraries.
 [group("debug")]
 [positional-arguments]
 headless-session *args:
-    ./scripts/run-staged.sh ./scripts/headless-session.sh "$@"
+    @./scripts/headless-session.sh --prepare-stage "$@"
 
 # Measure first presented large-document viewport frames in a nested session.
 [group("debug")]
@@ -139,15 +162,34 @@ measure-large-document-first-view-headless fixture runs="30" open_mode="deferred
 rerun-large-document-ui-headless *args:
     ./scripts/rerun-large-document-ui-headless.sh "$@"
 
-# Capture a still image from a monitor in the active debug session.
+# List session runs or inspect one result. Pass --json for machine output.
 [group("debug")]
-debug-screenshot monitor delay_seconds="0":
-    ./scripts/capture-debug-output.sh screenshot {{quote(monitor)}} {{quote(delay_seconds)}}
+[positional-arguments]
+session-status *args:
+    @python3 ./scripts/session-result.py status "$@"
 
-# Record a monitor in the active debug session; press Ctrl+C to stop.
+# Print the log paths retained for a session.
 [group("debug")]
-debug-record monitor:
-    ./scripts/capture-debug-output.sh record {{quote(monitor)}}
+[positional-arguments]
+session-logs *args:
+    @python3 ./scripts/session-result.py logs "$@"
+
+# Stop the named session and its processes from another terminal.
+[group("debug")]
+session-stop run_id:
+    @python3 ./scripts/session-result.py stop {{quote(run_id)}}
+
+# Capture a still image from a monitor in an identified debug session.
+[group("debug")]
+[positional-arguments]
+debug-screenshot *args:
+    @./scripts/capture-debug-output.sh screenshot "$@"
+
+# Record a monitor in an identified debug session. Press Ctrl+C to stop.
+[group("debug")]
+[positional-arguments]
+debug-record *args:
+    @./scripts/capture-debug-output.sh record "$@"
 
 # Prepare the uninstalled workspace dependencies before launching a build-tree
 # executable. Set PLAINROOT_REBUILD=0 to reuse the current build.
@@ -435,13 +477,13 @@ run-staged *args:
 [group("staged")]
 [positional-arguments]
 run-staged-session *args:
-    ./scripts/run-staged-session.sh "$@"
+    @./scripts/run-staged-session.sh "$@"
 
 # Open a shell that keeps the private staged session and its daemons alive.
 [group("staged")]
 [positional-arguments]
 staged-session *options:
-    ./scripts/run-staged-session.sh "$@" -- bash
+    @./scripts/run-staged-session.sh "$@" -- bash
 
 # Open a shell or run a command in the active staged session.
 [group("staged")]

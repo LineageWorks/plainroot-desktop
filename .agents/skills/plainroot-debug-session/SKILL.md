@@ -32,9 +32,11 @@ an orientation override. Keep the requested native width and height intact;
 orientation is represented by the nested output transform. Report both native
 window dimensions and logical rendered dimensions when they matter.
 
-The `debug-session` Just recipe uses `_prepare-run` and
-`workspace.sh build-if-needed`. Set `PLAINROOT_REBUILD=0` to reuse a complete
-build tree. An incomplete tree still triggers a build. The debug launcher uses
+Use `just doctor --json` to inspect prerequisites and
+`just debug-session --plan --json` with the intended flags to see effective
+actions. The debug launcher validates options before calling
+`workspace.sh build-if-needed`. Use `--existing-only` for runs that must reuse
+existing artifacts without builds, staging, or repository updates. It uses
 the configured workspace project library directories.
 
 Wallpaperd reads background settings from the nested session's dedicated
@@ -43,13 +45,15 @@ and the wallpaperd log when diagnosing a background mismatch.
 
 ## Evidence and diagnosis
 
-- Read the session's own logs before changing code. By default, debug-session
-  saves them under
-  `~/.local/state/plainroot/desktop/debug-session/` (`session.log`,
-  `hyprland.log`, and `wallpaperd.log`).
+- Read the session's own logs before changing code. Get the run ID from the
+  launcher, then use `just session-status --json RUN_ID` for readiness and exit
+  status and `just session-logs RUN_ID` for retained log paths. Inspect required
+  daemons through `--require-daemon NAME` and their recorded readiness.
 - Capture a monitor with `just debug-screenshot MONITOR [DELAY_SECONDS]`; record
-  it with `just debug-record MONITOR`. These commands save under
-  `~/plainroot-debug-data/`. Check the current `Justfile` for exact arguments.
+  it with `just debug-record MONITOR`. Outside the debug session, pass
+  `--session RUN_ID` and select a ready nested or headless session. Results go
+  in its `captures/` directory. Use `just session-stop RUN_ID` from another
+  terminal to stop an identified run.
 - Correlate screenshots with the matching session logs, profile, orientation,
   selected config, and build state. Separate plugin data generation from
   command submission and visible output when diagnosing rendering.

@@ -272,13 +272,44 @@ test_all() {
     printf 'error: no configured workspace library directories were found\n' >&2
     exit 1
   fi
+  local project stage_result final_status=0 log_dir
+  local -a summary=()
   for project in "${PROJECTS[@]}"; do
     printf '\n==> Test %s\n' "$project"
-    env LD_LIBRARY_PATH="$WORKSPACE_LIBRARY_PATH" \
-      meson test -C "$BUILD_ROOT/$project" --print-errorlogs
+    log_dir="$BUILD_ROOT/$project/meson-logs"
+    if [[ -f "$BUILD_ROOT/$project/meson-info/intro-tests.json" ]] &&
+        [[ $(<"$BUILD_ROOT/$project/meson-info/intro-tests.json") =~ ^[[:space:]]*\[[[:space:]]*\][[:space:]]*$ ]]; then
+      stage_result=skipped-no-tests
+    elif env LD_LIBRARY_PATH="$WORKSPACE_LIBRARY_PATH" \
+        meson test --no-rebuild -C "$BUILD_ROOT/$project" --print-errorlogs; then
+      stage_result=passed
+    else
+      stage_result=failed
+      final_status=1
+    fi
+    summary+=("$stage_result  $project  ($log_dir)")
   done
-  configure_and_test_validation_state_integration "$WORKSPACE_LIBRARY_PATH"
-  "$ROOT_DIR/scripts/check-no-gio-runtime.sh" "$BUILD_ROOT" "$STAGE_ROOT"
+  # Keep the integration build in an errexit-enabled subshell, even when its
+  # failure is collected and the final runtime audit still needs to run.
+  set +e
+  (set -e; configure_and_test_validation_state_integration "$WORKSPACE_LIBRARY_PATH")
+  stage_result=$?
+  set -e
+  if ((stage_result)); then
+    final_status=1
+    summary+=("failed  plainroot-validation-state-integration  ($BUILD_ROOT/plainroot-validation-state-integration/meson-logs)")
+  else
+    summary+=("passed  plainroot-validation-state-integration  ($BUILD_ROOT/plainroot-validation-state-integration/meson-logs)")
+  fi
+  if "$ROOT_DIR/scripts/check-no-gio-runtime.sh" "$BUILD_ROOT" "$STAGE_ROOT"; then
+    summary+=("passed  no-GIO runtime audit")
+  else
+    final_status=1
+    summary+=("failed  no-GIO runtime audit")
+  fi
+  printf '\n==> Test summary\n'
+  printf '%s\n' "${summary[@]}"
+  return "$final_status"
 }
 
 source "$ROOT_DIR/scripts/stage-workspace.sh"
@@ -294,13 +325,10 @@ stage_all() {
 
 build_tree_exists() {
   local project
-  for project in "${PROJECTS[@]}"; do
-    if [[ ! -f "$BUILD_ROOT/$project/meson-private/coredata.dat" ||
-          ! -f "$BUILD_ROOT/$project/build.ninja" ]]; then
-      printf '==> Build tree is incomplete: %s needs Meson setup\n' "$project"
-      return 1
-    fi
-  done
+  if ! project="$(workspace_first_unconfigured_project "$BUILD_ROOT")"; then
+    printf '==> Build tree is incomplete: %s needs Meson setup\n' "$project"
+    return 1
+  fi
 }
 
 printf 'Workspace: %s\nBuild tree: %s\nPrefix: %s\n' \

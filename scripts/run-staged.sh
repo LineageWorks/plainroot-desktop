@@ -22,10 +22,14 @@ if [[ "$STAGE_ROOT" != /* ]]; then
 fi
 STAGE_ROOT="$(realpath -m -- "$STAGE_ROOT")"
 
-"$ROOT_DIR/scripts/update-repos-if-requested.sh"
-
-printf '==> Preparing the workspace build\n'
-"$ROOT_DIR/scripts/workspace.sh" build-if-needed
+if [[ "${PLAINROOT_SESSION_EXISTING_ONLY:-0}" == 1 ]]; then
+  PLAINROOT_STAGE=0
+  unset PLAINROOT_SESSION_EXISTING_ONLY
+else
+  "$ROOT_DIR/scripts/update-repos-if-requested.sh"
+  printf '==> Preparing the workspace build\n'
+  "$ROOT_DIR/scripts/workspace.sh" build-if-needed
+fi
 if [[ "$PLAINROOT_STAGE" == "1" ]]; then
   printf '==> Refreshing the staged prefix\n'
   "$ROOT_DIR/scripts/workspace.sh" stage-only

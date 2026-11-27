@@ -28,8 +28,9 @@ running workspace consumers against the intended PlainrootDE libraries.
   tree is missing setup files, the workspace is incomplete and must be set up
   and built.
 - `just test` prepares the workspace with the same reuse rule and then runs
-  its project test suites. Do not run tests unless asked or required by the
-  task instructions.
+  its project test suites. Use `just test-list PROJECT [--json]` to discover
+  tests and `just test-project PROJECT [TEST...]` to run them from the existing
+  build. Do not run tests unless asked or required by the task instructions.
 - `just debug-session` uses the reuse-aware build preparation path. It builds by
   default and honors `PLAINROOT_REBUILD=0` when reusing a complete build tree;
   a missing or incomplete workspace still needs setup and a build.

@@ -64,6 +64,7 @@ print_session_daemon_options() {
   --daemons LIST          Replace the startup list with all, none, or comma-separated names.
   --enable-daemon NAME    Add one daemon to the startup list.
   --disable-daemon NAME   Remove one daemon from the startup list.
+  --require-daemon NAME  Require readiness and include this daemon in the startup list.
   --help                  Show session options.
 Available daemons: ${session_daemon_keys[*]}
 EOF
@@ -84,6 +85,11 @@ apply_session_daemon_option() {
 
   case "$option" in
     --daemons) set_session_daemon_selection "$value" ;;
+    --require-daemon)
+      known_session_daemon "$value" || return 2
+      selected_session_daemons[$value]=1
+      session_required_daemons+=",${value}"
+      ;;
     --enable-daemon|--disable-daemon)
       known_session_daemon "$value" || return 2
       if [[ "$option" == --enable-daemon ]]; then
@@ -93,6 +99,24 @@ apply_session_daemon_option() {
       fi
       ;;
   esac
+}
+
+session_required_daemons=""
+export_required_session_daemons() {
+  local key
+  local -a required=()
+  for key in "${session_daemon_keys[@]}"; do
+    if [[ "$session_required_daemons," == *",$key,"* ]]; then
+      if ! session_daemon_enabled "$key"; then
+        printf 'error: required daemon is disabled: %s\n' "$key" >&2
+        return 2
+      fi
+      required+=("$key")
+    fi
+  done
+  local IFS=,
+  session_required_daemons="${required[*]:-none}"
+  export PLAINROOT_SESSION_REQUIRED_DAEMONS="$session_required_daemons"
 }
 
 write_disabled_session_activations() {

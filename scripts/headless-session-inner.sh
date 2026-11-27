@@ -34,8 +34,7 @@ cleanup_session() {
   trap '' INT TERM
   stop_session_daemons
   if [[ -n "$HYPRLAND_PID" ]] && kill -0 "$HYPRLAND_PID" 2>/dev/null; then
-    "$HYPRCTL_BIN" dispatch exit >/dev/null 2>&1 ||
-      kill -TERM "$HYPRLAND_PID" 2>/dev/null || true
+    kill -TERM "$HYPRLAND_PID" 2>/dev/null || true
     wait "$HYPRLAND_PID" 2>/dev/null || true
   fi
   exit "$status"
@@ -155,6 +154,7 @@ PY
 
 start_optional_session_daemon settingsd "${session_daemon_bin[settingsd]}"
 start_selected_session_daemons
+report_session_ready "$RUNTIME_DIR" "$WAYLAND_DISPLAY"
 
 set +e
 "${APP_COMMAND[@]}" 2>&1 | tee "$RUN_DIR/application.log"

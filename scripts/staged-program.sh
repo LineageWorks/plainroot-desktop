@@ -28,22 +28,24 @@ check_staged_libraries() {
   done <<< "$output"
 }
 
+resolve_staged_program() {
+  local workspace_root=$1 program=$2 staged_prefix=$3
+  case "$program" in
+    /*) printf '%s\n' "$program" ;;
+    */*) printf '%s/%s\n' "$workspace_root" "${program#./}" ;;
+    plainroot-*) printf '%s/bin/%s\n' "$staged_prefix" "$program" ;;
+    *) PATH="$staged_prefix/bin:$PATH" type -P -- "$program" ;;
+  esac
+}
+
 prepare_staged_program() {
-  local workspace_root=$1
-  local program=$2 requested=$2
+  local workspace_root=$1 requested=$2 program
   shift 2
 
-  case "$program" in
-    /*) ;;
-    */*) program="$workspace_root/$program" ;;
-    plainroot-*) program="$PLAINROOT_STAGED_PREFIX/bin/$program" ;;
-    *)
-      if ! program="$(type -P -- "$program")"; then
-        printf 'error: program is not on the staged or host PATH: %s\n' "$requested" >&2
-        return 127
-      fi
-      ;;
-  esac
+  if ! program="$(resolve_staged_program "$workspace_root" "$requested" "$PLAINROOT_STAGED_PREFIX")"; then
+    printf 'error: program is not on the staged or host PATH: %s\n' "$requested" >&2
+    return 127
+  fi
   if [[ ! -f "$program" || ! -x "$program" ]]; then
     printf 'error: executable not found: %s\n' "$program" >&2
     return 127
