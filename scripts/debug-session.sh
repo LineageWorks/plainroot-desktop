@@ -5,11 +5,21 @@ ROOT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)"
 source "$ROOT_DIR/scripts/host-uri-opener.sh"
 capture_host_uri_opener
 source "$ROOT_DIR/scripts/workspace-paths.sh"
+source "$ROOT_DIR/scripts/session-daemon-options.sh"
 BUILD_ROOT="$(workspace_build_root "$ROOT_DIR")"
 HYPRLAND_BIN="${HYPRLAND_BIN:-Hyprland}"
 MONITOR_COUNT="${PLAINROOT_DEBUG_MONITOR_COUNT:-1}"
 EXIT_SESSION_ON_APP_EXIT="${PLAINROOT_DEBUG_EXIT_SESSION_ON_APP_EXIT:-0}"
 SKIP_WALLPAPERD="${PLAINROOT_DEBUG_SKIP_WALLPAPERD:-0}"
+if [[ ! "$SKIP_WALLPAPERD" =~ ^[01]$ ]]; then
+  printf 'error: PLAINROOT_DEBUG_SKIP_WALLPAPERD must be 0 or 1\n' >&2
+  exit 2
+fi
+declare -A selected_session_daemons
+set_session_daemon_selection "${PLAINROOT_DEBUG_DAEMONS-settingsd,wallpaperd}"
+if [[ "$SKIP_WALLPAPERD" == 1 ]]; then
+  selected_session_daemons[wallpaperd]=0
+fi
 DEVICE_PROFILE=""
 DEVICE_SIZE=""
 DEVICE_WIDTH=""
@@ -22,7 +32,7 @@ ORIENTATION_OVERRIDE=""
 DEBUG_APP_COMMAND=()
 HOST_HYPRLAND_INSTANCE_SIGNATURE="${HYPRLAND_INSTANCE_SIGNATURE:-}"
 usage() {
-  printf 'Usage: %s [--monitors COUNT] [PROFILE] [--orientation portrait|landscape] [-- APP [ARGS...]]\n' "${0##*/}"
+  printf 'Usage: %s [DAEMON OPTIONS] [--monitors COUNT] [PROFILE] [--orientation portrait|landscape] [-- APP [ARGS...]]\n' "${0##*/}"
   printf '  PROFILE is one of --phone, --tablet, --laptop, or their *-size WxH forms.\n'
   printf '  COUNT includes the nested display and may be from 1 to 8 (default: 1).\n'
   printf '  --phone uses a floating 390x844 native-mode window.\n'
@@ -34,12 +44,17 @@ usage() {
   printf '  --orientation rotates the nested monitor while keeping native-mode dimensions.\n'
   printf '  Without an override, orientation follows the profile dimensions.\n'
   printf '  -- APP [ARGS...] starts an additional consumer in the nested session; its output is saved in the debug-session state directory.\n'
-  printf '  wallpaperd starts automatically; set PLAINROOT_DEBUG_SKIP_WALLPAPERD=1 for app-only profiles.\n'
+  print_session_daemon_options
+  printf 'The default is settingsd,wallpaperd. Set PLAINROOT_DEBUG_DAEMONS to choose a starting list.\n'
   printf '  Wallpaperd reads applied wallpaper assignments from isolated Settingsd.\n'
   printf '  Device profiles require a Hyprland host session.\n'
 }
 while (($#)); do
   case "$1" in
+    --daemons|--daemons=*|--enable-daemon|--enable-daemon=*|--disable-daemon|--disable-daemon=*)
+      apply_session_daemon_option "$@"
+      shift "$session_daemon_option_args"
+      ;;
     --monitors|-m)
       if (($# < 2)); then
         usage >&2
@@ -185,12 +200,10 @@ while (($#)); do
       ;;
   esac
 done
+export_session_daemon_selection PLAINROOT_DEBUG_DAEMONS
+session_daemon_selection=$PLAINROOT_DEBUG_DAEMONS
 if [[ ! "$MONITOR_COUNT" =~ ^[1-8]$ ]]; then
   printf 'error: monitor count must be an integer from 1 to 8\n' >&2
-  exit 2
-fi
-if [[ "$SKIP_WALLPAPERD" != 0 && "$SKIP_WALLPAPERD" != 1 ]]; then
-  printf 'error: PLAINROOT_DEBUG_SKIP_WALLPAPERD must be 0 or 1\n' >&2
   exit 2
 fi
 if [[ ! "$EXIT_SESSION_ON_APP_EXIT" =~ ^[01]$ ]]; then
@@ -309,12 +322,12 @@ elif [[ ! -x "$HYPRLAND_BIN" ]]; then
   exit 1
 fi
 
-if [[ "$SKIP_WALLPAPERD" != 1 && ! -x "$WALLPAPERD_BIN" ]]; then
+if session_daemon_enabled wallpaperd && [[ ! -x "$WALLPAPERD_BIN" ]]; then
   printf 'error: build-tree wallpaperd not found: %s\nRun `just build` first.\n' \
     "$WALLPAPERD_BIN" >&2
   exit 1
 fi
-if ((${#DEBUG_APP_COMMAND[@]})) &&
+if session_daemon_enabled wallpaperd && ((${#DEBUG_APP_COMMAND[@]})) &&
     [[ "${DEBUG_APP_COMMAND[0]}" == "$WALLPAPERD_BIN" ]]; then
   printf 'error: debug-session starts wallpaperd automatically; omit it after --\n' >&2
   exit 2
@@ -340,7 +353,7 @@ if [[ ! -x "$SYSTEM_MONITOR_BIN" ]]; then
     "$SYSTEM_MONITOR_BIN" >&2
   exit 1
 fi
-if [[ ! -x "$SETTINGSD_BIN" ]]; then
+if session_daemon_enabled settingsd && [[ ! -x "$SETTINGSD_BIN" ]]; then
   printf 'error: build-tree plainroot-settingsd not found: %s\nRun `just build` first.\n' \
     "$SETTINGSD_BIN" >&2
   exit 1
@@ -364,7 +377,6 @@ export PLAINROOT_APPEARANCE_BIN="$APPEARANCE_BIN"
 export PLAINROOT_EDITOR_BIN="$EDITOR_BIN"
 export PLAINROOT_CALCULATOR_BIN="$CALCULATOR_BIN"
 export PLAINROOT_SYSTEM_MONITOR_BIN="$SYSTEM_MONITOR_BIN"
-export PLAINROOT_DEBUG_SKIP_WALLPAPERD="$SKIP_WALLPAPERD"
 export PLAINROOT_DEBUG_PIPEWIRE_RUNTIME_DIR="$HOST_RUNTIME_DIR"
 export PLAINROOT_WALLPAPERD_INSTANCE_ID="plainroot-debug"
 export PLAINROOT_DEBUG_MONITOR_COUNT="$MONITOR_COUNT"
@@ -400,12 +412,15 @@ if (( ${#DEBUG_RUNTIME_DIR} + 82 >= 108 )); then
   exit 1
 fi
 
+write_disabled_session_activations "$DEBUG_RUNTIME_DIR/disabled-services"
+
 cat > "$DEBUG_RUNTIME_DIR/dbus-session.conf" <<EOF
 <busconfig>
   <type>session</type>
   <listen>unix:dir=$DEBUG_RUNTIME_DIR</listen>
   <auth>EXTERNAL</auth>
   <!-- Permit normal D-Bus activation inside this private session bus. -->
+  <servicedir>$DEBUG_RUNTIME_DIR/disabled-services</servicedir>
   <standard_session_servicedirs/>
   <policy context="default">
     <allow send_destination="*" eavesdrop="true"/>
@@ -416,15 +431,6 @@ cat > "$DEBUG_RUNTIME_DIR/dbus-session.conf" <<EOF
 EOF
 
 cleanup() {
-  if [[ "$SKIP_WALLPAPERD" != 1 ]]; then
-    "$WALLPAPERD_BIN" --stop >/dev/null 2>&1 || true
-  fi
-  local wallpaperd_log="$DEBUG_RUNTIME_DIR/plainroot-wallpaperd.plainroot-debug.log"
-  if [[ -f "$wallpaperd_log" ]]; then
-    if cp -- "$wallpaperd_log" "$ISOLATION_ROOT/wallpaperd.log"; then
-      printf 'Wallpaperd log saved: %s/wallpaperd.log\n' "$ISOLATION_ROOT"
-    fi
-  fi
   local log_path
   for log_path in "$DEBUG_RUNTIME_DIR"/hypr/*/hyprland.log; do
     if [[ -f "$log_path" ]]; then
@@ -453,6 +459,7 @@ export HYPRLAND_NO_SD_NOTIFY=1
 export LIBSEAT_BACKEND=none
 # Aquamarine connects to this host socket as its nested display backend. The
 # compositor then publishes its own Wayland socket inside DEBUG_RUNTIME_DIR.
+unset WAYLAND_SOCKET
 export WAYLAND_DISPLAY="$PARENT_WAYLAND_SOCKET"
 
 if ((${#DEBUG_APP_COMMAND[@]})); then
@@ -497,11 +504,8 @@ fi
 printf 'Starting nested debug Hyprland: %s\n' "$HYPRLAND_BIN"
 printf 'Hyprland config: %s/config/hyprland-debug.lua\n' "$ROOT_DIR"
 printf 'Nested monitor scale: %s\n' "$DEBUG_MONITOR_SCALE"
-if [[ "$SKIP_WALLPAPERD" == 1 ]]; then
-  printf 'Wallpaperd startup: skipped for app-only profile\n'
-else
-  printf 'Wallpaperd mode: Settingsd, black for unassigned outputs\n'
-fi
+printf 'Selected debug daemons: %s\n' "$PLAINROOT_DEBUG_DAEMONS"
+printf 'Debug daemon logs: %s\n' "$ISOLATION_ROOT"
 printf 'Nested monitor count: %s\n' "$MONITOR_COUNT"
 if [[ -n "$DEVICE_PROFILE" ]]; then
   printf 'Display profile: %s, orientation %s, transform %s\n' \
@@ -517,46 +521,9 @@ printf 'Debug session log: %s\n' "$DEBUG_SESSION_LOG"
 NESTED_HYPRLAND_PID_FILE="$DEBUG_RUNTIME_DIR/nested-hyprland.pid"
 run_debug_session() {
   dbus-run-session --config-file="$DEBUG_RUNTIME_DIR/dbus-session.conf" -- \
-    bash -euo pipefail -c '
-  settingsd_bin=$1
-  hyprland_bin=$2
-  hyprland_config=$3
-  nested_pid_file=$4
-
-  "$settingsd_bin" &
-  settingsd_pid=$!
-  cleanup_settingsd() {
-    kill "$settingsd_pid" 2>/dev/null || true
-    wait "$settingsd_pid" 2>/dev/null || true
-  }
-  trap cleanup_settingsd EXIT
-
-  ready=false
-  for _ in {1..50}; do
-    if ! kill -0 "$settingsd_pid" 2>/dev/null; then
-      printf "error: isolated plainroot-settingsd exited during startup\\n" >&2
-      exit 1
-    fi
-    if gdbus call --session --dest org.freedesktop.DBus \
-        --object-path /org/freedesktop/DBus \
-        --method org.freedesktop.DBus.NameHasOwner org.plainroot.Settingsd \
-        2>/dev/null | grep -Fq "(true,)"; then
-      ready=true
-      break
-    fi
-    sleep 0.1
-  done
-  if [[ "$ready" != true ]]; then
-    printf "error: isolated plainroot-settingsd did not acquire its D-Bus name\\n" >&2
-    exit 1
-  fi
-
-  "$hyprland_bin" --config "$hyprland_config" &
-  hyprland_pid=$!
-  printf "%s\\n" "$hyprland_pid" > "$nested_pid_file"
-  wait "$hyprland_pid"
-' plainroot-debug "$SETTINGSD_BIN" "$HYPRLAND_BIN" \
-    "$ROOT_DIR/config/hyprland-debug.lua" "$NESTED_HYPRLAND_PID_FILE"
+    "$ROOT_DIR/scripts/debug-session-inner.sh" \
+    "$BUILD_ROOT" "$ISOLATION_ROOT" "$SETTINGSD_BIN" "$WALLPAPERD_BIN" \
+    "$HYPRLAND_BIN" "$ROOT_DIR/config/hyprland-debug.lua" "$NESTED_HYPRLAND_PID_FILE"
 }
 
 if [[ -n "$DEVICE_PROFILE" ]]; then

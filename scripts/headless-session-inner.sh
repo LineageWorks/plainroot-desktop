@@ -6,6 +6,10 @@ if (($# < 7)); then
   exit 2
 fi
 
+ROOT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)"
+source "$ROOT_DIR/scripts/staged-program.sh"
+source "$ROOT_DIR/scripts/session-daemons.sh"
+
 RUNTIME_DIR=$1
 RUN_DIR=$2
 HYPRLAND_BIN=$3
@@ -15,29 +19,30 @@ MONITOR_MODE=$6
 shift 6
 APP_COMMAND=("$@")
 HYPRLAND_PID=""
-SETTINGSD_PID=""
+session_daemon_selection=$PLAINROOT_HEADLESS_DAEMONS
+session_root=$RUNTIME_DIR
+daemon_log_dir="$RUN_DIR"
+session_settingsd_log="$RUN_DIR/settingsd.log"
+session_daemon_pids=()
+configure_session_daemon_binaries staged "$PLAINROOT_STAGED_PREFIX"
+session_daemon_bin[settingsd]="${PLAINROOT_SETTINGSD_BIN:-${session_daemon_bin[settingsd]}}"
+export PLAINROOT_WALLPAPERD_INSTANCE_ID=headless
 
 cleanup_session() {
   local status=$?
-  trap - EXIT INT TERM
+  trap - EXIT
+  trap '' INT TERM
+  stop_session_daemons
   if [[ -n "$HYPRLAND_PID" ]] && kill -0 "$HYPRLAND_PID" 2>/dev/null; then
     "$HYPRCTL_BIN" dispatch exit >/dev/null 2>&1 ||
       kill -TERM "$HYPRLAND_PID" 2>/dev/null || true
     wait "$HYPRLAND_PID" 2>/dev/null || true
   fi
-  if [[ -n "$SETTINGSD_PID" ]] && kill -0 "$SETTINGSD_PID" 2>/dev/null; then
-    kill -TERM "$SETTINGSD_PID" 2>/dev/null || true
-    wait "$SETTINGSD_PID" 2>/dev/null || true
-  fi
   exit "$status"
 }
-trap cleanup_session EXIT INT TERM
-
-SETTINGSD_BIN="${PLAINROOT_SETTINGSD_BIN:-${PLAINROOT_STAGED_PREFIX:-}/bin/plainroot-settingsd}"
-if [[ -x "$SETTINGSD_BIN" ]]; then
-  "$SETTINGSD_BIN" >"$RUN_DIR/settingsd.log" 2>&1 &
-  SETTINGSD_PID=$!
-fi
+trap cleanup_session EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
 
 "$HYPRLAND_BIN" --config "$RUN_DIR/hyprland.lua" >"$RUN_DIR/hyprland.log" 2>&1 &
 HYPRLAND_PID=$!
@@ -147,6 +152,9 @@ for monitor in json.load(open(sys.argv[1], encoding="utf-8")):
         name=monitor.get("name", "unknown"),
         width=monitor.get("width", 0), height=monitor.get("height", 0)))
 PY
+
+start_optional_session_daemon settingsd "${session_daemon_bin[settingsd]}"
+start_selected_session_daemons
 
 set +e
 "${APP_COMMAND[@]}" 2>&1 | tee "$RUN_DIR/application.log"

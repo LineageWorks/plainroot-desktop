@@ -7,7 +7,8 @@ if (($# == 0)); then
   exit 2
 fi
 source "$ROOT_DIR/scripts/staged-program.sh"
-source "$ROOT_DIR/scripts/staged-session-daemons.sh"
+source "$ROOT_DIR/scripts/session-daemons.sh"
+session_daemon_selection=${PLAINROOT_STAGED_DAEMONS:-all}
 prepare_staged_program "$ROOT_DIR" "$@"
 app=("${staged_command[@]}")
 
@@ -72,7 +73,7 @@ trap 'exit 143' TERM
 trap 'exit 130' INT
 
 settingsd_bin="$PLAINROOT_STAGED_PREFIX/bin/plainroot-settingsd"
-if staged_daemon_enabled settingsd && [[ ! -x "$settingsd_bin" ]]; then
+if session_daemon_enabled settingsd && [[ ! -x "$settingsd_bin" ]]; then
   printf 'error: staged settingsd is missing: %s\nRun just stage first.\n' \
     "$settingsd_bin" >&2
   exit 1
@@ -87,9 +88,9 @@ export XDG_CACHE_HOME="$session_root/cache"
 export XDG_STATE_HOME="$session_root/state"
 
 notificationsd_bin="$PLAINROOT_STAGED_PREFIX/bin/plainroot-notificationsd"
-if staged_daemon_enabled notificationsd && [[ -x "$notificationsd_bin" ]]; then
+if session_daemon_enabled notificationsd && [[ -x "$notificationsd_bin" ]]; then
   notifications_mode=
-  if ! staged_session_has_wayland; then
+  if ! session_has_wayland; then
     notifications_mode=' --no-display'
   fi
   mkdir -p "$XDG_DATA_HOME/dbus-1/services"
@@ -150,7 +151,7 @@ EOF
   printf 'Staged Plainroot FileChooser portal is enabled for this private session.\n'
 fi
 
-write_disabled_staged_activations "$session_root/disabled-services"
+write_disabled_session_activations "$session_root/disabled-services"
 
 cat > "$session_root/dbus-session.conf" <<EOF
 <busconfig>

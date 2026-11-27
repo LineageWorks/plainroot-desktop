@@ -21,6 +21,7 @@ just build        # configure and build all Meson components
 just test         # build, then run each component's Meson tests
 just stage        # install to .stage/usr without sudo or system changes
 just debug-session [--monitors COUNT] [--phone | --tablet | --laptop | --phone-size WxH | --tablet-size WxH | --laptop-size WxH] [--orientation portrait|landscape] [-- APP [ARGS...]] # nested consumer review
+just headless-session [OPTIONS] -- PROGRAM [ARGS...] # run on an isolated headless compositor
 just debug-screenshot MONITOR [DELAY_SECONDS] # capture one debug-session monitor after an optional delay
 just debug-record MONITOR # record one debug-session monitor
 just run-about     # run the About application
@@ -197,6 +198,24 @@ prints both the Hyprland config path and the scale. Wallpaperd starts without
 Lua configuration and uses Settingsd assignments, with black for unassigned
 outputs. A consumer command after `--` runs the executable you name (for
 example, a build-tree or staged binary).
+
+Both `just debug-session` and `just headless-session` accept `--daemons`,
+`--enable-daemon`, and `--disable-daemon`. The nested session selects Settingsd
+and Wallpaperd by default. The headless session selects Settingsd. The daemon
+names and `all` and `none` work the same way as in `just staged-session`.
+The nested session uses workspace builds, and the headless session uses the
+staged prefix. Both suppress automatic D-Bus activation for disabled daemons.
+
+```sh
+just debug-session --disable-daemon wallpaperd --enable-daemon pluginsd
+just debug-session --daemons all
+just headless-session --daemons none -- /usr/bin/true
+```
+
+`PLAINROOT_DEBUG_DAEMONS` and `PLAINROOT_HEADLESS_DAEMONS` set the respective
+starting lists. The legacy `PLAINROOT_DEBUG_SKIP_WALLPAPERD=1` removes Wallpaperd
+before command-line overrides are applied.
+
 Pass `--monitors COUNT` to set
 the total monitor count from 1 to 8; the nested display is the first monitor,
 and any additional monitors are created as 1920x1080 headless outputs named
@@ -264,9 +283,8 @@ fractional values such as `0.75`, useful for capturing transient UI. Both
 recipes save timestamped files under `$HOME/plainroot-debug-data`. Press `Ctrl+C`
 to stop recording. They use `grim` and `wf-recorder` respectively.
 
-The small config disables animations, blur, and shadows, and launches the
-build-tree `plainroot-wallpaperd` in Settingsd mode. It does not start a
-terminal automatically;
+The small config disables animations, blur, and shadows. The graphical daemons
+start after the nested compositor configures its outputs.
 `ALT + SUPER + RETURN` opens the configured terminal and
 `ALT + SUPER + A` opens the build-tree `plainroot-appearance`.
 `ALT + SUPER + 1..9` switches workspaces, `ALT + SUPER + LEFT/RIGHT` moves

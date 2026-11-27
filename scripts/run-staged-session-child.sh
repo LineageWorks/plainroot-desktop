@@ -9,7 +9,7 @@ fi
 ROOT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)"
 source "$ROOT_DIR/scripts/staged-session-environment.sh"
 source "$ROOT_DIR/scripts/staged-program.sh"
-source "$ROOT_DIR/scripts/staged-session-daemons.sh"
+source "$ROOT_DIR/scripts/session-daemons.sh"
 session_root=$1
 environment_file=$2
 launcher_pid=$3
@@ -27,12 +27,23 @@ mkdir -p "$XDG_CONFIG_HOME" "$XDG_DATA_HOME" "$XDG_CACHE_HOME" "$XDG_STATE_HOME"
 
 daemon_log_dir="$XDG_STATE_HOME/plainroot/staged-session"
 mkdir -p -- "$daemon_log_dir"
-staged_daemon_pids=()
-trap cleanup_staged_daemons EXIT
+session_daemon_selection=${PLAINROOT_STAGED_DAEMONS:-all}
+configure_session_daemon_binaries staged "$PLAINROOT_STAGED_PREFIX"
+session_daemon_pids=()
+cleanup_daemons() {
+  local status=$?
+  trap - EXIT
+  trap '' INT TERM
+  stop_session_daemons
+  exit "$status"
+}
+trap cleanup_daemons EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
 
 printf 'Staged daemon logs: %s\n' "$daemon_log_dir"
-start_staged_daemons
+export PLAINROOT_WALLPAPERD_INSTANCE_ID="staged-${session_root##*.}"
+start_selected_settingsd
+start_selected_session_daemons
 publish_staged_session_environment "$session_root" "$environment_file" "$launcher_pid"
 "${app[@]}"

@@ -16,8 +16,10 @@ wallpaperd and compositor evidence.
 - Preserve existing Git and submodule changes. Do not update repositories,
   rebuild, stage, install, or alter host services unless the user asked for that
   operation.
-- The debug script starts wallpaperd automatically. Do not launch a showcase or
-  another consumer unless the user explicitly requests it.
+- The debug script selects Settingsd and Wallpaperd by default. Use
+  `--daemons`, `--enable-daemon`, and `--disable-daemon` to change startup.
+  Do not launch a showcase or another consumer unless the user explicitly
+  requests it.
 - Keep the session nested and isolated. Do not kill host Hyprland processes or
   change the host compositor configuration to troubleshoot the nested session.
 - Stop the foreground debug-session command with Ctrl+C so its cleanup handler

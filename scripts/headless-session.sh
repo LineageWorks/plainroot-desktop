@@ -2,6 +2,9 @@
 set -Eeuo pipefail
 
 ROOT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)"
+source "$ROOT_DIR/scripts/session-daemon-options.sh"
+declare -A selected_session_daemons
+set_session_daemon_selection "${PLAINROOT_HEADLESS_DAEMONS-settingsd}"
 HYPRLAND_BIN="${HYPRLAND_BIN:-Hyprland}"
 HYPRCTL_BIN="${HYPRCTL_BIN:-hyprctl}"
 MONITOR_COUNT="${PLAINROOT_HEADLESS_MONITOR_COUNT:-1}"
@@ -11,7 +14,7 @@ APP_COMMAND=()
 
 usage() {
   cat <<EOF
-Usage: ${0##*/} [--monitors COUNT] [--mode WIDTHxHEIGHT@HZ] [--hardware-vulkan] -- APP [ARGS...]
+Usage: ${0##*/} [DAEMON OPTIONS] [--monitors COUNT] [--mode WIDTHxHEIGHT@HZ] [--hardware-vulkan] -- APP [ARGS...]
 
 Attempt to run APP in private headless Hyprland. Some Hyprland/Aquamarine
 builds still require a DRM allocator and cannot run with this isolated,
@@ -19,10 +22,16 @@ seat-free setup. Logs are retained under
 \$HOME/plainroot-debug-data/headless-sessions. Vulkan clients use lavapipe by
 default. Run through 'just headless-session' to use staged Plainroot libraries.
 EOF
+  print_session_daemon_options
+  printf 'The default is settingsd. Set PLAINROOT_HEADLESS_DAEMONS to choose a starting list.\n'
 }
 
 while (($#)); do
   case "$1" in
+    --daemons|--daemons=*|--enable-daemon|--enable-daemon=*|--disable-daemon|--disable-daemon=*)
+      apply_session_daemon_option "$@"
+      shift "$session_daemon_option_args"
+      ;;
     --monitors|-m)
       (($# >= 2)) || { usage >&2; exit 2; }
       MONITOR_COUNT="$2"; shift 2 ;;
@@ -41,6 +50,8 @@ while (($#)); do
     *) printf 'error: unknown argument: %s\n' "$1" >&2; usage >&2; exit 2 ;;
   esac
 done
+export_session_daemon_selection PLAINROOT_HEADLESS_DAEMONS
+session_daemon_selection=$PLAINROOT_HEADLESS_DAEMONS
 
 [[ "$MONITOR_COUNT" =~ ^[1-8]$ ]] || {
   printf 'error: monitor count must be an integer from 1 to 8\n' >&2; exit 2;
@@ -69,13 +80,11 @@ resolve_executable() {
 HYPRLAND_BIN="$(resolve_executable "$HYPRLAND_BIN")"
 HYPRCTL_BIN="$(resolve_executable "$HYPRCTL_BIN")"
 command -v dbus-run-session >/dev/null 2>&1 || { printf 'error: dbus-run-session is required\n' >&2; exit 1; }
+command -v gdbus >/dev/null 2>&1 || { printf 'error: gdbus is required\n' >&2; exit 1; }
 command -v python3 >/dev/null 2>&1 || { printf 'error: python3 is required\n' >&2; exit 1; }
 source "$ROOT_DIR/scripts/staged-program.sh"
 prepare_staged_program "$ROOT_DIR" "${APP_COMMAND[@]}"
 APP_COMMAND=("${staged_command[@]}")
-if [[ -x "$PLAINROOT_STAGED_PREFIX/bin/plainroot-settingsd" ]]; then
-  check_staged_libraries "$PLAINROOT_STAGED_PREFIX/bin/plainroot-settingsd"
-fi
 
 ARTIFACT_ROOT="${PLAINROOT_HEADLESS_ARTIFACT_ROOT:-$HOME/plainroot-debug-data/headless-sessions}"
 mkdir -p -- "$ARTIFACT_ROOT"
@@ -129,11 +138,14 @@ hl.config({
 })
 hl.bind("ALT + SUPER + SHIFT + Q", hl.dsp.exit())
 LUA
+write_disabled_session_activations "$RUNTIME_DIR/disabled-services"
+
 cat > "$RUNTIME_DIR/dbus-session.conf" <<EOF
 <busconfig>
   <type>session</type>
   <listen>unix:dir=$RUNTIME_DIR</listen>
   <auth>EXTERNAL</auth>
+  <servicedir>$RUNTIME_DIR/disabled-services</servicedir>
   <standard_session_servicedirs/>
   <policy context="default">
     <allow send_destination="*" eavesdrop="true"/>
@@ -146,6 +158,7 @@ EOF
   printf 'backend=Hyprland headless\nmonitor_count=%s\nmonitor_mode=%s\n' "$MONITOR_COUNT" "$MONITOR_MODE"
   printf 'software_vulkan=%s\nvulkan_icd=%s\nstaged_prefix=%s\n' \
     "$SOFTWARE_VULKAN" "${VULKAN_ICD:-system default}" "$PLAINROOT_STAGED_PREFIX"
+  printf 'daemons=%s\n' "$PLAINROOT_HEADLESS_DAEMONS"
   printf 'application='
   printf '%q ' "${APP_COMMAND[@]}"
   printf '\n'
@@ -166,13 +179,14 @@ export HYPRLAND_NO_SD_VARS=1 HYPRLAND_NO_SD_TARGET=1 HYPRLAND_NO_SD_NOTIFY=1
 export LIBSEAT_BACKEND=none AQ_NO_KMS_REQUIREMENT=1
 export AQ_DRM_DEVICES="$RUNTIME_DIR/no-physical-drm-device"
 export LIBGL_ALWAYS_SOFTWARE=1
-unset WAYLAND_DISPLAY DISPLAY HYPRLAND_INSTANCE_SIGNATURE HYPRLAND_CMD
+unset WAYLAND_DISPLAY WAYLAND_SOCKET DISPLAY HYPRLAND_INSTANCE_SIGNATURE HYPRLAND_CMD
 if ((SOFTWARE_VULKAN)); then
   export VK_ICD_FILENAMES="$VULKAN_ICD" VK_DRIVER_FILES="$VULKAN_ICD"
 fi
 
 printf 'Headless session artifacts: %s\n' "$RUN_DIR"
 printf 'Staged Plainroot prefix: %s\n' "$PLAINROOT_STAGED_PREFIX"
+printf 'Selected headless daemons: %s\n' "$PLAINROOT_HEADLESS_DAEMONS"
 printf 'Starting %s monitor(s) at %s\n' "$MONITOR_COUNT" "$MONITOR_MODE"
 set +e
 dbus-run-session --config-file="$RUNTIME_DIR/dbus-session.conf" -- \
