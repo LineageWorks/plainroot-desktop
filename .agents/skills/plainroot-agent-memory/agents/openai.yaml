@@ -1,4 +1,0 @@
-interface:
-  display_name: "Plainroot Agent Memory"
-  short_description: "Recall project decisions and handoffs safely"
-  default_prompt: "Use $plainroot-agent-memory to check for relevant PlainrootDE project context before continuing this task."

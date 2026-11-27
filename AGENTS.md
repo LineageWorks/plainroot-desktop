@@ -35,3 +35,13 @@ transcripts. Follow the
 recording and revising memory; memory writes remain explicit. If the client or
 daemon is unavailable, continue from repository sources and do not start or
 stop the daemon automatically.
+
+## Shared skills
+
+This checkout uses the [Plainroot Skills repository](https://github.com/LineageWorks/plainroot-skills).
+Initialize the `plainroot-skills` submodule in the parent development workspace.
+For a standalone desktop checkout, clone `plainroot-skills` alongside it so the
+links under `.agents/skills/` resolve.
+
+For consumer work, use the localization skill and keep English source strings
+and complete German, Russian, Arabic, and Hebrew catalogs.
