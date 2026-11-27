@@ -121,6 +121,11 @@ configure_and_build() {
     meson_args+=(-Dappearance_cli=enabled)
   elif [[ "$project" == plainroot-toolkit ]]; then
     meson_args+=(-Dbuild_showcase=true)
+  elif [[ "$project" == plainroot-terminal ]]; then
+    local backend_prefix=${PLAINROOT_TERMINAL_BACKEND_PREFIX:-$BUILD_ROOT/terminal-deps}
+    if [[ -f "$backend_prefix/lib/pkgconfig/libghostty-vt-static.pc" ]]; then
+      meson_args+=("--pkg-config-path=$LOCAL_PKGCONFIG_PATH:$backend_prefix/lib/pkgconfig")
+    fi
   elif [[ "$project" == plainroot-filechooser ]]; then
     local portal_registration="${PLAINROOT_FILECHOOSER_PORTAL_REGISTRATION:-true}"
     if [[ "$portal_registration" != true && "$portal_registration" != false ]]; then

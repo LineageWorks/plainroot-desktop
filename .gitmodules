@@ -154,3 +154,7 @@
 [submodule "plainroot-scripts"]
 	path = plainroot-scripts
 	url = https://github.com/LineageWorks/plainroot-scripts.git
+[submodule "plainroot-terminal"]
+	path = plainroot-terminal
+	url = git@github.com:LineageWorks/plainroot-terminal.git
+	branch = main

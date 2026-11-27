@@ -39,6 +39,7 @@ just run-about     # run the About application
 just run-appearance # run the appearance application
 just run-calculator # run the calculator application
 just run-editor    # run Plainroot Editor
+just run-terminal  # open the default shell in Plainroot Terminal
 just run-rss       # run the RSS and Atom reader
 just run-ctl --help # show PlainrootDE command-line client usage
 just run-billiards # build and run the large-scale Lua UI consumer
@@ -64,6 +65,10 @@ just push         # preflight and push first-party branches, then workspace pins
 Recipes are grouped by workflow. Use `just --groups` to see the categories or
 `just --group apps --list` to browse one category; groups only filter listings,
 so invoke a recipe by its usual name, such as `just run-about`.
+
+Plainroot Terminal uses libghostty-vt for terminal emulation. See the
+[Terminal build instructions](plainroot-terminal/README.md) for the optional
+development dependency and focused tests.
 
 ### Agent and automation workflow
 

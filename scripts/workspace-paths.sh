@@ -40,6 +40,7 @@ PROJECTS=(
   plainroot-cli
   plainroot-calculator
   plainroot-editor
+  plainroot-terminal
   plainroot-rss
   plainroot-billiards
   plainroot-system-monitor

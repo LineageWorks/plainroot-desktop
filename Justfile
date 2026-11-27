@@ -252,6 +252,11 @@ measure-large-document-interactions output_dir fixture actions="1000" edit_bytes
 run-editor *args: _prepare-run
     ./scripts/run-workspace.sh --locale {{quote(locale)}} "plainroot-editor/po" plainroot-editor/plainroot-editor "$@"
 
+# Open the account's default shell in a Plainroot Terminal window.
+[group("apps")]
+run-terminal: _prepare-run
+    ./scripts/run-workspace.sh --locale {{quote(locale)}} "plainroot-terminal/po" plainroot-terminal/plainroot-terminal
+
 # Run the FileChooser browser with current workspace build libraries.
 [group("apps")]
 [positional-arguments]
