@@ -131,17 +131,7 @@ configure_and_build() {
   fi
 
   printf '\n==> Configure and build %s\n' "$project"
-  if [[ -f "$build_dir/meson-private/coredata.dat" ]]; then
-    if [[ -f "$build_dir/build.ninja" ]]; then
-      meson configure "$build_dir" --clearcache "${meson_args[@]}"
-    else
-      # Meson's coredata can remain after generated backend files are removed.
-      # Reconfigure the existing tree to recreate build.ninja before compiling.
-      meson setup --reconfigure "$build_dir" "$project_dir" "${meson_args[@]}"
-    fi
-  else
-    meson setup "$build_dir" "$project_dir" "${meson_args[@]}"
-  fi
+  plainroot_meson_configure "$project_dir" "$build_dir" "${meson_args[@]}"
   meson compile -C "$build_dir" -j "$JOBS"
 
   if ((${#local_dependencies[@]})); then
@@ -184,15 +174,7 @@ configure_and_build_audio_visualizer_test() {
   done
 
   printf '\n==> Configure and build %s\n' "$project"
-  if [[ -f "$build_dir/meson-private/coredata.dat" ]]; then
-    if [[ -f "$build_dir/build.ninja" ]]; then
-      meson configure "$build_dir" --clearcache "${meson_args[@]}"
-    else
-      meson setup --reconfigure "$build_dir" "$project_dir" "${meson_args[@]}"
-    fi
-  else
-    meson setup "$build_dir" "$project_dir" "${meson_args[@]}"
-  fi
+  plainroot_meson_configure "$project_dir" "$build_dir" "${meson_args[@]}"
   meson compile -C "$build_dir" -j "$JOBS"
 
   dependency_info="$(meson introspect --dependencies "$build_dir")"
@@ -228,15 +210,7 @@ configure_and_test_validation_state_integration() {
   done
 
   printf '\n==> Configure and build %s\n' "$project"
-  if [[ -f "$build_dir/meson-private/coredata.dat" ]]; then
-    if [[ -f "$build_dir/build.ninja" ]]; then
-      meson configure "$build_dir" --clearcache "${meson_args[@]}"
-    else
-      meson setup --reconfigure "$build_dir" "$project_dir" "${meson_args[@]}"
-    fi
-  else
-    meson setup "$build_dir" "$project_dir" "${meson_args[@]}"
-  fi
+  plainroot_meson_configure "$project_dir" "$build_dir" "${meson_args[@]}"
   meson compile -C "$build_dir" -j "$JOBS"
 
   dependency_info="$(meson introspect --dependencies "$build_dir")"

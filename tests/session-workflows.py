@@ -24,8 +24,10 @@ class SessionWorkflows(unittest.TestCase):
         self.runtime.mkdir(mode=0o700)
         self.env = {
             key: value for key, value in os.environ.items()
-            if not key.startswith(("PLAINROOT_", "HYPRLAND_", "WAYLAND_", "DBUS_"))
-            and key != "DISPLAY"
+            if key == "PLAINROOT_SCRIPTS_ROOT" or (
+                not key.startswith(("PLAINROOT_", "HYPRLAND_", "WAYLAND_", "DBUS_"))
+                and key != "DISPLAY"
+            )
         }
         self.env.update(
             PATH=f'{self.programs}:{self.env["PATH"]}',

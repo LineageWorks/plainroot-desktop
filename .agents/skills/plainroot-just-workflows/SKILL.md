@@ -87,3 +87,7 @@ After changing a workflow, review the recipe graph and diff, run
 `git diff --check`, and perform only the checks required by the task and
 repository instructions. Do not run an interactive desktop or service recipe
 merely to inspect its definition.
+
+For shared Meson and locale helpers, use `plainroot-script-usage` when running
+commands and `plainroot-script-integration` when editing the consumer wrapper.
+The shared skills live in the sibling `plainroot-skills` checkout.

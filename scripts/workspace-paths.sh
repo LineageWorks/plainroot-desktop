@@ -1,5 +1,10 @@
 #!/usr/bin/env bash
 
+workspace_scripts_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
+source "$workspace_scripts_dir/shared-scripts.sh"
+workspace_meson_lib="$(plainroot_shared_script "${workspace_scripts_dir%/*}" lib/meson.sh)" || return
+source "$workspace_meson_lib"
+
 # Build order and the set of project directories allowed on runtime paths.
 PROJECTS=(
   plainroot-core
@@ -72,12 +77,5 @@ use_workspace_libraries() {
 
 # Print the first project that needs setup, with failure status when incomplete.
 workspace_first_unconfigured_project() {
-  local build_root=$1 project
-  for project in "${PROJECTS[@]}"; do
-    if [[ ! -f "$build_root/$project/meson-private/coredata.dat" ||
-          ! -f "$build_root/$project/build.ninja" ]]; then
-      printf '%s\n' "$project"
-      return 1
-    fi
-  done
+  plainroot_meson_first_unconfigured_project "$1" "${PROJECTS[@]}"
 }
