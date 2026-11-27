@@ -39,8 +39,8 @@ just run-todos    # build and run the standalone toolkit todo-list example
 just run-panel   # build workspace if needed, then run the black panel
 just run-audio-visualizer-test # run the standalone visualizer demo
 just run-staged PROGRAM [ARGS...] # build, stage, then run
-just run-staged-session PROGRAM [ARGS...] # run with the staged session daemons
-just staged-session # open a shell in a persistent staged session
+just run-staged-session [OPTIONS] PROGRAM [ARGS...] # run with the staged session daemons
+just staged-session [OPTIONS] # open a shell in a persistent staged session
 just attach-staged-session [PROGRAM [ARGS...]] # join the active staged session
 just run-staged-firefox [URL...] # open Firefox with the staged development profile
 just stop-staged-session # stop it from another terminal
@@ -134,6 +134,21 @@ With a Wayland connection, the session also starts Wallpaperd, Pluginsd, and
 the FileChooser backend. Pluginsd launches the audio visualizer worker when
 the widget is present in its layout. Open the panel manually if needed. The
 FileChooser broker routing is still opt-in through `just staged-filechooser-session`.
+
+Use `just staged-session --help` to list the daemon options. All seven are
+selected by default. Options apply from left to right:
+
+```sh
+just staged-session --disable-daemon wallpaperd --disable-daemon pluginsd
+just staged-session --daemons settingsd,notificationsd
+just staged-session --daemons none --enable-daemon networkd
+just run-staged-session --daemons settingsd -- plainroot-appearance --debug
+```
+
+Set `PLAINROOT_STAGED_DAEMONS` to choose the initial list, including `all` and
+`none`. Disabled daemons are skipped at startup and are excluded from automatic
+D-Bus activation on the private bus. `just attach-staged-session` also works with
+`--daemons none`. FileChooser routing requires `filechooser` in the selected list.
 
 The graphical daemons draw on the connected Wayland display. For a separate
 compositor, use `just debug-session` and run the staged session inside it.

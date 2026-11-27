@@ -439,8 +439,9 @@ run-staged-session *args:
 
 # Open a shell that keeps the private staged session and its daemons alive.
 [group("staged")]
-staged-session:
-    ./scripts/run-staged-session.sh bash
+[positional-arguments]
+staged-session *options:
+    ./scripts/run-staged-session.sh "$@" -- bash
 
 # Open a shell or run a command in the active staged session.
 [group("staged")]
@@ -456,8 +457,9 @@ run-staged-firefox *urls:
 
 # Open a private staged session with Plainroot selected for FileChooser tests.
 [group("staged")]
-staged-filechooser-session:
-    PLAINROOT_STAGED_FILECHOOSER=1 ./scripts/run-staged-session.sh bash
+[positional-arguments]
+staged-filechooser-session *options:
+    PLAINROOT_STAGED_FILECHOOSER=1 ./scripts/run-staged-session.sh "$@" -- bash
 
 # Launch the staged Editor directly with Plainroot FileChooser routing enabled.
 [group("staged")]

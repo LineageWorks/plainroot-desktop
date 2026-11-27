@@ -72,7 +72,7 @@ trap 'exit 143' TERM
 trap 'exit 130' INT
 
 settingsd_bin="$PLAINROOT_STAGED_PREFIX/bin/plainroot-settingsd"
-if [[ ! -x "$settingsd_bin" ]]; then
+if staged_daemon_enabled settingsd && [[ ! -x "$settingsd_bin" ]]; then
   printf 'error: staged settingsd is missing: %s\nRun just stage first.\n' \
     "$settingsd_bin" >&2
   exit 1
@@ -87,7 +87,7 @@ export XDG_CACHE_HOME="$session_root/cache"
 export XDG_STATE_HOME="$session_root/state"
 
 notificationsd_bin="$PLAINROOT_STAGED_PREFIX/bin/plainroot-notificationsd"
-if [[ -x "$notificationsd_bin" ]]; then
+if staged_daemon_enabled notificationsd && [[ -x "$notificationsd_bin" ]]; then
   notifications_mode=
   if ! staged_session_has_wayland; then
     notifications_mode=' --no-display'
@@ -150,12 +150,15 @@ EOF
   printf 'Staged Plainroot FileChooser portal is enabled for this private session.\n'
 fi
 
+write_disabled_staged_activations "$session_root/disabled-services"
+
 cat > "$session_root/dbus-session.conf" <<EOF
 <busconfig>
   <type>session</type>
   <listen>unix:dir=$session_root</listen>
   <auth>EXTERNAL</auth>
   <!-- Permit normal D-Bus activation inside this private session bus. -->
+  <servicedir>$session_root/disabled-services</servicedir>
   <standard_session_servicedirs/>
   <policy context="default">
     <allow send_destination="*" eavesdrop="true"/>
@@ -166,6 +169,7 @@ cat > "$session_root/dbus-session.conf" <<EOF
 EOF
 
 printf 'Starting staged session from %s\n' "$PLAINROOT_STAGED_PREFIX"
+printf 'Selected staged daemons: %s\n' "${PLAINROOT_STAGED_DAEMONS:-all}"
 printf 'Temporary session data: %s (removed on exit)\n' "$session_root"
 dbus-run-session --config-file="$session_root/dbus-session.conf" -- \
   "$ROOT_DIR/scripts/run-staged-session-child.sh" \

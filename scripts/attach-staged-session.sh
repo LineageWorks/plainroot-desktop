@@ -46,13 +46,12 @@ if [[ "${snapshot[0]:-}" != "$launcher_pid" ]] ||
   fail 'the staged session environment is unavailable or has changed'
 fi
 
-if ! result="$("$gdbus_bin" call --address "$DBUS_SESSION_BUS_ADDRESS" --timeout 2 \
+if ! "$gdbus_bin" call --address "$DBUS_SESSION_BUS_ADDRESS" --timeout 2 \
     --dest org.freedesktop.DBus --object-path /org/freedesktop/DBus \
-    --method org.freedesktop.DBus.NameHasOwner org.plainroot.Settingsd 2>/dev/null)" ||
-    [[ "$result" != '(true,)' ]] ||
+    --method org.freedesktop.DBus.GetId >/dev/null 2>&1 ||
     ! { IFS= read -r active_pid < "$pid_file"; } 2>/dev/null ||
     [[ "$active_pid" != "$launcher_pid" ]]; then
-  fail 'the staged Settingsd session is no longer ready'
+  fail 'the staged D-Bus session is no longer ready'
 fi
 exec {session_lock}<&-
 

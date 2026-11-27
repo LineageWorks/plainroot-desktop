@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
 
+source "$(dirname -- "${BASH_SOURCE[0]}")/staged-session-daemon-options.sh"
+
 staged_session_has_wayland() {
   local socket=${WAYLAND_DISPLAY:-wayland-0}
   [[ "$socket" == /* ]] || socket="$XDG_RUNTIME_DIR/$socket"
@@ -7,9 +9,11 @@ staged_session_has_wayland() {
 }
 
 start_staged_daemon() {
-  local executable=$1 bus_name=$2
+  local key=$1 executable=$2
   shift 2
   local name="${executable##*/}" log pid attempt response
+  local names="${staged_daemon_bus_names[$key]:-}"
+  local bus_name="${names%% *}"
   log="$daemon_log_dir/$name.log"
   check_staged_libraries "$executable" || return 1
 
@@ -43,7 +47,8 @@ start_staged_daemon() {
 }
 
 start_optional_staged_daemon() {
-  local executable=$1
+  local key=$1 executable=$2
+  staged_daemon_enabled "$key" || return 0
   if [[ ! -x "$executable" ]]; then
     printf 'Skipping %s: executable is missing from the stage\n' "${executable##*/}"
   elif ! start_staged_daemon "$@"; then
@@ -61,25 +66,31 @@ start_staged_daemons() {
     notification_args+=(--no-display)
   fi
 
-  start_staged_daemon "$bin/plainroot-settingsd" org.plainroot.Settingsd
-  start_optional_staged_daemon "$bin/plainroot-notificationsd" org.freedesktop.Notifications \
-    "${notification_args[@]}"
-  start_optional_staged_daemon "$bin/plainroot-storaged" org.plainroot.Storaged --session
+  if staged_daemon_enabled settingsd; then
+    start_staged_daemon settingsd "$bin/plainroot-settingsd"
+  fi
+  start_optional_staged_daemon notificationsd "$bin/plainroot-notificationsd" "${notification_args[@]}"
+  start_optional_staged_daemon storaged "$bin/plainroot-storaged" --session
 
-  # Give Networkd its own mountpoint root. Both bus connections still use
-  # DBUS_SESSION_BUS_ADDRESS from dbus-run-session.
-  mkdir -m 700 -- "$session_root/network-runtime"
-  XDG_RUNTIME_DIR="$session_root/network-runtime" \
-    start_optional_staged_daemon "$bin/plainroot-networkd" org.plainroot.Networkd
+  if staged_daemon_enabled networkd; then
+    # Both Networkd bus connections still use the private D-Bus address.
+    mkdir -m 700 -- "$session_root/network-runtime"
+    XDG_RUNTIME_DIR="$session_root/network-runtime" \
+      start_optional_staged_daemon networkd "$bin/plainroot-networkd"
+  fi
 
+  export PLAINROOT_WALLPAPERD_INSTANCE_ID="staged-${session_root##*.}"
   if [[ "$has_wayland" == true ]]; then
-    export PLAINROOT_WALLPAPERD_INSTANCE_ID="staged-${session_root##*.}"
-    start_optional_staged_daemon "$bin/plainroot-wallpaperd" '' --run
-    start_optional_staged_daemon "$bin/plainroot-pluginsd" org.plainroot.Plugins --run
-    start_optional_staged_daemon "$PLAINROOT_STAGED_PREFIX/libexec/plainroot-filechooser-portal" \
-      org.freedesktop.impl.portal.desktop.plainroot
+    start_optional_staged_daemon wallpaperd "$bin/plainroot-wallpaperd" --run
+    start_optional_staged_daemon pluginsd "$bin/plainroot-pluginsd" --run
+    start_optional_staged_daemon filechooser "$PLAINROOT_STAGED_PREFIX/libexec/plainroot-filechooser-portal"
   else
-    printf 'No Wayland socket; skipping Wallpaperd, Pluginsd, and FileChooser\n'
+    local key
+    for key in wallpaperd pluginsd filechooser; do
+      if staged_daemon_enabled "$key"; then
+        printf 'Skipping %s: no Wayland socket\n' "$key"
+      fi
+    done
   fi
 }
 
