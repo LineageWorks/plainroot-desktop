@@ -13,10 +13,10 @@ cd plainroot-desktop
 
 Components tracked as submodules can also be cloned and developed independently.
 
-Workspace recipes use a sibling `plainroot-scripts` checkout. Initialize it
-from the parent development workspace with `git submodule update --init plainroot-scripts`.
-For a standalone desktop checkout, place the shared checkout alongside it or
-set `PLAINROOT_SCRIPTS_ROOT` to its location.
+Workspace recipes use the pinned `plainroot-scripts/` submodule. The recursive
+clone above initializes it. In an existing clone, run
+`git submodule update --init plainroot-scripts` from the Desktop root.
+Set `PLAINROOT_SCRIPTS_ROOT` to use another checkout for development.
 
 ## Tasks
 

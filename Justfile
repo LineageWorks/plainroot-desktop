@@ -3,6 +3,7 @@ set shell := ["bash", "-euo", "pipefail", "-c"]
 # Locale selector for localized consumer apps. Defaults to English; use
 # `just --set locale system run-showcase` to follow the session locale.
 locale := "en"
+shared_scripts := env_var_or_default("PLAINROOT_SCRIPTS_ROOT", "plainroot-scripts")
 
 [group("help")]
 default:
@@ -194,7 +195,7 @@ debug-record *args:
 # Prepare the uninstalled workspace dependencies before launching a build-tree
 # executable. Set PLAINROOT_REBUILD=0 to reuse the current build.
 _prepare-run:
-    ./scripts/update-repos-if-requested.sh
+    {{quote(shared_scripts / "bin/update-repos-if-requested")}} .
     ./scripts/workspace.sh build-if-needed
 
 # Run an application executable from the workspace build tree.
@@ -522,9 +523,9 @@ update:
 # Show submodule pins, worktree changes, and configured upstream status.
 [group("repos")]
 status:
-    ./scripts/workspace-repos.sh status
+    {{quote(shared_scripts / "bin/workspace-repos")}} . status
 
 # Preflight first-party branches, then push components before publishing pins.
 [group("repos")]
 push:
-    ./scripts/workspace-repos.sh push
+    {{quote(shared_scripts / "bin/workspace-repos")}} . push plainroot-scripts

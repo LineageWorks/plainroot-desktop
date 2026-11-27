@@ -4,6 +4,7 @@ set -Eeuo pipefail
 ROOT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)"
 source "$ROOT_DIR/scripts/host-uri-opener.sh"
 source "$ROOT_DIR/scripts/staged-program.sh"
+source "$ROOT_DIR/scripts/shared-scripts.sh"
 capture_host_uri_opener
 STAGE_ROOT="${PLAINROOT_STAGE_ROOT:-$ROOT_DIR/.stage}"
 PREFIX="${PLAINROOT_PREFIX:-/usr}"
@@ -26,7 +27,8 @@ if [[ "${PLAINROOT_SESSION_EXISTING_ONLY:-0}" == 1 ]]; then
   PLAINROOT_STAGE=0
   unset PLAINROOT_SESSION_EXISTING_ONLY
 else
-  "$ROOT_DIR/scripts/update-repos-if-requested.sh"
+  update_repos="$(plainroot_shared_script "$ROOT_DIR" bin/update-repos-if-requested)"
+  "$update_repos" "$ROOT_DIR"
   printf '==> Preparing the workspace build\n'
   "$ROOT_DIR/scripts/workspace.sh" build-if-needed
 fi

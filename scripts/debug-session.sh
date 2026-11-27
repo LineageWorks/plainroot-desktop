@@ -341,7 +341,8 @@ for command_name in dbus-run-session dbus-update-activation-environment gdbus hy
   fi
 done
 if ((prepare_workspace && !session_existing_only)); then
-  "$ROOT_DIR/scripts/update-repos-if-requested.sh"
+  update_repos="$(plainroot_shared_script "$ROOT_DIR" bin/update-repos-if-requested)"
+  "$update_repos" "$ROOT_DIR"
   "$ROOT_DIR/scripts/workspace.sh" build-if-needed
 fi
 if ((${#DEBUG_APP_COMMAND[@]})); then
