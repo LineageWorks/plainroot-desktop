@@ -16,6 +16,8 @@ stage_outputs() (
         "$staged_prefix" == "$ROOT_DIR" ||
         "$ROOT_DIR" == "$staged_prefix/"* || "$BUILD_ROOT" == "$staged_prefix" ||
         "$BUILD_ROOT" == "$staged_prefix/"* ||
+        "$API_BUILD_ROOT" == "$staged_prefix" ||
+        "$API_BUILD_ROOT" == "$staged_prefix/"* ||
         "$staged_prefix" != "$(realpath -m -- "$staged_prefix")" ||
         "$staged_panel" != "$(realpath -m -- "$staged_panel")" ]]; then
     printf 'error: stage paths overlap workspace files or follow a symlink: %s\n' "$staged_prefix" >&2
@@ -56,13 +58,13 @@ stage_outputs() (
   trap 'exit 130' INT
   trap 'exit 143' TERM
 
-  for project in "${PROJECTS[@]}"; do
-    if [[ "$project" == plainroot-billiards ]]; then
-      printf '\n==> Excluding %s from the default desktop stage\n' "$project"
-      continue
-    fi
+  for project in "${STAGE_PROJECTS[@]}"; do
     printf '\n==> Stage %s under %s\n' "$project" "$stage_root"
-    meson install -C "$BUILD_ROOT/$project" --no-rebuild --destdir "$install_root/payload"
+    if [[ -d "$API_BUILD_ROOT/$project" ]]; then
+      meson install -C "$API_BUILD_ROOT/$project" --no-rebuild --destdir "$install_root/payload"
+    else
+      meson install -C "$BUILD_ROOT/$project" --no-rebuild --destdir "$install_root/payload"
+    fi
   done
   if [[ ! -x "$incoming_prefix/bin/plainroot-settingsd" ||
         ! -f "$install_root/payload/etc/plainroot/panels.lua" ]]; then

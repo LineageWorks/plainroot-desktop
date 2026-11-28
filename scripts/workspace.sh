@@ -7,71 +7,49 @@ BUILD_ROOT="$(workspace_build_root "$ROOT_DIR")"
 STAGE_ROOT="${PLAINROOT_STAGE_ROOT:-$ROOT_DIR/.stage}"
 PREFIX="${PLAINROOT_PREFIX:-/usr}"
 BUILD_TYPE="${PLAINROOT_BUILD_TYPE:-debugoptimized}"
-MD4C_SOURCE_DIR="$ROOT_DIR/third_party/md4c"
-MCU_SOURCE_DIR="$ROOT_DIR/third_party/material-color-utilities"
+BUILD_TESTS="${PLAINROOT_BUILD_TESTS:-false}"
+PLAINROOT_REBUILD="${PLAINROOT_REBUILD:-1}"
 
 usage() {
-  printf 'Usage: %s {build|build-if-needed|build-audio-visualizer-test|test|stage|stage-only}\n' "${0##*/}"
+  printf 'Usage: %s {build|build-if-needed|build-project PROJECT|test|stage|stage-only}\n' "${0##*/}"
 }
 
-if (($# != 1)); then
-  usage >&2
-  exit 2
-fi
-
-ACTION="$1"
+if (($# < 1 || $# > 2)); then usage >&2; exit 2; fi
+ACTION=$1
+PROJECT_ARG=${2:-}
 case "$ACTION" in
-  build|build-if-needed|build-audio-visualizer-test|test|stage|stage-only) ;;
+  build|build-if-needed|test|stage|stage-only) (($# == 1)) || { usage >&2; exit 2; } ;;
+  build-project) (($# == 2)) || { usage >&2; exit 2; } ;;
   *) usage >&2; exit 2 ;;
 esac
+[[ "$PLAINROOT_REBUILD" == 0 || "$PLAINROOT_REBUILD" == 1 ]] || {
+  printf 'error: PLAINROOT_REBUILD must be 0 or 1\n' >&2; exit 2;
+}
+[[ "$BUILD_TESTS" == true || "$BUILD_TESTS" == false ]] || {
+  printf 'error: PLAINROOT_BUILD_TESTS must be true or false\n' >&2; exit 2;
+}
+[[ "$ACTION" != test ]] || BUILD_TESTS=true
 
-PLAINROOT_REBUILD="${PLAINROOT_REBUILD:-1}"
-if [[ "$PLAINROOT_REBUILD" != "0" && "$PLAINROOT_REBUILD" != "1" ]]; then
-  printf 'error: PLAINROOT_REBUILD must be 0 or 1\n' >&2
-  exit 2
-fi
+JOBS="${PLAINROOT_BUILD_JOBS:-$(getconf _NPROCESSORS_ONLN 2>/dev/null || printf '2')}"
+[[ "$JOBS" =~ ^[1-9][0-9]*$ ]] || {
+  printf 'error: PLAINROOT_BUILD_JOBS must be a positive integer\n' >&2; exit 2;
+}
+[[ "$STAGE_ROOT" == /* ]] || STAGE_ROOT="$ROOT_DIR/$STAGE_ROOT"
+[[ -n "$STAGE_ROOT" && "$STAGE_ROOT" != / ]] || {
+  printf 'error: refusing unsafe stage root: %s\n' "$STAGE_ROOT" >&2; exit 2;
+}
 
-BUILD_TESTS=${PLAINROOT_BUILD_TESTS:-false}
-if [[ "$BUILD_TESTS" != true && "$BUILD_TESTS" != false ]]; then
-  printf 'error: PLAINROOT_BUILD_TESTS must be true or false\n' >&2
-  exit 2
-fi
-if [[ "$ACTION" == test ]]; then BUILD_TESTS=true; fi
-
-if [[ "$STAGE_ROOT" != /* ]]; then
-  STAGE_ROOT="$ROOT_DIR/$STAGE_ROOT"
-fi
-
-for path in "$BUILD_ROOT" "$STAGE_ROOT"; do
-  if [[ "$path" == / || -z "$path" ]]; then
-    printf 'error: refusing unsafe build/stage path: %s\n' "$path" >&2
-    exit 2
-  fi
-done
-
-if ! command -v meson >/dev/null 2>&1; then
-  printf 'error: Meson is required but was not found in PATH\n' >&2
-  exit 1
-fi
-
-if [[ -n "${PLAINROOT_BUILD_JOBS:-}" ]]; then
-  JOBS="$PLAINROOT_BUILD_JOBS"
-else
-  JOBS="$(getconf _NPROCESSORS_ONLN 2>/dev/null || printf '2')"
-fi
-if [[ ! "$JOBS" =~ ^[1-9][0-9]*$ ]]; then
-  printf 'error: PLAINROOT_BUILD_JOBS must be a positive integer\n' >&2
-  exit 2
+if [[ "$ACTION" == build-project ]]; then
+  case " ${PROJECTS[*]} " in *" $PROJECT_ARG "*) ;; *) printf 'error: unknown Desktop project: %s\n' "$PROJECT_ARG" >&2; exit 2 ;; esac
 fi
 
 LOCAL_PKGCONFIG_PATH=""
-for project in "${PROJECTS[@]}"; do
-  pc_dir="$BUILD_ROOT/$project/meson-uninstalled"
-  LOCAL_PKGCONFIG_PATH+="${LOCAL_PKGCONFIG_PATH:+:}$pc_dir"
+for project in "${API_PROJECTS[@]}"; do
+  LOCAL_PKGCONFIG_PATH+="${LOCAL_PKGCONFIG_PATH:+:}$API_BUILD_ROOT/$project/meson-uninstalled"
 done
-# Keep caller-provided pkg-config paths out of workspace builds. Meson still
-# searches its platform paths for system dependencies, after these build-tree
-# package directories.
+for project in "${PROJECTS[@]}"; do
+  LOCAL_PKGCONFIG_PATH+="${LOCAL_PKGCONFIG_PATH:+:}$BUILD_ROOT/$project/meson-uninstalled"
+done
 export PKG_CONFIG_PATH="$LOCAL_PKGCONFIG_PATH"
 
 workspace_dependency_project() {
@@ -92,257 +70,137 @@ has_build_tests_option() {
   [[ -f "$options_file" ]] && grep -q "^option('build_tests'," "$options_file"
 }
 
+ensure_api_build() {
+  [[ -x "$API_ROOT/scripts/workspace.sh" ]] || {
+    printf 'error: plainroot-api workspace is missing: %s\n' "$API_ROOT" >&2; exit 1;
+  }
+  printf '\n==> Prepare API dependencies from %s\n' "$API_ROOT"
+  PLAINROOT_BUILD_ROOT="$API_BUILD_ROOT" \
+    PLAINROOT_BUILD_TESTS=false \
+    "$API_ROOT/scripts/workspace.sh" build-if-needed
+}
+
 configure_and_build() {
-  local project="$1"
-  local project_dir="$ROOT_DIR/$project"
-  local build_dir="$BUILD_ROOT/$project"
-  local meson_args=(
-    --prefix "$PREFIX"
-    --buildtype "$BUILD_TYPE"
-    --pkg-config-path "$LOCAL_PKGCONFIG_PATH"
-  )
-  local -a local_dependencies=()
-  local dependency workspace_project
+  local project=$1 project_dir="$ROOT_DIR/$1" build_dir="$BUILD_ROOT/$1"
+  local dependency workspace_project package_path dependency_info expected_build_dir
+  local -a dependencies=() meson_args=(--prefix "$PREFIX" --buildtype "$BUILD_TYPE" --pkg-config-path "$LOCAL_PKGCONFIG_PATH")
 
-  if [[ ! -f "$project_dir/meson.build" ]]; then
-    printf 'error: missing Meson project: %s\n' "$project_dir" >&2
-    exit 1
-  fi
-  mapfile -t local_dependencies < <(
-    sed -nE "s/.*dependency\\(['\"](plainroot-[[:alnum:]-]+)['\"].*/\\1/p" \
-      "$project_dir/meson.build" | sort -u
-  )
-  for dependency in "${local_dependencies[@]}"; do
+  [[ -f "$project_dir/meson.build" ]] || {
+    printf 'error: missing Meson project: %s\n' "$project_dir" >&2; exit 1;
+  }
+  mapfile -t dependencies < <(sed -nE "s/.*dependency\\(['\"](plainroot-[[:alnum:]-]+)['\"].*/\\1/p" "$project_dir/meson.build" | sort -u)
+  for dependency in "${dependencies[@]}"; do
     workspace_project="$(workspace_dependency_project "$dependency")"
-    local pc_file="$BUILD_ROOT/$workspace_project/meson-uninstalled/$dependency-uninstalled.pc"
-    if [[ ! -f "$pc_file" ]]; then
-      printf 'error: %s requires %s from the workspace build, but its uninstalled package is missing: %s\n' \
-        "$project" "$dependency" "$pc_file" >&2
-      exit 1
+    package_path="$API_BUILD_ROOT/$workspace_project/meson-uninstalled/$dependency-uninstalled.pc"
+    if [[ ! -f "$package_path" ]]; then
+      package_path="$BUILD_ROOT/$workspace_project/meson-uninstalled/$dependency-uninstalled.pc"
     fi
+    [[ -f "$package_path" ]] || {
+      printf 'error: %s requires %s, but the workspace package is missing: %s\n' "$project" "$dependency" "$package_path" >&2
+      exit 1
+    }
   done
-  if [[ "$project" == plainroot-ui-mdviewer ]]; then
-    meson_args+=("-Dmd4c_source_dir=$MD4C_SOURCE_DIR")
-  elif [[ "$project" == plainroot-appearance ]]; then
-    if [[ ! -f "$MCU_SOURCE_DIR/LICENSE" ]]; then
-      printf 'error: Material Color Utilities source is missing: %s\n' "$MCU_SOURCE_DIR" >&2
-      printf 'Initialize it with: git submodule update --init third_party/material-color-utilities\n' >&2
-      exit 1
-    fi
-    meson_args+=("-Dmaterial_color_utilities_source_dir=$MCU_SOURCE_DIR")
-  elif [[ "$project" == plainroot-cli ]]; then
-    meson_args+=(-Dappearance_cli=enabled)
-  elif [[ "$project" == plainroot-toolkit ]]; then
-    meson_args+=(-Dbuild_showcase=true)
-  elif [[ "$project" == plainroot-terminal ]]; then
-    local backend_prefix=${PLAINROOT_TERMINAL_BACKEND_PREFIX:-$BUILD_ROOT/terminal-deps}
-    if [[ -f "$backend_prefix/lib/pkgconfig/libghostty-vt-static.pc" ]]; then
-      meson_args+=("--pkg-config-path=$LOCAL_PKGCONFIG_PATH:$backend_prefix/lib/pkgconfig")
-    fi
-  elif [[ "$project" == plainroot-filechooser ]]; then
-    local portal_registration="${PLAINROOT_FILECHOOSER_PORTAL_REGISTRATION:-true}"
-    if [[ "$portal_registration" != true && "$portal_registration" != false ]]; then
-      printf 'error: PLAINROOT_FILECHOOSER_PORTAL_REGISTRATION must be true or false\n' >&2
-      exit 2
-    fi
-    meson_args+=("-Dportal_registration=$portal_registration")
-  fi
 
-  if has_build_tests_option "$project_dir"; then
-    meson_args+=("-Dbuild_tests=$BUILD_TESTS")
-  fi
+  case "$project" in
+    plainroot-appearance)
+      local mcu_source_dir="$ROOT_DIR/third_party/material-color-utilities"
+      [[ -f "$mcu_source_dir/LICENSE" ]] || {
+        printf 'error: Material Color Utilities source is missing: %s\n' "$mcu_source_dir" >&2; exit 1;
+      }
+      meson_args+=("-Dmaterial_color_utilities_source_dir=$mcu_source_dir") ;;
+    plainroot-cli) meson_args+=(-Dappearance_cli=enabled) ;;
+    plainroot-filechooser)
+      local portal_registration="${PLAINROOT_FILECHOOSER_PORTAL_REGISTRATION:-true}"
+      [[ "$portal_registration" == true || "$portal_registration" == false ]] || {
+        printf 'error: PLAINROOT_FILECHOOSER_PORTAL_REGISTRATION must be true or false\n' >&2; exit 2;
+      }
+      meson_args+=("-Dportal_registration=$portal_registration") ;;
+  esac
+  if has_build_tests_option "$project_dir"; then meson_args+=("-Dbuild_tests=$BUILD_TESTS"); fi
 
   printf '\n==> Configure and build %s\n' "$project"
   plainroot_meson_configure "$project_dir" "$build_dir" "${meson_args[@]}"
   meson compile -C "$build_dir" -j "$JOBS"
 
-  if ((${#local_dependencies[@]})); then
-    local dependency_info expected_build_dir
+  if ((${#dependencies[@]})); then
     dependency_info="$(meson introspect --dependencies "$build_dir")"
-    for dependency in "${local_dependencies[@]}"; do
+    for dependency in "${dependencies[@]}"; do
       workspace_project="$(workspace_dependency_project "$dependency")"
-      expected_build_dir="$(cd -- "$BUILD_ROOT/$workspace_project" && pwd -P)"
-      if ! grep -Fq "$expected_build_dir/" <<<"$dependency_info"; then
-        printf 'error: %s did not resolve %s from its workspace build directory: %s\n' \
-          "$project" "$dependency" "$expected_build_dir" >&2
-        exit 1
+      if [[ -d "$API_BUILD_ROOT/$workspace_project" ]]; then
+        expected_build_dir="$API_BUILD_ROOT/$workspace_project"
+      else
+        expected_build_dir="$BUILD_ROOT/$workspace_project"
       fi
+      expected_build_dir="$(cd -- "$expected_build_dir" && pwd -P)"
+      grep -Fq "$expected_build_dir/" <<<"$dependency_info" || {
+        printf 'error: %s did not resolve %s from the expected build %s\n' "$project" "$dependency" "$expected_build_dir" >&2
+        exit 1
+      }
     done
   fi
 }
 
-configure_and_build_audio_visualizer_test() {
-  local project='plainroot-audio-visualizer-test'
-  local project_dir="$ROOT_DIR/plainroot-audio-visualizer/examples/audio-visualizer-test"
-  local build_dir="$BUILD_ROOT/$project"
-  local meson_args=(
-    --prefix "$PREFIX"
-    --buildtype "$BUILD_TYPE"
-    --pkg-config-path "$LOCAL_PKGCONFIG_PATH"
-  )
-  local dependency dependency_info expected_build_dir
-
-  if [[ ! -f "$project_dir/meson.build" ]]; then
-    printf 'error: missing audio visualizer test app: %s\n' "$project_dir" >&2
-    exit 1
-  fi
-  for dependency in plainroot-audio plainroot-audio-visualizer plainroot-toolkit plainroot-ui; do
-    local pc_file="$BUILD_ROOT/$dependency/meson-uninstalled/$dependency-uninstalled.pc"
-    if [[ ! -f "$pc_file" ]]; then
-      printf 'error: %s requires the workspace build of %s; missing %s\n' \
-        "$project" "$dependency" "$pc_file" >&2
-      exit 1
-    fi
-  done
-
-  meson_args+=("-Dbuild_tests=$BUILD_TESTS")
-
-  printf '\n==> Configure and build %s\n' "$project"
-  plainroot_meson_configure "$project_dir" "$build_dir" "${meson_args[@]}"
-  meson compile -C "$build_dir" -j "$JOBS"
-
-  dependency_info="$(meson introspect --dependencies "$build_dir")"
-  for dependency in plainroot-audio plainroot-audio-visualizer plainroot-toolkit plainroot-ui; do
-    expected_build_dir="$(cd -- "$BUILD_ROOT/$dependency" && pwd -P)"
-    if ! grep -Fq "$expected_build_dir/" <<<"$dependency_info"; then
-      printf 'error: %s did not resolve %s from its workspace build directory: %s\n' \
-        "$project" "$dependency" "$expected_build_dir" >&2
-      exit 1
-    fi
-  done
-}
-
-configure_and_test_validation_state_integration() {
-  local project='plainroot-validation-state-integration'
-  local project_dir="$ROOT_DIR/plainroot-validation/examples/state-integration"
-  local build_dir="$BUILD_ROOT/$project"
-  local workspace_library_path="${1:?workspace library path is required}"
-  local meson_args=(
-    --prefix "$PREFIX"
-    --buildtype "$BUILD_TYPE"
-    --pkg-config-path "$LOCAL_PKGCONFIG_PATH"
-  )
-  local dependency pc_file dependency_info expected_build_dir
-
-  for dependency in plainroot-state plainroot-validation; do
-    pc_file="$BUILD_ROOT/$dependency/meson-uninstalled/$dependency-uninstalled.pc"
-    if [[ ! -f "$pc_file" ]]; then
-      printf 'error: validation state integration requires the workspace build of %s; missing %s\n' \
-        "$dependency" "$pc_file" >&2
-      exit 1
-    fi
-  done
-
-  printf '\n==> Configure and build %s\n' "$project"
-  plainroot_meson_configure "$project_dir" "$build_dir" "${meson_args[@]}"
-  meson compile -C "$build_dir" -j "$JOBS"
-
-  dependency_info="$(meson introspect --dependencies "$build_dir")"
-  for dependency in plainroot-state plainroot-validation; do
-    expected_build_dir="$(cd -- "$BUILD_ROOT/$dependency" && pwd -P)"
-    if ! grep -Fq "$expected_build_dir/" <<<"$dependency_info"; then
-      printf 'error: %s did not resolve %s from its workspace build directory: %s\n' \
-        "$project" "$dependency" "$expected_build_dir" >&2
-      exit 1
-    fi
-  done
-
-  printf '\n==> Test %s\n' "$project"
-  env LD_LIBRARY_PATH="$workspace_library_path" \
-    meson test -C "$build_dir" --print-errorlogs
-}
-
 build_all() {
-  for project in "${PROJECTS[@]}"; do
-    configure_and_build "$project"
-  done
-}
-
-test_all() {
-  if [[ "$PLAINROOT_REBUILD" == "1" ]] || ! build_tree_exists; then
-    build_all
-  else
-    printf '\n==> Reusing existing workspace build (PLAINROOT_REBUILD=0)\n'
-  fi
-  local WORKSPACE_LIBRARY_PATH=""
-  WORKSPACE_LIBRARY_PATH="$(workspace_library_path "$BUILD_ROOT")"
-  if [[ -z "$WORKSPACE_LIBRARY_PATH" ]]; then
-    printf 'error: no configured workspace library directories were found\n' >&2
-    exit 1
-  fi
-  local project stage_result final_status=0 log_dir
-  local -a summary=()
-  for project in "${PROJECTS[@]}"; do
-    printf '\n==> Test %s\n' "$project"
-    log_dir="$BUILD_ROOT/$project/meson-logs"
-    if [[ -f "$BUILD_ROOT/$project/meson-info/intro-tests.json" ]] &&
-        [[ $(<"$BUILD_ROOT/$project/meson-info/intro-tests.json") =~ ^[[:space:]]*\[[[:space:]]*\][[:space:]]*$ ]]; then
-      stage_result=skipped-no-tests
-    elif env LD_LIBRARY_PATH="$WORKSPACE_LIBRARY_PATH" \
-        meson test --no-rebuild -C "$BUILD_ROOT/$project" --print-errorlogs; then
-      stage_result=passed
-    else
-      stage_result=failed
-      final_status=1
-    fi
-    summary+=("$stage_result  $project  ($log_dir)")
-  done
-  # Keep the integration build in an errexit-enabled subshell, even when its
-  # failure is collected and the final runtime audit still needs to run.
-  set +e
-  (set -e; configure_and_test_validation_state_integration "$WORKSPACE_LIBRARY_PATH")
-  stage_result=$?
-  set -e
-  if ((stage_result)); then
-    final_status=1
-    summary+=("failed  plainroot-validation-state-integration  ($BUILD_ROOT/plainroot-validation-state-integration/meson-logs)")
-  else
-    summary+=("passed  plainroot-validation-state-integration  ($BUILD_ROOT/plainroot-validation-state-integration/meson-logs)")
-  fi
-  if "$ROOT_DIR/scripts/check-no-gio-runtime.sh" "$BUILD_ROOT" "$STAGE_ROOT"; then
-    summary+=("passed  no-GIO runtime audit")
-  else
-    final_status=1
-    summary+=("failed  no-GIO runtime audit")
-  fi
-  printf '\n==> Test summary\n'
-  printf '%s\n' "${summary[@]}"
-  return "$final_status"
-}
-
-source "$ROOT_DIR/scripts/stage-workspace.sh"
-
-stage_all() {
-  if [[ "$PLAINROOT_REBUILD" == "1" ]] || ! build_tree_exists; then
-    build_all
-  else
-    printf '\n==> Reusing existing workspace build (PLAINROOT_REBUILD=0)\n'
-  fi
-  stage_outputs
+  ensure_api_build
+  for project in "${PROJECTS[@]}"; do configure_and_build "$project"; done
 }
 
 build_tree_exists() {
   local project
   if ! project="$(workspace_first_unconfigured_project "$BUILD_ROOT")"; then
-    printf '==> Build tree is incomplete: %s needs Meson setup\n' "$project"
+    printf '==> Desktop build tree is incomplete: %s needs Meson setup\n' "$project"
     return 1
   fi
 }
 
-printf 'Workspace: %s\nBuild tree: %s\nPrefix: %s\n' \
-  "$ROOT_DIR" "$BUILD_ROOT" "$PREFIX"
-printf 'Parallel jobs: %s\n' "$JOBS"
+prepare_build() {
+  ensure_api_build
+  if [[ "$PLAINROOT_REBUILD" == 1 ]] || ! build_tree_exists; then
+    for project in "${PROJECTS[@]}"; do configure_and_build "$project"; done
+  else
+    printf '==> Reusing existing Desktop build (PLAINROOT_REBUILD=0)\n'
+  fi
+}
 
+test_all() {
+  prepare_build
+  local library_path project status=0
+  local -a summary=()
+  library_path="$(workspace_library_path "$BUILD_ROOT")"
+  for project in "${PROJECTS[@]}"; do
+    printf '\n==> Test %s\n' "$project"
+    if env LD_LIBRARY_PATH="$library_path" meson test --no-rebuild -C "$BUILD_ROOT/$project" --print-errorlogs; then
+      summary+=("passed  $project  ($BUILD_ROOT/$project/meson-logs)")
+    else
+      status=1
+      summary+=("failed  $project  ($BUILD_ROOT/$project/meson-logs)")
+    fi
+  done
+  if "$ROOT_DIR/scripts/check-no-gio-runtime.sh" "$BUILD_ROOT" "$STAGE_ROOT"; then
+    summary+=("passed  no-GIO runtime audit")
+  else
+    status=1
+    summary+=("failed  no-GIO runtime audit")
+  fi
+  printf '\n==> Test summary\n%s\n' "${summary[@]}"
+  return "$status"
+}
+
+source "$ROOT_DIR/scripts/stage-workspace.sh"
+
+stage_all() {
+  prepare_build
+  stage_outputs
+}
+
+printf 'Desktop root: %s\nBuild tree: %s\nAPI root: %s\nPrefix: %s\n' "$ROOT_DIR" "$BUILD_ROOT" "$API_ROOT" "$PREFIX"
+printf 'Parallel jobs: %s\n' "${PLAINROOT_BUILD_JOBS:-$(getconf _NPROCESSORS_ONLN 2>/dev/null || printf '2')}"
 case "$ACTION" in
   build) build_all ;;
-  build-if-needed)
-    if [[ "$PLAINROOT_REBUILD" == "1" ]] || ! build_tree_exists; then
-      build_all
-    else
-      printf '\n==> Reusing existing workspace build (PLAINROOT_REBUILD=0)\n'
-    fi
-    ;;
-  build-audio-visualizer-test) configure_and_build_audio_visualizer_test ;;
+  build-if-needed) prepare_build ;;
+  build-project)
+    ensure_api_build
+    configure_and_build "$PROJECT_ARG" ;;
   test) test_all ;;
   stage) stage_all ;;
   stage-only) stage_outputs ;;

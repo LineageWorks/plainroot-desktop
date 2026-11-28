@@ -1,14 +1,26 @@
 # plainroot-desktop
 
-`plainroot-desktop` contains PlainrootDE's workspace tooling and the Plainroot
-RSS application. It pins the independently maintained components as Git
-submodules and provides workspace tasks with `just`.
+`plainroot-desktop` owns PlainrootDE services, system applications, session
+tools, and the default desktop stage. Reusable libraries live in the sibling
+`plainroot-api` root. Calculator, Editor, RSS, and Terminal live in
+`plainroot-desktop-consumers`; Billiards lives in
+`plainroot-desktop-consumers-extra`.
 
 ## Checkout
 
 ```sh
 git clone --recurse-submodules git@github.com:LineageWorks/plainroot-desktop.git
 cd plainroot-desktop
+```
+
+The API root is required beside Desktop. Consumer roots are separate checkouts
+and are needed when reviewing their applications or launching them from the
+debug session:
+
+```sh
+git clone --recurse-submodules git@github.com:LineageWorks/plainroot-api.git ../plainroot-api
+git clone --recurse-submodules git@github.com:LineageWorks/plainroot-desktop-consumers.git ../plainroot-desktop-consumers
+git clone --recurse-submodules git@github.com:LineageWorks/plainroot-desktop-consumers-extra.git ../plainroot-desktop-consumers-extra
 ```
 
 Components tracked as submodules can also be cloned and developed independently.
@@ -22,7 +34,7 @@ Set `PLAINROOT_SCRIPTS_ROOT` to use another checkout for development.
 
 ```sh
 just              # list available tasks
-just build        # build workspace applications and libraries
+just build        # build Desktop-owned projects and API dependencies
 just build-tests  # also compile test binaries
 just test         # prepare the workspace and report each project's test result
 just test-list PROJECT [--json] # list tests from the existing Meson build
@@ -38,20 +50,12 @@ just debug-screenshot --session RUN_ID MONITOR [DELAY_SECONDS]
 just debug-record --session RUN_ID MONITOR
 just run-about     # run the About application
 just run-appearance # run the appearance application
-just run-calculator # run the calculator application
-just run-editor    # run Plainroot Editor
-just run-terminal  # open the default shell in Plainroot Terminal
-just run-rss       # run the RSS and Atom reader
 just run-ctl --help # show PlainrootDE command-line client usage
-just run-billiards # build and run the large-scale Lua UI consumer
 just run-settingsd # run the settings service in the foreground
 just run-wallpaperd [ARGS...] # run wallpaperd with the supplied options
 just run-pluginsd --run # run the desktop Clock, Weather, and Sound Visualizer widgets
 just run-visualizer-overlay # run the separate audio overlay from plainroot-plugins
-just run-showcase # build workspace if needed, then run from the build tree
-just run-todos    # build and run the standalone toolkit todo-list example
 just run-panel   # build workspace if needed, then run the black panel
-just run-audio-visualizer-test # run the standalone visualizer demo
 just run-staged PROGRAM [ARGS...] # build, stage, then run
 just run-staged-session [OPTIONS] PROGRAM [ARGS...] # run with the staged session daemons
 just staged-session [OPTIONS] # open a shell in a persistent staged session
@@ -67,9 +71,11 @@ Recipes are grouped by workflow. Use `just --groups` to see the categories or
 `just --group apps --list` to browse one category; groups only filter listings,
 so invoke a recipe by its usual name, such as `just run-about`.
 
-Plainroot Terminal uses libghostty-vt for terminal emulation. See the
-[Terminal build instructions](plainroot-terminal/README.md) for the optional
-development dependency and focused tests.
+Consumer application build and run recipes live in the
+[`plainroot-desktop-consumers`](../plainroot-desktop-consumers/README.md) root.
+The separate [`plainroot-desktop-consumers-extra`](../plainroot-desktop-consumers-extra/README.md)
+root owns Billiards. Plainroot Terminal uses libghostty-vt; see its build
+instructions in the Consumers checkout.
 
 ### Agent and automation workflow
 
@@ -100,30 +106,38 @@ to `$HOME/plainroot-debug-data/sessions` and can be isolated with
 `$HOME/plainroot-debug-data/headless-sessions` directory. Set
 `PLAINROOT_HEADLESS_ARTIFACT_ROOT` to choose another one.
 
-For a focused change, prepare test binaries with `just build-tests`, then use
-`just test-list plainroot-ui` and
-`just test-project plainroot-ui "UI layout containers"`. The focused runner
-uses the existing build tree. `just test` runs the broader workspace suite and
-prints per-project outcomes and Meson log locations.
+For a focused Desktop change, prepare test binaries with `just build-tests`,
+then use this root's `just test-list PROJECT` and `just test-project PROJECT
+[TEST...]` recipes. API tests belong to the API root; for example:
 
-Localized run recipes default to English. Select another supported locale with
-`just --set locale ru run-showcase`; use `system` to follow the session locale.
-The calculator is built and staged with the desktop workspace and requires the
-system `libqalculate` development package.
+```sh
+cd ../plainroot-api
+just build-tests
+just test-list plainroot-ui
+just test-project plainroot-ui "UI layout containers"
+```
 
-Plainroot RSS is included in the workspace build and stage. It requires the
-libxml2, SQLite, FriBidi, and GLib development packages. See the
-[Plainroot RSS README](plainroot-rss/README.md) for feed and tray behavior.
+Both focused runners reuse their existing build tree. `just test` in either
+root runs that root's broader suite and reports per-project outcomes.
+
+Localized run recipes default to English. Consumer applications select their
+locale in the Consumers root, for example `just --set locale ru run-editor`.
+The toolkit showcase uses `just --set locale ru run-showcase` from the API root;
+use `system` there to follow the session locale.
+
+RSS lives in the Consumers root. It requires libxml2, SQLite, FriBidi, and GLib
+development packages, and consumes the Notifications client library from this
+Desktop root. See the Plainroot RSS README in the Consumers checkout for feed
+and tray behavior.
 
 Plainroot Notifications uses libxml2 for body markup, SQLite for retained
 notifications, and libcanberra for themed and file-based sounds. See the
 [freedesktop coverage plan](plainroot-notifications/SPEC-COVERAGE.md).
 
-Plainroot Editor is a keyboard-first plain-text editor included in the workspace
-build and default stage. The production document path remains capped at 64 MiB;
-an opt-in development preview is advancing the large-document editing goal.
-Keep the cap until the documented memory, responsiveness, long-line, and
-save-conflict profile passes.
+Plainroot Editor is a keyboard-first consumer application built in the Consumers
+root. Its profiling tools remain alongside it there. The production document
+path remains capped at 64 MiB; keep the cap until the documented memory,
+responsiveness, long-line, and save-conflict profile passes.
 
 `plainroot-cli` provides `plainroot-ctl` for supported typed settings-service
 operations, including theme preferences and per-output wallpapers. It uses
@@ -132,25 +146,23 @@ operations, including theme preferences and per-output wallpapers. It uses
 records the command ownership model, JSON contract, and Appearance integration
 plan.
 
-Plainroot Billiards is the workspace's primary Lua UI consumer and a large-scale
-example of building an application with `plainroot-toolkit-lua`. It is built
-with the workspace, but excluded from the default desktop stage and install
-set. The install strategy will add a user choice to include it or omit it.
+Plainroot Billiards is a large-scale `plainroot-toolkit-lua` example owned by
+the Consumers Extra root. Desktop's default build and stage do not include it.
 
 Use `just --group tests --list` to browse focused checks. The Settingsd recipes
 use Meson’s isolated test environment. The plugin loader and Vulkan shape
 frame recipes run their registered cases when called without arguments.
 `just test` runs the workspace Meson suites and integration checks.
 
-Meson remains the build system for each project. Build directories are kept in
-the workspace's `build/` directory. Build-tree pkg-config metadata lets each
-consumer use its freshly built dependencies without installing between builds.
-`just build`, `just test`, and `just stage` use the checked-out submodule
-revisions without fetching. Run tasks also use the checked-out revisions by
-default. Set `PLAINROOT_UPDATE_REPOS=1` when invoking a run task to advance
-submodules to their configured branches before building and launching, for
-example `PLAINROOT_UPDATE_REPOS=1 just run-showcase` or
-`PLAINROOT_UPDATE_REPOS=1 just run-staged PROGRAM [ARGS...]`.
+Meson remains the build system for each project. Each aggregate root keeps its
+own `build/` directory. Desktop and consumer builds use the API root's
+build-tree pkg-config metadata, so shared libraries do not need to be installed
+between builds.
+`just build`, `just test`, and `just stage` use the checked-out Desktop and API
+component revisions without fetching. Run tasks also use checked-out revisions
+by default. Set `PLAINROOT_UPDATE_REPOS=1` when invoking a run task to advance
+Desktop submodules before building and launching. Update API components from
+the API root and consumer components from their owning root.
 
 Ordinary builds exclude test binaries. Use `just build-tests` or
 `PLAINROOT_BUILD_TESTS=true just build` to compile them. `just test` builds test
@@ -166,9 +178,11 @@ with `meson test`.
 Run tasks build the workspace by default. Set `PLAINROOT_REBUILD=0` to make the
 workspace build optional and reuse an existing complete build; if the build
 tree is missing or incomplete, it is built automatically. For example,
-`PLAINROOT_REBUILD=0 just run-showcase` skips the build when all project build
-directories are configured. `just debug-session` uses the same conditional
-build preparation, so this setting also reuses a complete build tree there. The
+`PLAINROOT_REBUILD=0 just debug-session` skips the Desktop build when all
+Desktop project build directories are configured. `just debug-session` uses
+the same conditional build preparation, so this setting also reuses a complete
+Desktop build tree there. Editor and Calculator shortcuts are enabled when
+their executables exist under the Consumers build tree. The
 staged run still refreshes `.stage/usr` from those build outputs. Set
 `PLAINROOT_REBUILD=1` to explicitly build the workspace before a run task. For
 `run-staged`, set `PLAINROOT_STAGE=0` to skip
@@ -182,9 +196,9 @@ Bare `plainroot-*` program names resolve under the staged prefix. Other
 programs such as `qalculate-gtk` can still resolve through the host PATH.
 For a native executable passed to the staged runner, Plainroot shared
 libraries must resolve from the stage. External dependencies still use the
-system loader paths. Use `just run-editor` (or another `run-*` recipe) to use
-workspace build libraries instead. Run recipes for individual daemons use the
-caller's D-Bus session.
+system loader paths. To run a consumer against workspace build libraries, run
+its `run-*` recipe from the owning Consumers root. Desktop daemon recipes use
+the caller's D-Bus session.
 
 Use `just run-staged-session PROGRAM [ARGS...]` to run a program with the staged
 daemons on a private D-Bus session. Use `just staged-session` to keep the session
@@ -297,7 +311,7 @@ command after `--` to launch
 a consumer automatically, for example:
 
 ```sh
-just debug-session --phone --orientation portrait -- ./build/plainroot-toolkit/plainroot-toolkit-showcase
+just debug-session --phone --orientation portrait -- ../plainroot-api/build/plainroot-toolkit/plainroot-toolkit-showcase
 ```
 
 Consumer output is saved to `consumer.log` in the session artifact directory. The host
@@ -311,9 +325,9 @@ is also supplied, its count includes the nested display and any additional
 monitors are 1920x1080 headless outputs.
 
 The UI layout-container test checks a single adaptive widget tree at the phone,
-tablet, and laptop reference sizes in both orientations. Run it with
+tablet, and laptop reference sizes in both orientations. From the API root, run
 `meson test -C build/plainroot-ui --print-errorlogs 'UI layout containers'`;
-`just test` runs it with the rest of the workspace suite.
+`cd ../plainroot-api && just test` runs it with the rest of the API suite.
 
 The session uses its own Wayland runtime
 directory, XDG config/data/cache/state directories, D-Bus session, settings
@@ -360,9 +374,10 @@ HYPRLAND_BIN=/mnt/store/myos/Hyprland/auto-build/Hyprland just debug-session
 ```
 
 Wallpaperd does not load a Lua file. Use `plainroot-wallpaperd-migrate` to
-inspect or import a legacy config during migration. `just run-showcase` can
-then be run from a terminal inside the debug session. It uses the build-tree
-shared libraries, so no stage or reinstall is needed while developing.
+inspect or import a legacy config during migration. The toolkit showcase can
+be run from a terminal inside the debug session with `just --directory
+../plainroot-api run-showcase`. It uses the API build-tree libraries, so no
+stage or reinstall is needed while developing.
 `just stage` remains
 available for a later staged-install workflow and writes under `.stage/usr`
 without replacing system packages. Run `just run-staged PROGRAM [ARGS...]` to
@@ -373,43 +388,43 @@ their environment options described above.
 Set `PLAINROOT_BUILD_ROOT`, `PLAINROOT_BUILD_TYPE`, `PLAINROOT_BUILD_JOBS`,
 `PLAINROOT_PREFIX`, or `PLAINROOT_STAGE_ROOT` to override the corresponding local
 defaults. `PLAINROOT_UPDATE_REPOS=1` updates component worktrees before
-`run-showcase` or `run-staged`; review and commit the resulting gitlink changes
+`debug-session` or `run-staged`; review and commit the resulting gitlink changes
 when the updated set is ready. Use `just update` to advance component
 worktrees without building and launching a program.
 
-## Components
+## Desktop components
 
-The submodules include the shared libraries, applications, documentation, and
-art assets. `plainroot-panel` provides a themed status bar on each enabled
+Desktop submodules include desktop services, applications, documentation, and
+art assets. Shared APIs are pinned and built from `../plainroot-api`.
+`plainroot-panel` provides a themed status bar on each enabled
 output, with volume and mute controls for the default audio output and input.
 The [status bar roadmap](plainroot-docs/plainroot-panel-roadmap.md) defines its
 fixed desktop layout. [PlainrootDE notifications](plainroot-notifications/README.md)
 provides the freedesktop notification daemon and the `plainroot-notify` command.
-The workspace also builds
+The API root builds
 `plainroot-system-info` for read-only host metrics, `plainroot-audio-visualizer` for renderer-neutral audio
 visualization, `plainroot-graph` for renderer-neutral graph coordinates and
 layouts, and `plainroot-canvas-lua` for reusable Lua-driven 2D views. The build
 order places each library before its consumers. The shared
-[`plainroot-image`](plainroot-image/README.md) library decodes images into owned,
+[`plainroot-image`](../plainroot-api/plainroot-image/README.md) library decodes images into owned,
 renderer-neutral straight-alpha RGBA8 buffers. It supports PNG, JPEG, GIF, BMP,
 WebP, JPEG XL, TIFF, static SVG, ICO/ICNS, AVIF, HEIF/HEIC, Camera RAW, JPEG
 2000, TGA, Netpbm, OpenEXR, and Radiance HDR. Its
 [support roadmap](plainroot-docs/plainroot-image-roadmap.md) documents format
 profiles, limits, and codec dependencies.
-The new
-[`plainroot-state` project](plainroot-state/README.md) introduces the standalone
-application-state layer; its [roadmap](plainroot-docs/plainroot-state-roadmap.md)
-records the transaction, notification, and integration plan. Its API is not
-yet included in the workspace build. The new
-[`plainroot-validation` project](plainroot-validation/README.md) provides a
+The [`plainroot-state`](../plainroot-api/plainroot-state/README.md) project
+introduces the standalone application-state layer; its
+[roadmap](plainroot-docs/plainroot-state-roadmap.md) records the transaction,
+notification, and integration plan. The
+[`plainroot-validation`](../plainroot-api/plainroot-validation/README.md) project provides a
 standalone validation library with a versioned C API, a C++ wrapper, structured
 reports, typed numeric ranges, finite checks, locale-independent parsers, and a
 CLI example. It also provides UTF-8 text rules, ASCII email syntax screening,
 bounded RE2 pattern matching, and immutable numeric and text rule factories.
 CLI and application command integration remains on its
 [roadmap](plainroot-docs/plainroot-validation-roadmap.md).
-`third_party/md4c` pins the upstream
-Markdown parser required by `plainroot-ui-mdviewer`.
+`../plainroot-api/third_party/md4c` pins the upstream Markdown parser required
+by `plainroot-ui-mdviewer`.
 
 ## License
 

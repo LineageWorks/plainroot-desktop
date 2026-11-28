@@ -22,6 +22,7 @@ if ! command -v ldd >/dev/null 2>&1; then
 fi
 
 runtime_library_path="$(workspace_library_path "$BUILD_ROOT")"
+API_BUILD_ROOT="${API_BUILD_ROOT:-${PLAINROOT_API_BUILD_ROOT:-$API_ROOT/build}}"
 
 targets=()
 add_target() {
@@ -31,38 +32,37 @@ add_target() {
   fi
 }
 
-for candidate in "$BUILD_ROOT/plainroot-net"/libplainroot-net.so.*; do
+for candidate in "$API_BUILD_ROOT/plainroot-net"/libplainroot-net.so.*; do
   add_target "$candidate"
 done
 for candidate in \
-  "$BUILD_ROOT/plainroot-storage"/libplainroot-storage.so.* \
-  "$BUILD_ROOT/plainroot-storage"/libplainroot-storage-client.so.* \
-  "$BUILD_ROOT/plainroot-storage"/libplainroot-storage-network-client.so.*; do
+  "$API_BUILD_ROOT/plainroot-storage"/libplainroot-storage.so.* \
+  "$API_BUILD_ROOT/plainroot-storage"/libplainroot-storage-client.so.* \
+  "$API_BUILD_ROOT/plainroot-storage"/libplainroot-storage-network-client.so.*; do
   add_target "$candidate"
 done
 for candidate in \
-  "$BUILD_ROOT/plainroot-ui"/libplainroot-ui.so.* \
-  "$BUILD_ROOT/plainroot-ui-mdviewer"/libplainroot-ui-mdviewer.so.* \
-  "$BUILD_ROOT/plainroot-toolkit"/libplainroot-toolkit.so.* \
-  "$BUILD_ROOT/plainroot-toolkit"/libplainroot-toolkit-lua.so.*; do
+  "$API_BUILD_ROOT/plainroot-ui"/libplainroot-ui.so.* \
+  "$API_BUILD_ROOT/plainroot-ui-mdviewer"/libplainroot-ui-mdviewer.so.* \
+  "$API_BUILD_ROOT/plainroot-toolkit"/libplainroot-toolkit.so.* \
+  "$API_BUILD_ROOT/plainroot-toolkit"/libplainroot-toolkit-lua.so.*; do
   add_target "$candidate"
 done
 for target in \
-  "$BUILD_ROOT/plainroot-storage/plainroot-storage-inspect" \
+  "$API_BUILD_ROOT/plainroot-storage/plainroot-storage-inspect" \
   "$BUILD_ROOT/plainroot-storaged/plainroot-storaged" \
   "$BUILD_ROOT/plainroot-storaged/plainroot-networkd" \
   "$BUILD_ROOT/plainroot-filechooser/plainroot-filechooser-portal" \
   "$BUILD_ROOT/plainroot-filechooser/plainroot-filechooser-browser" \
   "$BUILD_ROOT/plainroot-cli/plainroot-ctl" \
   "$BUILD_ROOT/plainroot-appearance/plainroot-appearance" \
-  "$BUILD_ROOT/plainroot-toolkit/plainroot-toolkit-showcase" \
-  "$BUILD_ROOT/plainroot-editor/plainroot-editor"; do
+  "$API_BUILD_ROOT/plainroot-toolkit/plainroot-toolkit-showcase"; do
   add_target "$target"
 done
 
-if ((${#targets[@]} != 17)); then
-  printf 'error: expected 17 network, storage, UI, toolkit, Editor, FileChooser, appearance, and CLI runtime targets under %s; found %d\n' \
-    "$BUILD_ROOT" "${#targets[@]}" >&2
+if ((${#targets[@]} != 16)); then
+  printf 'error: expected 16 network, storage, UI, toolkit, FileChooser, appearance, and CLI runtime targets; found %d\n' \
+    "${#targets[@]}" >&2
   exit 1
 fi
 
@@ -89,7 +89,7 @@ printf 'No GIO, json-glib, or unresolved runtime dependencies found in %d target
   "${#targets[@]}"
 
 metadata_count=0
-for metadata_root in "$BUILD_ROOT" "$STAGE_ROOT"; do
+for metadata_root in "$API_BUILD_ROOT" "$BUILD_ROOT" "$STAGE_ROOT"; do
   [[ -d "$metadata_root" ]] || continue
   while IFS= read -r -d '' metadata_file; do
     metadata_count=$((metadata_count + 1))

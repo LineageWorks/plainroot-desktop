@@ -14,6 +14,12 @@ if [[ "${1:-}" == --prepare-workspace ]]; then
   shift
 fi
 BUILD_ROOT="$(workspace_build_root "$ROOT_DIR")"
+CONSUMERS_ROOT="${PLAINROOT_CONSUMERS_ROOT:-$ROOT_DIR/../plainroot-desktop-consumers}"
+[[ "$CONSUMERS_ROOT" == /* ]] || CONSUMERS_ROOT="$ROOT_DIR/$CONSUMERS_ROOT"
+CONSUMERS_ROOT="$(realpath -m -- "$CONSUMERS_ROOT")"
+CONSUMERS_BUILD_ROOT="${PLAINROOT_CONSUMERS_BUILD_ROOT:-$CONSUMERS_ROOT/build}"
+[[ "$CONSUMERS_BUILD_ROOT" == /* ]] || CONSUMERS_BUILD_ROOT="$CONSUMERS_ROOT/$CONSUMERS_BUILD_ROOT"
+CONSUMERS_BUILD_ROOT="$(realpath -m -- "$CONSUMERS_BUILD_ROOT")"
 HYPRLAND_BIN="${HYPRLAND_BIN:-Hyprland}"
 MONITOR_COUNT="${PLAINROOT_DEBUG_MONITOR_COUNT:-1}"
 EXIT_SESSION_ON_APP_EXIT="${PLAINROOT_DEBUG_EXIT_SESSION_ON_APP_EXIT:-0}"
@@ -292,8 +298,8 @@ if [[ -n "$DEVICE_PROFILE" ]]; then
   fi
 fi
 APPEARANCE_BIN="${PLAINROOT_APPEARANCE_BIN:-$BUILD_ROOT/plainroot-appearance/plainroot-appearance}"
-EDITOR_BIN="${PLAINROOT_EDITOR_BIN:-$BUILD_ROOT/plainroot-editor/plainroot-editor}"
-CALCULATOR_BIN="${PLAINROOT_CALCULATOR_BIN:-$BUILD_ROOT/plainroot-calculator/plainroot-calculator}"
+EDITOR_BIN="${PLAINROOT_EDITOR_BIN:-$CONSUMERS_BUILD_ROOT/plainroot-editor/plainroot-editor}"
+CALCULATOR_BIN="${PLAINROOT_CALCULATOR_BIN:-$CONSUMERS_BUILD_ROOT/plainroot-calculator/plainroot-calculator}"
 SYSTEM_MONITOR_BIN="${PLAINROOT_SYSTEM_MONITOR_BIN:-$BUILD_ROOT/plainroot-system-monitor/plainroot-system-monitor}"
 SETTINGSD_BIN="${PLAINROOT_SETTINGSD_BIN:-$BUILD_ROOT/plainroot-settingsd/plainroot-settingsd}"
 HOST_RUNTIME_DIR="${XDG_RUNTIME_DIR:-}"
@@ -359,16 +365,10 @@ if [[ ! -x "$APPEARANCE_BIN" ]]; then
   exit 1
 fi
 
-if [[ ! -x "$EDITOR_BIN" ]]; then
-  printf 'error: build-tree plainroot-editor not found: %s\nRun `just build` first.\n' \
-    "$EDITOR_BIN" >&2
-  exit 1
-fi
-if [[ ! -x "$CALCULATOR_BIN" ]]; then
-  printf 'error: build-tree plainroot-calculator not found: %s\nRun `just build` first.\n' \
-    "$CALCULATOR_BIN" >&2
-  exit 1
-fi
+# Consumer apps are optional in the Desktop build. Their bindings are omitted
+# until the independent Consumers root has built each executable.
+[[ -x "$EDITOR_BIN" ]] || EDITOR_BIN=""
+[[ -x "$CALCULATOR_BIN" ]] || CALCULATOR_BIN=""
 if [[ ! -x "$SYSTEM_MONITOR_BIN" ]]; then
   printf 'error: build-tree plainroot-system-monitor not found: %s\nRun `just build` first.\n' \
     "$SYSTEM_MONITOR_BIN" >&2
@@ -377,10 +377,21 @@ fi
 # Nested clients use the configured workspace libraries even when launched
 # from a staged shell. Resolve shaders alongside the selected Vulkan library.
 use_workspace_libraries "$BUILD_ROOT"
+consumer_library_dirs=()
+for candidate in "$CONSUMERS_BUILD_ROOT"/plainroot-*; do
+  [[ -f "$candidate/meson-private/coredata.dat" ]] && consumer_library_dirs+=("$candidate")
+done
+if ((${#consumer_library_dirs[@]})); then
+  consumer_library_path="$(IFS=:; printf '%s' "${consumer_library_dirs[*]}")"
+  export LD_LIBRARY_PATH="$consumer_library_path${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+fi
 export PLAINROOT_WALLPAPERD_BIN="$WALLPAPERD_BIN"
 export PLAINROOT_APPEARANCE_BIN="$APPEARANCE_BIN"
 export PLAINROOT_EDITOR_BIN="$EDITOR_BIN"
 export PLAINROOT_CALCULATOR_BIN="$CALCULATOR_BIN"
+export PLAINROOT_DESKTOP_ROOT="$ROOT_DIR"
+export PLAINROOT_CONSUMERS_ROOT="$CONSUMERS_ROOT"
+export PLAINROOT_CONSUMERS_BUILD_ROOT="$CONSUMERS_BUILD_ROOT"
 export PLAINROOT_SYSTEM_MONITOR_BIN="$SYSTEM_MONITOR_BIN"
 export PLAINROOT_DEBUG_PIPEWIRE_RUNTIME_DIR="$HOST_RUNTIME_DIR"
 export PLAINROOT_WALLPAPERD_INSTANCE_ID="plainroot-debug"
