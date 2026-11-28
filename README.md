@@ -22,7 +22,8 @@ Set `PLAINROOT_SCRIPTS_ROOT` to use another checkout for development.
 
 ```sh
 just              # list available tasks
-just build        # configure and build all Meson components
+just build        # build workspace applications and libraries
+just build-tests  # also compile test binaries
 just test         # prepare the workspace and report each project's test result
 just test-list PROJECT [--json] # list tests from the existing Meson build
 just test-project PROJECT [TEST...] # run focused tests without rebuilding
@@ -99,9 +100,10 @@ to `$HOME/plainroot-debug-data/sessions` and can be isolated with
 `$HOME/plainroot-debug-data/headless-sessions` directory. Set
 `PLAINROOT_HEADLESS_ARTIFACT_ROOT` to choose another one.
 
-For a focused change, run `just test-list plainroot-ui` and then
-`just test-project plainroot-ui "UI layout containers"`. These commands use
-the configured build tree. `just test` runs the broader workspace suite and
+For a focused change, prepare test binaries with `just build-tests`, then use
+`just test-list plainroot-ui` and
+`just test-project plainroot-ui "UI layout containers"`. The focused runner
+uses the existing build tree. `just test` runs the broader workspace suite and
 prints per-project outcomes and Meson log locations.
 
 Localized run recipes default to English. Select another supported locale with
@@ -149,6 +151,18 @@ default. Set `PLAINROOT_UPDATE_REPOS=1` when invoking a run task to advance
 submodules to their configured branches before building and launching, for
 example `PLAINROOT_UPDATE_REPOS=1 just run-showcase` or
 `PLAINROOT_UPDATE_REPOS=1 just run-staged PROGRAM [ARGS...]`.
+
+Ordinary builds exclude test binaries. Use `just build-tests` or
+`PLAINROOT_BUILD_TESTS=true just build` to compile them. `just test` builds test
+binaries before running the suites. With a configured tree and
+`PLAINROOT_REBUILD=0`, test recipes reuse existing test binaries. Prepare those
+with `just build-tests` first.
+`just test-list` can still list registered tests from a production build.
+
+Standalone Meson projects use `-Dbuild_tests=true` to include test binaries
+in `meson compile`. Meson can also build declared test dependencies on demand
+with `meson test`.
+
 Run tasks build the workspace by default. Set `PLAINROOT_REBUILD=0` to make the
 workspace build optional and reuse an existing complete build; if the build
 tree is missing or incomplete, it is built automatically. For example,

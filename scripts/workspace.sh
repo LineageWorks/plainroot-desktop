@@ -31,6 +31,13 @@ if [[ "$PLAINROOT_REBUILD" != "0" && "$PLAINROOT_REBUILD" != "1" ]]; then
   exit 2
 fi
 
+BUILD_TESTS=${PLAINROOT_BUILD_TESTS:-false}
+if [[ "$BUILD_TESTS" != true && "$BUILD_TESTS" != false ]]; then
+  printf 'error: PLAINROOT_BUILD_TESTS must be true or false\n' >&2
+  exit 2
+fi
+if [[ "$ACTION" == test ]]; then BUILD_TESTS=true; fi
+
 if [[ "$STAGE_ROOT" != /* ]]; then
   STAGE_ROOT="$ROOT_DIR/$STAGE_ROOT"
 fi
@@ -77,6 +84,12 @@ workspace_dependency_project() {
     plainroot-notifications-ui) printf '%s\n' plainroot-notifications ;;
     *) printf '%s\n' "$1" ;;
   esac
+}
+
+has_build_tests_option() {
+  local options_file=$1/meson.options
+  [[ -f "$options_file" ]] || options_file=$1/meson_options.txt
+  [[ -f "$options_file" ]] && grep -q "^option('build_tests'," "$options_file"
 }
 
 configure_and_build() {
@@ -135,6 +148,10 @@ configure_and_build() {
     meson_args+=("-Dportal_registration=$portal_registration")
   fi
 
+  if has_build_tests_option "$project_dir"; then
+    meson_args+=("-Dbuild_tests=$BUILD_TESTS")
+  fi
+
   printf '\n==> Configure and build %s\n' "$project"
   plainroot_meson_configure "$project_dir" "$build_dir" "${meson_args[@]}"
   meson compile -C "$build_dir" -j "$JOBS"
@@ -177,6 +194,8 @@ configure_and_build_audio_visualizer_test() {
       exit 1
     fi
   done
+
+  meson_args+=("-Dbuild_tests=$BUILD_TESTS")
 
   printf '\n==> Configure and build %s\n' "$project"
   plainroot_meson_configure "$project_dir" "$build_dir" "${meson_args[@]}"

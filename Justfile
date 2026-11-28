@@ -20,6 +20,11 @@ doctor *args:
 build:
     ./scripts/workspace.sh build
 
+# Build workspace applications, libraries, and test binaries.
+[group("tests")]
+build-tests:
+    PLAINROOT_BUILD_TESTS=true ./scripts/workspace.sh build
+
 # Prepare the workspace and run all project tests, then report each result.
 [group("tests")]
 test:
@@ -198,6 +203,11 @@ _prepare-run:
     {{quote(shared_scripts / "bin/update-repos-if-requested")}} .
     ./scripts/workspace.sh build-if-needed
 
+# Prepare test executables for recipes that launch a test directly.
+_prepare-test:
+    {{quote(shared_scripts / "bin/update-repos-if-requested")}} .
+    PLAINROOT_BUILD_TESTS=true ./scripts/workspace.sh build-if-needed
+
 # Run an application executable from the workspace build tree.
 [group("apps")]
 [positional-arguments]
@@ -369,100 +379,100 @@ alias audio-visualizer-test := run-audio-visualizer-test
 # Run an individual existing test executable for focused debugging.
 [group("tests")]
 [positional-arguments]
-run-core-log-api-test *args: _prepare-run
+run-core-log-api-test *args: _prepare-test
     ./scripts/run-workspace.sh plainroot-core/plainroot-core-log-api-test "$@"
 
 [group("tests")]
 [positional-arguments]
-run-core-log-concurrency-test *args: _prepare-run
+run-core-log-concurrency-test *args: _prepare-test
     ./scripts/run-workspace.sh plainroot-core/plainroot-core-log-concurrency-test "$@"
 
 [group("tests")]
 [positional-arguments]
-run-gfx-vulkan-polygon-mesh-tests *args: _prepare-run
+run-gfx-vulkan-polygon-mesh-tests *args: _prepare-test
     ./scripts/run-workspace.sh plainroot-gfx-vulkan/plainroot-gfx-vulkan-polygon-mesh-tests "$@"
 
 # Run all registered shape frame cases, or pass a case number for debugging.
 [group("tests")]
 [positional-arguments]
-run-gfx-vulkan-shape-frame-tests *args: _prepare-run
+run-gfx-vulkan-shape-frame-tests *args: _prepare-test
     if (($#)); then ./scripts/run-workspace.sh plainroot-gfx-vulkan/plainroot-gfx-vulkan-shape-frame-tests "$@"; \
     else ./scripts/run-workspace-meson-tests.sh plainroot-gfx-vulkan 'Vulkan shape frame - *'; fi
 
 [group("tests")]
 [positional-arguments]
-run-gfx-vulkan-shape-render-tests *args: _prepare-run
+run-gfx-vulkan-shape-render-tests *args: _prepare-test
     ./scripts/run-workspace.sh plainroot-gfx-vulkan/plainroot-gfx-vulkan-shape-render-tests "$@"
 
 [group("tests")]
 [positional-arguments]
-run-gfx-vulkan-solid-shape-tests *args: _prepare-run
+run-gfx-vulkan-solid-shape-tests *args: _prepare-test
     ./scripts/run-workspace.sh plainroot-gfx-vulkan/plainroot-gfx-vulkan-solid-shape-tests "$@"
 
 [group("tests")]
 [positional-arguments]
-run-gfx-vulkan-text-tests *args: _prepare-run
+run-gfx-vulkan-text-tests *args: _prepare-test
     ./scripts/run-workspace.sh plainroot-gfx-vulkan/plainroot-gfx-vulkan-text-tests "$@"
 
 [group("tests")]
 [positional-arguments]
-run-render-shape-command-tests *args: _prepare-run
+run-render-shape-command-tests *args: _prepare-test
     ./scripts/run-workspace.sh plainroot-render/plainroot-render-shape-command-tests "$@"
 
 # Run the GSettings persistence test with a private bus and temporary settings.
 [group("tests")]
-run-settingsd-stale-client: _prepare-run
+run-settingsd-stale-client: _prepare-test
     ./scripts/run-workspace-meson-tests.sh plainroot-settingsd 'GSettings persistence'
 
 # Run the settings preservation and rollback checks with temporary settings.
 [group("tests")]
-run-settingsd-test-settings: _prepare-run
+run-settingsd-test-settings: _prepare-test
     ./scripts/run-workspace-meson-tests.sh plainroot-settingsd 'settings preservation and rollback'
 
 [group("tests")]
 [positional-arguments]
-run-toolkit-shortcut-tests *args: _prepare-run
+run-toolkit-shortcut-tests *args: _prepare-test
     ./scripts/run-workspace.sh plainroot-toolkit/plainroot-toolkit-shortcut-tests "$@"
 
 [group("tests")]
 [positional-arguments]
-run-ui-dropdown-tests *args: _prepare-run
+run-ui-dropdown-tests *args: _prepare-test
     ./scripts/run-workspace.sh plainroot-ui/plainroot-ui-dropdown-tests "$@"
 
 [group("tests")]
 [positional-arguments]
-run-ui-input-handling-tests *args: _prepare-run
+run-ui-input-handling-tests *args: _prepare-test
     ./scripts/run-workspace.sh plainroot-ui/plainroot-ui-input-handling-tests "$@"
 
 [group("tests")]
 [positional-arguments]
-run-ui-layout-tests *args: _prepare-run
+run-ui-layout-tests *args: _prepare-test
     ./scripts/run-workspace.sh plainroot-ui/plainroot-ui-layout-tests "$@"
 
 [group("tests")]
 [positional-arguments]
-run-ui-rich-text-rtl-tests *args: _prepare-run
+run-ui-rich-text-rtl-tests *args: _prepare-test
     ./scripts/run-workspace.sh plainroot-ui/plainroot-ui-rich-text-rtl-tests "$@"
 
 [group("tests")]
 [positional-arguments]
-run-ui-views-tests *args: _prepare-run
+run-ui-views-tests *args: _prepare-test
     ./scripts/run-workspace.sh plainroot-ui/plainroot-ui-views-tests "$@"
 
 [group("tests")]
 [positional-arguments]
-run-ui-widgets-tests *args: _prepare-run
+run-ui-widgets-tests *args: _prepare-test
     ./scripts/run-workspace.sh plainroot-ui/plainroot-ui-widgets-tests "$@"
 
 [group("tests")]
 [positional-arguments]
-run-wallpaperd-config-tests *args: _prepare-run
+run-wallpaperd-config-tests *args: _prepare-test
     ./scripts/run-workspace.sh plainroot-wallpaperd/plainroot-wallpaperd-config-tests "$@"
 
 # Run the registered plugin loader cases, or pass a module path for debugging.
 [group("tests")]
 [positional-arguments]
-run-plugins-loader-tests *args: _prepare-run
+run-plugins-loader-tests *args: _prepare-test
     if (($#)); then ./scripts/run-workspace.sh plainroot-plugins/plainroot-plugins-plugin-loader-tests "$@"; \
     else ./scripts/run-workspace-meson-tests.sh plainroot-plugins 'plugin loader' 'sound visualizer *'; fi
 
@@ -470,7 +480,7 @@ alias run-wallpaperd-plugin-loader-tests := run-plugins-loader-tests
 
 [group("tests")]
 [positional-arguments]
-run-wallpaperd-scene-tests *args: _prepare-run
+run-wallpaperd-scene-tests *args: _prepare-test
     ./scripts/run-workspace.sh plainroot-wallpaperd/plainroot-wallpaperd-scene-tests "$@"
 
 # Optionally update repositories and build; refresh the stage before running.
