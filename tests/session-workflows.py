@@ -64,6 +64,17 @@ class SessionWorkflows(unittest.TestCase):
         self.assertFalse((self.root / "sessions").exists())
         self.assertEqual(list(self.stage.iterdir()), [])
 
+    def test_existing_session_requires_api_build(self):
+        api_build = self.root / "missing-api"
+        self.env["PLAINROOT_API_BUILD_ROOT"] = str(api_build)
+        plan = json.loads(self.just("debug-session", "--existing-only", "--plan", "--json").stdout)
+        self.assertEqual(plan["build_action"], "missing")
+        self.assertEqual(plan["first_unconfigured_project"], str(api_build / "plainroot-core"))
+        doctor = json.loads(self.just("doctor", "--json").stdout)
+        self.assertFalse(doctor["build_configured"])
+        self.assertEqual(doctor["first_unconfigured_project"], plan["first_unconfigured_project"])
+        self.assertFalse(api_build.exists())
+
     def test_failed_required_daemon_retains_log(self):
         run = self.just("run-staged-session", "--existing-only", "--daemons", "none",
                         "--require-daemon", "settingsd", "--", "/usr/bin/true", check=False)

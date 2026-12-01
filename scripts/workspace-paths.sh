@@ -90,5 +90,10 @@ use_workspace_libraries() {
 
 # Print the first project that needs setup, with failure status when incomplete.
 workspace_first_unconfigured_project() {
+  local project
+  if ! project="$(plainroot_meson_first_unconfigured_project "$API_BUILD_ROOT" "${API_PROJECTS[@]}")"; then
+    printf '%s/%s\n' "$API_BUILD_ROOT" "$project"
+    return 1
+  fi
   plainroot_meson_first_unconfigured_project "$1" "${PROJECTS[@]}"
 }

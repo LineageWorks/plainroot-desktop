@@ -54,7 +54,9 @@ resolve_session_preparation() {
 
 enforce_session_preparation() {
   if [[ "$build_action" == missing ]]; then
-    printf 'error: existing build is incomplete: %s under %s\n' "$missing_project" "$build_root" >&2
+    local missing_path=$missing_project
+    [[ "$missing_path" == /* ]] || missing_path="$build_root/$missing_project"
+    printf 'error: existing build is incomplete: %s\n' "$missing_path" >&2
     return 1
   fi
   if [[ "$stage_action" == missing ]]; then

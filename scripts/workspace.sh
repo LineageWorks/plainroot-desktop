@@ -75,7 +75,8 @@ ensure_api_build() {
     printf 'error: plainroot-api workspace is missing: %s\n' "$API_ROOT" >&2; exit 1;
   }
   printf '\n==> Prepare API dependencies from %s\n' "$API_ROOT"
-  PLAINROOT_BUILD_ROOT="$API_BUILD_ROOT" \
+  PLAINROOT_SCRIPTS_ROOT="$(plainroot_shared_scripts_root "$ROOT_DIR")" \
+    PLAINROOT_BUILD_ROOT="$API_BUILD_ROOT" \
     PLAINROOT_BUILD_TESTS=false \
     "$API_ROOT/scripts/workspace.sh" build-if-needed
 }
@@ -176,11 +177,11 @@ test_all() {
       summary+=("failed  $project  ($BUILD_ROOT/$project/meson-logs)")
     fi
   done
-  if "$ROOT_DIR/scripts/check-no-gio-runtime.sh" "$BUILD_ROOT" "$STAGE_ROOT"; then
-    summary+=("passed  no-GIO runtime audit")
+  if "$ROOT_DIR/scripts/check-runtime-dependencies.sh" "$BUILD_ROOT" "$STAGE_ROOT"; then
+    summary+=("passed  runtime dependency audit")
   else
     status=1
-    summary+=("failed  no-GIO runtime audit")
+    summary+=("failed  runtime dependency audit")
   fi
   printf '\n==> Test summary\n%s\n' "${summary[@]}"
   return "$status"

@@ -6,6 +6,11 @@ tools, and the default desktop stage. Reusable libraries live in the sibling
 `plainroot-desktop-consumers`; Billiards lives in
 `plainroot-desktop-consumers-extra`.
 
+Toolkit uses GIO (`libgio-2.0`, pkg-config module `gio-2.0`) for asynchronous
+XDG portal requests. Desktop applications that link Toolkit inherit this runtime
+dependency. The workspace dependency audit checks for unresolved libraries and
+json-glib. Storage and network components keep their GIO-free runtime checks.
+
 ## Checkout
 
 ```sh
@@ -28,7 +33,8 @@ Components tracked as submodules can also be cloned and developed independently.
 Workspace recipes use the pinned `plainroot-scripts/` submodule. The recursive
 clone above initializes it. In an existing clone, run
 `git submodule update --init plainroot-scripts` from the Desktop root.
-Set `PLAINROOT_SCRIPTS_ROOT` to use another checkout for development.
+Desktop passes this same scripts checkout to the API build. Set
+`PLAINROOT_SCRIPTS_ROOT` to use another checkout for development.
 
 ## Tasks
 
