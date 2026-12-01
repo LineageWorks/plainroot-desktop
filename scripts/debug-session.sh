@@ -448,6 +448,27 @@ if (( ${#DEBUG_RUNTIME_DIR} + 82 >= 108 )); then
   exit 1
 fi
 
+# Nested clients share one gettext search directory. Meson writes each
+# consumer's catalog beside its executable in the uninstalled build tree.
+if [[ -z ${PLAINROOT_I18N_LOCALE_DIR:-} ]]; then
+  catalog_dirs=("$BUILD_ROOT"/*/po "$CONSUMERS_BUILD_ROOT"/*/po "$API_BUILD_ROOT"/*/po)
+  if ((${#DEBUG_APP_COMMAND[@]})); then
+    catalog_dirs+=("$(dirname -- "${DEBUG_APP_COMMAND[0]}")/po")
+  fi
+  for catalog_dir in "${catalog_dirs[@]}"; do
+    for catalog in "$catalog_dir"/*/LC_MESSAGES/*.mo; do
+      [[ -f "$catalog" ]] || continue
+      relative_catalog=${catalog#"$catalog_dir/"}
+      destination="$DEBUG_RUNTIME_DIR/locale/$relative_catalog"
+      mkdir -p -- "${destination%/*}"
+      ln -sf -- "$catalog" "$destination"
+    done
+  done
+  if [[ -d "$DEBUG_RUNTIME_DIR/locale" ]]; then
+    export PLAINROOT_I18N_LOCALE_DIR="$DEBUG_RUNTIME_DIR/locale"
+  fi
+fi
+
 write_disabled_session_activations "$DEBUG_RUNTIME_DIR/disabled-services"
 
 cat > "$DEBUG_RUNTIME_DIR/dbus-session.conf" <<EOF

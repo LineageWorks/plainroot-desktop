@@ -2,7 +2,9 @@ set shell := ["bash", "-euo", "pipefail", "-c"]
 
 # Locale selector for localized Desktop apps. Defaults to English; use
 # `just --set locale system run-panel` to follow the session locale.
-locale := "en"
+locale := ""
+app_locale := if locale == "" { "en" } else { locale }
+session_locale := if locale == "" { "system" } else { locale }
 shared_scripts := env_var_or_default("PLAINROOT_SCRIPTS_ROOT", "plainroot-scripts")
 
 [group("help")]
@@ -94,13 +96,13 @@ reload-services:
 [group("debug")]
 [positional-arguments]
 debug-session *args:
-    @./scripts/debug-session.sh --prepare-workspace "$@"
+    @./scripts/run-localized.sh {{quote(session_locale)}} "" ./scripts/debug-session.sh --prepare-workspace "$@"
 
 # Run a consumer in a private headless Hyprland session with staged libraries.
 [group("debug")]
 [positional-arguments]
 headless-session *args:
-    @./scripts/headless-session.sh --prepare-stage "$@"
+    @./scripts/run-localized.sh {{quote(session_locale)}} "" ./scripts/headless-session.sh --prepare-stage "$@"
 
 # List session runs or inspect one result. Pass --json for machine output.
 [group("debug")]
@@ -146,18 +148,18 @@ _prepare-test:
 [group("apps")]
 [positional-arguments]
 run-about *args: _prepare-run
-    ./scripts/run-workspace.sh --locale {{quote(locale)}} "plainroot-about/po" plainroot-about/plainroot-about "$@"
+    ./scripts/run-workspace.sh --locale {{quote(app_locale)}} "plainroot-about/po" plainroot-about/plainroot-about "$@"
 
 # Run the FileChooser browser with current workspace build libraries.
 [group("apps")]
 [positional-arguments]
 run-filechooser *args: _prepare-run
-    ./scripts/run-workspace.sh --locale {{quote(locale)}} "" plainroot-filechooser/plainroot-filechooser-browser "$@"
+    ./scripts/run-workspace.sh --locale {{quote(app_locale)}} "plainroot-filechooser/po" plainroot-filechooser/plainroot-filechooser-browser "$@"
 
 [group("apps")]
 [positional-arguments]
 run-appearance *args: _prepare-run
-    ./scripts/run-workspace.sh --locale {{quote(locale)}} "plainroot-appearance/po" plainroot-appearance/plainroot-appearance "$@"
+    ./scripts/run-workspace.sh --locale {{quote(app_locale)}} "plainroot-appearance/po" plainroot-appearance/plainroot-appearance "$@"
 
 # Run Settingsd on the caller’s D-Bus session. Use staged-session for isolation.
 [group("apps")]
@@ -169,18 +171,18 @@ run-settingsd *args: _prepare-run
 [group("apps")]
 [positional-arguments]
 run-notificationsd *args: _prepare-run
-    ./scripts/run-workspace.sh --locale {{quote(locale)}} "plainroot-notifications/po" plainroot-notifications/plainroot-notificationsd "$@"
+    ./scripts/run-workspace.sh --locale {{quote(app_locale)}} "plainroot-notifications/po" plainroot-notifications/plainroot-notificationsd "$@"
 
 [group("apps")]
 [positional-arguments]
 run-notify *args: _prepare-run
-    ./scripts/run-workspace.sh --locale {{quote(locale)}} "plainroot-notifications/po" plainroot-notifications/plainroot-notify "$@"
+    ./scripts/run-workspace.sh --locale {{quote(app_locale)}} "plainroot-notifications/po" plainroot-notifications/plainroot-notify "$@"
 
 # Run the user-facing command-line client from the workspace build tree.
 [group("apps")]
 [positional-arguments]
 run-ctl *args: _prepare-run
-    ./scripts/run-workspace.sh --locale {{quote(locale)}} "plainroot-cli/po" plainroot-cli/plainroot-ctl "$@"
+    ./scripts/run-workspace.sh --locale {{quote(app_locale)}} "plainroot-cli/po" plainroot-cli/plainroot-ctl "$@"
 
 # Run the optional agent-side memory client from its sibling checkout.
 [group("tools")]
@@ -201,7 +203,7 @@ run-visualizer-overlay *args: _prepare-run
 [group("apps")]
 [positional-arguments]
 run-pluginsd *args: _prepare-run
-    ./scripts/run-workspace.sh --locale {{quote(locale)}} "plainroot-plugins/po" plainroot-plugins/plainroot-pluginsd "$@"
+    ./scripts/run-workspace.sh --locale {{quote(app_locale)}} "plainroot-plugins/po" plainroot-plugins/plainroot-pluginsd "$@"
 
 alias run-plugins := run-pluginsd
 
@@ -209,13 +211,13 @@ alias run-plugins := run-pluginsd
 [group("apps")]
 [positional-arguments]
 run-system-monitor *args: _prepare-run
-    ./scripts/run-workspace.sh --locale {{quote(locale)}} "plainroot-system-monitor/po" plainroot-system-monitor/plainroot-system-monitor "$@"
+    ./scripts/run-workspace.sh --locale {{quote(app_locale)}} "plainroot-system-monitor/po" plainroot-system-monitor/plainroot-system-monitor "$@"
 
 # Run the top status bar with its optional monitor configuration.
 [group("apps")]
 [positional-arguments]
 run-panel *args: _prepare-run
-    ./scripts/run-workspace.sh --locale {{quote(locale)}} "plainroot-panel/po" plainroot-panel/plainroot-panel "$@"
+    ./scripts/run-workspace.sh --locale {{quote(app_locale)}} "plainroot-panel/po" plainroot-panel/plainroot-panel "$@"
 
 # Run the settings preservation and rollback checks with temporary settings.
 [group("tests")]
@@ -245,37 +247,37 @@ run-wallpaperd-scene-tests *args: _prepare-test
 [group("staged")]
 [positional-arguments]
 run-staged *args:
-    ./scripts/run-staged.sh "$@"
+    ./scripts/run-localized.sh {{quote(session_locale)}} "" ./scripts/run-staged.sh "$@"
 
 # Run a staged program with the desktop daemons on a private D-Bus session.
 [group("staged")]
 [positional-arguments]
 run-staged-session *args:
-    @./scripts/run-staged-session.sh "$@"
+    @./scripts/run-localized.sh {{quote(session_locale)}} "" ./scripts/run-staged-session.sh "$@"
 
 # Open a shell that keeps the private staged session and its daemons alive.
 [group("staged")]
 [positional-arguments]
 staged-session *options:
-    @./scripts/run-staged-session.sh "$@" -- bash
+    @./scripts/run-localized.sh {{quote(session_locale)}} "" ./scripts/run-staged-session.sh "$@" -- bash
 
 # Open a shell or run a command in the active staged session.
 [group("staged")]
 [positional-arguments]
 attach-staged-session *args:
-    ./scripts/attach-staged-session.sh "$@"
+    ./scripts/run-localized.sh {{quote(session_locale)}} "" ./scripts/attach-staged-session.sh "$@"
 
 # Open Firefox with the persistent development profile on the staged session bus.
 [group("staged")]
 [positional-arguments]
 run-staged-firefox *urls:
-    ./scripts/run-staged-firefox.sh "$@"
+    ./scripts/run-localized.sh {{quote(session_locale)}} "" ./scripts/run-staged-firefox.sh "$@"
 
 # Open a private staged session with Plainroot selected for FileChooser tests.
 [group("staged")]
 [positional-arguments]
 staged-filechooser-session *options:
-    PLAINROOT_STAGED_FILECHOOSER=1 ./scripts/run-staged-session.sh "$@" -- bash
+    PLAINROOT_STAGED_FILECHOOSER=1 ./scripts/run-localized.sh {{quote(session_locale)}} "" ./scripts/run-staged-session.sh "$@" -- bash
 
 # Stop the staged session and its child processes from another terminal.
 [group("staged")]

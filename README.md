@@ -126,7 +126,11 @@ just test-project plainroot-ui "UI layout containers"
 Both focused runners reuse their existing build tree. `just test` in either
 root runs that root's broader suite and reports per-project outcomes.
 
-Localized run recipes default to English. Consumer applications select their
+Select a language with `just --set locale he run-filechooser` or
+`just --set locale de run-staged plainroot-ctl --help`. The selectors are
+`system`, `en`, `de`, `ru`, `ar`, and `he`. Direct app recipes default to
+English. Debug, headless, and staged sessions inherit the caller's locale by
+default. Consumer applications select their
 locale in the Consumers root, for example `just --set locale ru run-editor`.
 The toolkit showcase uses `just --set locale ru run-showcase` from the API root;
 use `system` there to follow the session locale.
