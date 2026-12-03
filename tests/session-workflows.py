@@ -64,6 +64,21 @@ class SessionWorkflows(unittest.TestCase):
         self.assertFalse((self.root / "sessions").exists())
         self.assertEqual(list(self.stage.iterdir()), [])
 
+    def test_agent_workspace_plans(self):
+        for key in ("CODEX_THREAD_ID", "CODEX_SESSION_ID", "PLAINROOT_DEBUG_PROJECT"):
+            self.env.pop(key, None)
+
+        def workspace(*args):
+            return json.loads(self.just("debug-session", "--plan", "--json", *args).stdout)["host_workspace"]
+
+        self.assertIsNone(workspace())
+        self.assertRegex(workspace("--agent-project", "Widget Review"), r"^special:plainroot-debug-Widget-Review-\d+$")
+        self.env["CODEX_THREAD_ID"] = "test"
+        first = workspace("--", "/tmp/plainroot-editor")
+        self.assertRegex(first, r"^special:plainroot-debug-plainroot-editor-\d+$")
+        self.assertNotEqual(first, workspace("--", "/tmp/plainroot-editor"))
+        self.assertFalse((self.root / "sessions").exists())
+
     def test_existing_session_requires_api_build(self):
         api_build = self.root / "missing-api"
         self.env["PLAINROOT_API_BUILD_ROOT"] = str(api_build)

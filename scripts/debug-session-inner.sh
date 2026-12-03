@@ -71,7 +71,37 @@ launch_client() {
 }
 
 start_selected_settingsd
-"$hyprland_bin" --config "$hyprland_config" &
+host_workspace=${8:-}
+compositor_env=()
+if [[ -n "$host_workspace" ]]; then
+  # Only the primary nested output maps a host window. Extra outputs are headless.
+  # Fetch its one-shot Hyprland exec rule while retaining our private D-Bus,
+  # environment, log descriptors, and supervision of the compositor process.
+  host_runtime=$9
+  host_instance=${10}
+  width=${11}
+  height=${12}
+  token_file="$session_root/host-exec-token"
+  quoted_path=$(python3 -c 'import shlex,sys; print(shlex.quote(sys.argv[1]))' "$token_file")
+  command="printf '%s\\n' \"\${HL_EXEC_RULE_TOKEN:?}\" > $quoted_path"
+  rules="workspace=$(lua_quote "$host_workspace silent"), no_initial_focus=true"
+  if [[ -n "$width" ]]; then
+    rules+=", float=true, center=true, size=$(lua_quote "$width $height")"
+  fi
+  reply=$(XDG_RUNTIME_DIR="$host_runtime" HYPRLAND_INSTANCE_SIGNATURE="$host_instance" hyprctl eval \
+    "hl.dispatch(hl.dsp.exec_cmd($(lua_quote "$command"), {$rules}))")
+  if [[ $reply != ok ]]; then printf 'error: host workspace rule: %s\n' "$reply" >&2; exit 1; fi
+  for _ in {1..100}; do
+    [[ -s "$token_file" ]] && break
+    sleep 0.05
+  done
+  if ! IFS= read -r token < "$token_file" || [[ -z "$token" ]]; then
+    printf 'error: host did not provide the debug workspace launch token\n' >&2
+    exit 1
+  fi
+  compositor_env=(-u HL_INITIAL_WORKSPACE_TOKEN "HL_EXEC_RULE_TOKEN=$token")
+fi
+env "${compositor_env[@]}" "$hyprland_bin" --config "$hyprland_config" &
 hyprland_pid=$!
 printf '%s\n' "$hyprland_pid" > "$nested_pid_file"
 

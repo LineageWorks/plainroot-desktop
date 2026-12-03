@@ -286,6 +286,15 @@ Lua configuration and uses Settingsd assignments, with black for unassigned
 outputs. A consumer command after `--` runs the executable you name (for
 example, a build-tree or staged binary).
 
+On a Hyprland host, agents launch nested sessions with
+`just debug-session --agent-project plainroot-editor` (substitute the project
+under review). Each session opens in a hidden special workspace. Its button
+in the host Plainroot Panel shows the project and a session-specific number.
+Click it to inspect the session and click again to return. Closing the session
+removes its button. Codex launches select this mode automatically, using the
+Plainroot executable name or the invoking repository. Set
+`PLAINROOT_DEBUG_PROJECT` for wrappers that launch a helper or test program.
+
 Both `just debug-session` and `just headless-session` accept `--daemons`,
 `--enable-daemon`, and `--disable-daemon`. The nested session selects Settingsd
 and Wallpaperd by default. The headless session selects Settingsd. The daemon

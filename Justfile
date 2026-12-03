@@ -96,7 +96,7 @@ reload-services:
 [group("debug")]
 [positional-arguments]
 debug-session *args:
-    @./scripts/run-localized.sh {{quote(session_locale)}} "" ./scripts/debug-session.sh --prepare-workspace "$@"
+    @PLAINROOT_DEBUG_INVOCATION_DIR={{quote(invocation_directory())}} ./scripts/run-localized.sh {{quote(session_locale)}} "" ./scripts/debug-session.sh --prepare-workspace "$@"
 
 # Run a consumer in a private headless Hyprland session with staged libraries.
 [group("debug")]
