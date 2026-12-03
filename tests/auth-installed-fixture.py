@@ -43,6 +43,8 @@ def verify(binary, provider):
     with tempfile.TemporaryDirectory(prefix="plainroot-auth-cli-") as runtime:
         os.environ["XDG_RUNTIME_DIR"] = runtime
         keyring = Keyring()
+        keyring.has_default = False
+        keyring.confirm_mutation = "create"
 
         def call(*args, **kwargs):
             return cli(binary, provider, "auth", "github", *args, **kwargs)
@@ -50,7 +52,9 @@ def verify(binary, provider):
         status, stdout, stderr = call("sign-in", "fixture", "fixture-app")
         assert status == 0 and json.loads(stdout)["login"] == "github-fixture"
         assert "https://github.com/login/device" in stderr and "ABCD-1234" in stderr
+        assert keyring.has_default and keyring.prompt_calls == 2
         assert len(keyring.items) == 1
+        keyring.confirm_mutation = None
         item = next(iter(keyring.items.values()))
         assert item["value"].endswith(b"\n0\nrefresh-zero")
 
@@ -59,7 +63,7 @@ def verify(binary, provider):
         assert status == 0 and view["verified_account_id"] == 12345
         assert view["refresh_expires_unix_seconds"] > 0 and view["method"] == "oauth-device"
         assert item["value"].endswith(b"\n0\nrefresh-zero")
-        assert "refresh-zero" not in stdout
+        assert "refresh-zero" not in stdout and keyring.prompt_calls == 2
 
         status, _, stderr = call("sign-in", "fixture", "fixture-app", scenario="wrong-account")
         error = json.loads(stderr.splitlines()[-1])
@@ -70,8 +74,16 @@ def verify(binary, provider):
         assert status == 0 and json.loads(stdout)["repositories"] == []
         assert item["value"].endswith(b"\n0\nrefresh-next")
 
+        keyring.confirm_mutation = "delete"
+        keyring.dismiss_confirmation = True
+        status, _, stderr = call("remove", "fixture", "--oauth", "--yes")
+        assert status == 4 and json.loads(stderr)["error"]["code"] == "operation_cancelled"
+        assert len(keyring.items) == 1 and keyring.prompt_calls == 3
+
+        keyring.dismiss_confirmation = False
         status, stdout, _ = call("remove", "fixture", "--oauth", "--yes")
         assert status == 0 and json.loads(stdout)["removed"] is True and not keyring.items
+        assert keyring.prompt_calls == 4
 
         status, _, stderr = call("status", "fixture", "--oauth", scenario="no-refresh")
         assert status == 4 and json.loads(stderr)["error"]["code"] == "credential_missing"
