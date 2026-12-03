@@ -31,6 +31,7 @@ API_BUILD_ROOT="$(realpath -m -- "$API_BUILD_ROOT")"
 API_PROJECTS=(
   plainroot-core
   plainroot-net
+  plainroot-auth
   plainroot-storage
   plainroot-config
   plainroot-i18n

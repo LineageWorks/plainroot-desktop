@@ -109,7 +109,7 @@ configure_and_build() {
         printf 'error: Material Color Utilities source is missing: %s\n' "$mcu_source_dir" >&2; exit 1;
       }
       meson_args+=("-Dmaterial_color_utilities_source_dir=$mcu_source_dir") ;;
-    plainroot-cli) meson_args+=(-Dappearance_cli=enabled) ;;
+    plainroot-cli) meson_args+=(-Dappearance_cli=enabled -Dauth_cli=enabled) ;;
     plainroot-filechooser)
       local portal_registration="${PLAINROOT_FILECHOOSER_PORTAL_REGISTRATION:-true}"
       [[ "$portal_registration" == true || "$portal_registration" == false ]] || {
