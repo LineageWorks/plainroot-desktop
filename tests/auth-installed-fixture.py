@@ -42,6 +42,7 @@ def cli(binary, provider, *arguments, scenario="accepted"):
 def verify(binary, provider):
     with tempfile.TemporaryDirectory(prefix="plainroot-auth-cli-") as runtime:
         os.environ["XDG_RUNTIME_DIR"] = runtime
+        os.environ["XDG_STATE_HOME"] = os.path.join(runtime, "state")
         keyring = Keyring()
         keyring.has_default = False
         keyring.confirm_mutation = "create"
@@ -57,6 +58,7 @@ def verify(binary, provider):
         keyring.confirm_mutation = None
         item = next(iter(keyring.items.values()))
         assert item["value"].endswith(b"\n0\nrefresh-zero")
+        before_refresh = item["value"]
 
         status, stdout, _ = call("status", "fixture", "--oauth", scenario="no-refresh")
         view = json.loads(stdout)
@@ -70,6 +72,17 @@ def verify(binary, provider):
         assert status == 4 and error["error"]["code"] == "github_account_mismatch"
         assert item["value"].endswith(b"\n0\nrefresh-zero")
 
+        status, stdout, _ = call("repos", "fixture", "--oauth")
+        assert status == 0 and json.loads(stdout)["repositories"] == []
+        assert item["value"].endswith(b"\n0\nrefresh-next")
+
+        # A backend can acknowledge the write and then roll back before syncing it.
+        item["value"] = before_refresh
+        status, _, stderr = call("repos", "fixture", "--oauth")
+        assert status == 4 and json.loads(stderr)["error"]["code"] == "github_sign_in_required"
+        assert item["value"] == before_refresh
+        status, stdout, _ = call("sign-in", "fixture", "fixture-app")
+        assert status == 0 and json.loads(stdout)["login"] == "github-fixture"
         status, stdout, _ = call("repos", "fixture", "--oauth")
         assert status == 0 and json.loads(stdout)["repositories"] == []
         assert item["value"].endswith(b"\n0\nrefresh-next")
