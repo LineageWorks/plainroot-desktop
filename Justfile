@@ -59,6 +59,11 @@ check-filechooser-portal-routing:
 check-filechooser-installed-routing:
     ./plainroot-filechooser/tests/run_installed_portal_routing_test.sh build/plainroot-filechooser
 
+# Verify installed Auth profile enrollment, refresh, inspection, and removal.
+[group("tests")]
+check-auth-installed:
+    bash tests/run-auth-installed.sh
+
 # Verify enabled and explicitly disabled portal install payloads.
 [group("tests")]
 check-filechooser-install:
