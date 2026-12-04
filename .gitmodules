@@ -53,3 +53,7 @@
 [submodule "plainroot-scripts"]
 	path = plainroot-scripts
 	url = https://github.com/LineageWorks/plainroot-scripts.git
+[submodule "plainroot-launcher"]
+	path = plainroot-launcher
+	url = git@github.com:LineageWorks/plainroot-launcher.git
+	branch = main
