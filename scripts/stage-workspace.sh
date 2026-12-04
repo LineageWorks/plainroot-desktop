@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 
 stage_outputs() (
-  local stage_root staged_prefix staged_panel project
+  local stage_root staged_prefix staged_panel project art_root art_build_root art_stage_script
   stage_root="$(realpath -m -- "$STAGE_ROOT")"
   if [[ "$stage_root" == / || "$PREFIX" != /* || "$PREFIX" == / ||
         "$PREFIX" != "$(realpath -ms -- "$PREFIX")" ]]; then
@@ -66,6 +66,18 @@ stage_outputs() (
       meson install -C "$BUILD_ROOT/$project" --no-rebuild --destdir "$install_root/payload"
     fi
   done
+  art_root="${PLAINROOT_ART_ROOT:-$ROOT_DIR/../plainroot-art}"
+  [[ "$art_root" == /* ]] || art_root="$ROOT_DIR/$art_root"
+  art_root="$(realpath -m -- "$art_root")"
+  if [[ -f "$art_root/meson.build" ]]; then
+    art_stage_script="$(plainroot_shared_script "$ROOT_DIR" bin/stage-plainroot-art-icons)"
+    art_build_root="${PLAINROOT_ART_BUILD_ROOT:-$BUILD_ROOT/plainroot-art}"
+    [[ "$art_build_root" == /* ]] || art_build_root="$ROOT_DIR/$art_build_root"
+    art_build_root="$(realpath -m -- "$art_build_root")"
+    "$art_stage_script" "$art_root" "$art_build_root" "$install_root/payload" "$PREFIX" "$BUILD_TYPE"
+  else
+    printf '==> plainroot-art checkout not found; skipping optional staged icon themes (%s)\n' "$art_root"
+  fi
   if [[ ! -x "$incoming_prefix/bin/plainroot-settingsd" ||
         ! -f "$install_root/payload/etc/plainroot/panels.lua" ]]; then
     printf 'error: stage payload is incomplete for %s; rebuild with the requested prefix\n' "$PREFIX" >&2
