@@ -40,7 +40,7 @@ just test         # prepare the workspace and report each project's test result
 just test-list PROJECT [--json] # list tests from the existing Meson build
 just test-project PROJECT [TEST...] # run focused tests without rebuilding
 just stage        # install to .stage/usr without sudo or system changes
-just debug-session [--monitors COUNT] [--phone | --tablet | --laptop | --phone-size WxH | --tablet-size WxH | --laptop-size WxH] [--orientation portrait|landscape] [-- APP [ARGS...]] # nested consumer review
+just debug-session [--monitors COUNT] [--phone | --tablet | --laptop | --phone-size WxH | --tablet-size WxH | --laptop-size WxH] [--orientation portrait|landscape] [--special-workspace NAME] [-- APP [ARGS...]] # nested consumer review
 just headless-session [OPTIONS] -- PROGRAM [ARGS...] # run on an isolated headless compositor
 just doctor --json # inspect local prerequisites
 just session-status [--json] [RUN_ID] # inspect active and retained session results
@@ -306,8 +306,10 @@ monitor without changing its native mode or host-window dimensions. For example,
 `just debug-session --phone --orientation landscape` keeps a 390x844 mode and
 host window while exposing an 844x390 logical render area. With a custom size,
 `--phone-size 412x915 --orientation landscape` keeps the 412x915 mode and renders
-at 915x412 logical units. The startup summary reports both dimensions. Pass a
-command after `--` to launch
+at 915x412 logical units. The startup summary reports both dimensions.
+Use `just debug-session --special-workspace plainroot-debug` to open the nested
+window in that named special workspace on the host Hyprland session. This
+option also works with device profiles. Pass a command after `--` to launch
 a consumer automatically, for example:
 
 ```sh

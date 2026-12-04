@@ -64,6 +64,22 @@ class SessionWorkflows(unittest.TestCase):
         self.assertFalse((self.root / "sessions").exists())
         self.assertEqual(list(self.stage.iterdir()), [])
 
+    def test_debug_session_plans_special_workspace_with_device_profile(self):
+        plan = json.loads(self.just("debug-session", "--plan", "--json",
+                                    "--special-workspace", "plainroot-debug",
+                                    "--phone", "--orientation", "landscape").stdout)
+        self.assertEqual(plan["special_workspace"], "plainroot-debug")
+        self.assertEqual(plan["logical_size"], "844x390")
+        self.assertEqual(plan["host_window_action"], "float-and-resize")
+        standalone = json.loads(self.just("debug-session", "--plan", "--json",
+                                          "--special-workspace=plainroot-debug").stdout)
+        self.assertEqual(standalone["host_window_action"], "special-workspace")
+        self.assertFalse((self.root / "sessions").exists())
+        invalid = self.just("debug-session", "--plan",
+                            "--special-workspace=invalid'name", check=False)
+        self.assertEqual(invalid.returncode, 2)
+        self.assertIn("special workspace name", invalid.stderr)
+
     def test_failed_required_daemon_retains_log(self):
         run = self.just("run-staged-session", "--existing-only", "--daemons", "none",
                         "--require-daemon", "settingsd", "--", "/usr/bin/true", check=False)

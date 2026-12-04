@@ -42,10 +42,11 @@ DEVICE_TRANSFORM=0
 DEVICE_RENDERED_WIDTH=""
 DEVICE_RENDERED_HEIGHT=""
 ORIENTATION_OVERRIDE=""
+SPECIAL_WORKSPACE=""
 DEBUG_APP_COMMAND=()
 HOST_HYPRLAND_INSTANCE_SIGNATURE="${HYPRLAND_INSTANCE_SIGNATURE:-}"
 usage() {
-  printf 'Usage: %s [DAEMON OPTIONS] [--monitors COUNT] [PROFILE] [--orientation portrait|landscape] [-- APP [ARGS...]]\n' "${0##*/}"
+  printf 'Usage: %s [DAEMON OPTIONS] [--monitors COUNT] [PROFILE] [--orientation portrait|landscape] [--special-workspace NAME] [-- APP [ARGS...]]\n' "${0##*/}"
   printf '  PROFILE is one of --phone, --tablet, --laptop, or their *-size WxH forms.\n'
   printf '  COUNT includes the nested display and may be from 1 to 8 (default: 1).\n'
   printf '  --phone uses a floating 390x844 native-mode window.\n'
@@ -56,6 +57,7 @@ usage() {
   printf '  --laptop-size overrides its size, for example 1440x900.\n'
   printf '  --orientation rotates the nested monitor while keeping native-mode dimensions.\n'
   printf '  Without an override, orientation follows the profile dimensions.\n'
+  printf '  --special-workspace NAME opens the nested window in a named host Hyprland special workspace.\n'
   printf '  -- APP [ARGS...] starts an additional consumer in the nested session; its output is saved in the run artifact directory.\n'
   print_session_preflight_options
   print_session_daemon_options
@@ -71,6 +73,19 @@ while (($#)); do
     --daemons|--daemons=*|--enable-daemon|--enable-daemon=*|--disable-daemon|--disable-daemon=*|--require-daemon|--require-daemon=*)
       apply_session_daemon_option "$@"
       shift "$session_daemon_option_args"
+      ;;
+    --special-workspace|--special-workspace=*)
+      if [[ "$1" == --special-workspace ]]; then
+        SPECIAL_WORKSPACE="${2:-}"
+        if (($# > 1)); then shift; fi
+      else
+        SPECIAL_WORKSPACE="${1#*=}"
+      fi
+      if [[ ! "$SPECIAL_WORKSPACE" =~ ^[A-Za-z0-9][A-Za-z0-9_.-]*$ ]]; then
+        printf 'error: provide a special workspace name using letters, numbers, periods, underscores, or hyphens\n' >&2
+        exit 2
+      fi
+      shift
       ;;
     --monitors|-m)
       if (($# < 2)); then
@@ -279,21 +294,27 @@ if session_daemon_enabled wallpaperd && ((${#DEBUG_APP_COMMAND[@]})) &&
 fi
 resolve_session_preparation workspace
 if ((session_plan_only)); then
+  host_window_action=""
+  if [[ -n "$DEVICE_PROFILE" ]]; then
+    host_window_action="float-and-resize"
+  elif [[ -n "$SPECIAL_WORKSPACE" ]]; then
+    host_window_action="special-workspace"
+  fi
   session_plan nested "$session_daemon_selection" \
     "$(session_command_path "${DEBUG_APP_COMMAND[0]:-}")" "$(session_command_path "$HYPRLAND_BIN")" \
     monitor_count "$MONITOR_COUNT" profile "$DEVICE_PROFILE" orientation "${DEVICE_ORIENTATION:-}" \
     native_size "$DEVICE_SIZE" logical_size "${DEVICE_RENDERED_WIDTH:+${DEVICE_RENDERED_WIDTH}x${DEVICE_RENDERED_HEIGHT}}" \
-    host_window_action "${DEVICE_PROFILE:+float-and-resize}"
+    host_window_action "$host_window_action" special_workspace "$SPECIAL_WORKSPACE"
   exit
 fi
 enforce_session_preparation
-if [[ -n "$DEVICE_PROFILE" ]]; then
+if [[ -n "$DEVICE_PROFILE" || -n "$SPECIAL_WORKSPACE" ]]; then
   if [[ -z "$HOST_HYPRLAND_INSTANCE_SIGNATURE" ]]; then
-    printf 'error: device profiles require a Hyprland host session to size the floating window\n' >&2
+    printf 'error: device profiles and special workspace placement require a Hyprland host session\n' >&2
     exit 1
   fi
   if ! HOST_HYPRCTL_BIN="$(command -v hyprctl)" || ! command -v python3 >/dev/null 2>&1; then
-    printf 'error: device profiles require hyprctl and python3\n' >&2
+    printf 'error: host window placement requires hyprctl and python3\n' >&2
     exit 1
   fi
 fi
@@ -548,7 +569,7 @@ run_debug_session() {
     "$HYPRLAND_BIN" "$ROOT_DIR/config/hyprland-debug.lua" "$NESTED_HYPRLAND_PID_FILE"
 }
 
-if [[ -n "$DEVICE_PROFILE" ]]; then
+if [[ -n "$DEVICE_PROFILE" || -n "$SPECIAL_WORKSPACE" ]]; then
   run_debug_session &
   DEBUG_SESSION_PID=$!
   nested_hyprland_pid=""
@@ -565,7 +586,8 @@ if [[ -n "$DEVICE_PROFILE" ]]; then
   if [[ ! "$nested_hyprland_pid" =~ ^[0-9]+$ ]] || \
       ! "$ROOT_DIR/scripts/float-debug-session-window.sh" \
         "$nested_hyprland_pid" "$DEVICE_WIDTH" "$DEVICE_HEIGHT" \
-        "$HOST_RUNTIME_DIR" "$HOST_HYPRLAND_INSTANCE_SIGNATURE" "$HOST_HYPRCTL_BIN"; then
+        "$HOST_RUNTIME_DIR" "$HOST_HYPRLAND_INSTANCE_SIGNATURE" "$HOST_HYPRCTL_BIN" \
+        "$SPECIAL_WORKSPACE"; then
     if [[ "$nested_hyprland_pid" =~ ^[0-9]+$ ]]; then
       kill "$nested_hyprland_pid" 2>/dev/null || true
       # Let the supervising shell reap Hyprland and stop settingsd and D-Bus
@@ -575,7 +597,7 @@ if [[ -n "$DEVICE_PROFILE" ]]; then
       kill "$DEBUG_SESSION_PID" 2>/dev/null || true
     fi
     wait "$DEBUG_SESSION_PID" 2>/dev/null || true
-    printf 'error: could not float and size the nested Hyprland window\n' >&2
+    printf 'error: could not place the nested Hyprland window\n' >&2
     exit 1
   fi
   wait "$DEBUG_SESSION_PID"
