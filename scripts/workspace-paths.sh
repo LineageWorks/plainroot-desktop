@@ -21,6 +21,10 @@ PROJECTS=(
   plainroot-cli
   plainroot-system-monitor
 )
+# Include the independent launcher checkout when present.
+if [[ -f "$ROOT_DIR/plainroot-launcher/meson.build" ]]; then
+  PROJECTS+=(plainroot-launcher)
+fi
 
 API_ROOT="${PLAINROOT_API_ROOT:-$ROOT_DIR/../plainroot-api}"
 [[ "$API_ROOT" == /* ]] || API_ROOT="$ROOT_DIR/$API_ROOT"

@@ -224,6 +224,12 @@ run-system-monitor *args: _prepare-run
 run-panel *args: _prepare-run
     ./scripts/run-workspace.sh --locale {{quote(app_locale)}} "plainroot-panel/po" plainroot-panel/plainroot-panel "$@"
 
+# Open or control the workspace launcher.
+[group("apps")]
+[positional-arguments]
+run-launcher *args: _prepare-run
+    ./scripts/run-workspace.sh --locale {{quote(app_locale)}} "plainroot-launcher/po" plainroot-launcher/plainroot-launcher "$@"
+
 # Run the settings preservation and rollback checks with temporary settings.
 [group("tests")]
 run-settingsd-test-settings: _prepare-test

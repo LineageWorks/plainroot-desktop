@@ -135,6 +135,12 @@ locale in the Consumers root, for example `just --set locale ru run-editor`.
 The toolkit showcase uses `just --set locale ru run-showcase` from the API root;
 use `system` there to follow the session locale.
 
+With the `plainroot-launcher` checkout present, use
+`just --set locale en run-launcher --toggle` to open or close the build-tree
+launcher. Desktop also includes that checkout in the staged prefix. A
+Hyprland binding can call `scripts/attach-staged-session.sh plainroot-launcher
+--toggle` to use the active staged session.
+
 RSS lives in the Consumers root. It requires libxml2, SQLite, FriBidi, and GLib
 development packages, and consumes the Notifications client library from this
 Desktop root. See the Plainroot RSS README in the Consumers checkout for feed
