@@ -69,6 +69,7 @@ class SessionWorkflows(unittest.TestCase):
                                     "--special-workspace", "plainroot-debug",
                                     "--phone", "--orientation", "landscape").stdout)
         self.assertEqual(plan["special_workspace"], "plainroot-debug")
+        self.assertEqual(plan["host_workspace"], "special:plainroot-debug")
         self.assertEqual(plan["logical_size"], "844x390")
         self.assertEqual(plan["host_window_action"], "float-and-resize")
         standalone = json.loads(self.just("debug-session", "--plan", "--json",
@@ -79,6 +80,32 @@ class SessionWorkflows(unittest.TestCase):
                             "--special-workspace=invalid'name", check=False)
         self.assertEqual(invalid.returncode, 2)
         self.assertIn("special workspace name", invalid.stderr)
+
+    def test_agent_workspace_plans(self):
+        for key in ("CODEX_THREAD_ID", "CODEX_SESSION_ID", "PLAINROOT_DEBUG_PROJECT"):
+            self.env.pop(key, None)
+
+        def workspace(*args):
+            return json.loads(self.just("debug-session", "--plan", "--json", *args).stdout)["host_workspace"]
+
+        self.assertIsNone(workspace())
+        self.assertRegex(workspace("--agent-project", "Widget Review"), r"^special:plainroot-debug-Widget-Review-\d+$")
+        self.env["CODEX_THREAD_ID"] = "test"
+        first = workspace("--", "/tmp/plainroot-editor")
+        self.assertRegex(first, r"^special:plainroot-debug-plainroot-editor-\d+$")
+        self.assertNotEqual(first, workspace("--", "/tmp/plainroot-editor"))
+        self.assertFalse((self.root / "sessions").exists())
+
+    def test_existing_session_requires_api_build(self):
+        api_build = self.root / "missing-api"
+        self.env["PLAINROOT_API_BUILD_ROOT"] = str(api_build)
+        plan = json.loads(self.just("debug-session", "--existing-only", "--plan", "--json").stdout)
+        self.assertEqual(plan["build_action"], "missing")
+        self.assertEqual(plan["first_unconfigured_project"], str(api_build / "plainroot-core"))
+        doctor = json.loads(self.just("doctor", "--json").stdout)
+        self.assertFalse(doctor["build_configured"])
+        self.assertEqual(doctor["first_unconfigured_project"], plan["first_unconfigured_project"])
+        self.assertFalse(api_build.exists())
 
     def test_failed_required_daemon_retains_log(self):
         run = self.just("run-staged-session", "--existing-only", "--daemons", "none",

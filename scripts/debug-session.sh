@@ -33,6 +33,8 @@ set_session_daemon_selection "${PLAINROOT_DEBUG_DAEMONS-settingsd,wallpaperd}"
 if [[ "$SKIP_WALLPAPERD" == 1 ]]; then
   selected_session_daemons[wallpaperd]=0
 fi
+agent_project=${PLAINROOT_DEBUG_PROJECT:-}
+host_workspace=""
 DEVICE_PROFILE=""
 DEVICE_SIZE=""
 DEVICE_WIDTH=""
@@ -59,6 +61,7 @@ usage() {
   printf '  Without an override, orientation follows the profile dimensions.\n'
   printf '  --special-workspace NAME opens the nested window in a named host Hyprland special workspace.\n'
   printf '  -- APP [ARGS...] starts an additional consumer in the nested session; its output is saved in the run artifact directory.\n'
+  printf '  --agent-project NAME opens the session silently in its own project workspace on the Hyprland host.\n'
   print_session_preflight_options
   print_session_daemon_options
   printf 'The default is settingsd,wallpaperd. Set PLAINROOT_DEBUG_DAEMONS to choose a starting list.\n'
@@ -67,6 +70,16 @@ usage() {
 }
 while (($#)); do
   case "$1" in
+    --agent-project)
+      if (($# < 2)) || [[ -z "$2" ]]; then usage >&2; exit 2; fi
+      agent_project=$2
+      shift 2
+      ;;
+    --agent-project=*)
+      agent_project=${1#*=}
+      if [[ -z "$agent_project" ]]; then usage >&2; exit 2; fi
+      shift
+      ;;
     --plan) session_plan_only=1; shift ;;
     --json) session_json=1; shift ;;
     --existing-only) session_existing_only=1; shift ;;
@@ -292,6 +305,27 @@ if session_daemon_enabled wallpaperd && ((${#DEBUG_APP_COMMAND[@]})) &&
   printf 'error: debug-session starts wallpaperd automatically; omit it after --\n' >&2
   exit 2
 fi
+if [[ -z "$agent_project$SPECIAL_WORKSPACE" && -n "${CODEX_THREAD_ID:-}${CODEX_SESSION_ID:-}" ]]; then
+  invocation_dir=${PLAINROOT_DEBUG_INVOCATION_DIR:-$PWD}
+  project_root=$(git -C "$invocation_dir" rev-parse --show-toplevel 2>/dev/null || printf '%s' "$invocation_dir")
+  agent_project=${project_root##*/}
+  agent_project=${agent_project:-${ROOT_DIR##*/}}
+  app=${DEBUG_APP_COMMAND[0]:-}
+  if [[ ${app##*/} == plainroot-* ]]; then agent_project=${app##*/}; fi
+fi
+if [[ -n "$agent_project" ]]; then
+  if [[ -n "$SPECIAL_WORKSPACE" ]]; then
+    printf 'error: choose either --agent-project or --special-workspace\n' >&2
+    exit 2
+  fi
+  # Keep the project recognizable and the workspace selector safe for Hyprland.
+  project_slug=$(printf '%s' "$agent_project" | LC_ALL=C tr -cs 'A-Za-z0-9_-' '-' | cut -c1-80)
+  if [[ ! "$project_slug" =~ [a-zA-Z0-9_] ]]; then
+    printf 'error: project name must contain a letter, digit, or underscore\n' >&2
+    exit 2
+  fi
+  host_workspace="special:plainroot-debug-$project_slug-$$"
+fi
 resolve_session_preparation workspace
 if ((session_plan_only)); then
   host_window_action=""
@@ -304,13 +338,14 @@ if ((session_plan_only)); then
     "$(session_command_path "${DEBUG_APP_COMMAND[0]:-}")" "$(session_command_path "$HYPRLAND_BIN")" \
     monitor_count "$MONITOR_COUNT" profile "$DEVICE_PROFILE" orientation "${DEVICE_ORIENTATION:-}" \
     native_size "$DEVICE_SIZE" logical_size "${DEVICE_RENDERED_WIDTH:+${DEVICE_RENDERED_WIDTH}x${DEVICE_RENDERED_HEIGHT}}" \
+    host_workspace "${host_workspace:-${SPECIAL_WORKSPACE:+special:$SPECIAL_WORKSPACE}}" \
     host_window_action "$host_window_action" special_workspace "$SPECIAL_WORKSPACE"
   exit
 fi
 enforce_session_preparation
-if [[ -n "$DEVICE_PROFILE" || -n "$SPECIAL_WORKSPACE" ]]; then
+if [[ -n "$DEVICE_PROFILE$host_workspace$SPECIAL_WORKSPACE" ]]; then
   if [[ -z "$HOST_HYPRLAND_INSTANCE_SIGNATURE" ]]; then
-    printf 'error: device profiles and special workspace placement require a Hyprland host session\n' >&2
+    printf 'error: device profiles and workspace placement require a Hyprland host session\n' >&2
     exit 1
   fi
   if ! HOST_HYPRCTL_BIN="$(command -v hyprctl)" || ! command -v python3 >/dev/null 2>&1; then
@@ -469,6 +504,27 @@ if (( ${#DEBUG_RUNTIME_DIR} + 82 >= 108 )); then
   exit 1
 fi
 
+# Nested clients share one gettext search directory. Meson writes each
+# consumer's catalog beside its executable in the uninstalled build tree.
+if [[ -z ${PLAINROOT_I18N_LOCALE_DIR:-} ]]; then
+  catalog_dirs=("$BUILD_ROOT"/*/po "$CONSUMERS_BUILD_ROOT"/*/po "$API_BUILD_ROOT"/*/po)
+  if ((${#DEBUG_APP_COMMAND[@]})); then
+    catalog_dirs+=("$(dirname -- "${DEBUG_APP_COMMAND[0]}")/po")
+  fi
+  for catalog_dir in "${catalog_dirs[@]}"; do
+    for catalog in "$catalog_dir"/*/LC_MESSAGES/*.mo; do
+      [[ -f "$catalog" ]] || continue
+      relative_catalog=${catalog#"$catalog_dir/"}
+      destination="$DEBUG_RUNTIME_DIR/locale/$relative_catalog"
+      mkdir -p -- "${destination%/*}"
+      ln -sf -- "$catalog" "$destination"
+    done
+  done
+  if [[ -d "$DEBUG_RUNTIME_DIR/locale" ]]; then
+    export PLAINROOT_I18N_LOCALE_DIR="$DEBUG_RUNTIME_DIR/locale"
+  fi
+fi
+
 write_disabled_session_activations "$DEBUG_RUNTIME_DIR/disabled-services"
 
 cat > "$DEBUG_RUNTIME_DIR/dbus-session.conf" <<EOF
@@ -561,15 +617,19 @@ printf 'Runtime and user data: %s\n' "$DEBUG_RUNTIME_DIR"
 printf 'Private XDG data: %s\n' "$ISOLATION_ROOT"
 printf 'Debug session log: %s\n' "$DEBUG_SESSION_LOG"
 
+if [[ -n "$host_workspace" ]]; then
+  printf 'Host workspace: %s\n' "$host_workspace"
+fi
 NESTED_HYPRLAND_PID_FILE="$DEBUG_RUNTIME_DIR/nested-hyprland.pid"
 run_debug_session() {
   dbus-run-session --config-file="$DEBUG_RUNTIME_DIR/dbus-session.conf" -- \
     "$ROOT_DIR/scripts/debug-session-inner.sh" \
     "$BUILD_ROOT" "$ISOLATION_ROOT" "$SETTINGSD_BIN" "$WALLPAPERD_BIN" \
-    "$HYPRLAND_BIN" "$ROOT_DIR/config/hyprland-debug.lua" "$NESTED_HYPRLAND_PID_FILE"
+    "$HYPRLAND_BIN" "$ROOT_DIR/config/hyprland-debug.lua" "$NESTED_HYPRLAND_PID_FILE" \
+    "$host_workspace" "$HOST_RUNTIME_DIR" "$HOST_HYPRLAND_INSTANCE_SIGNATURE" "$DEVICE_WIDTH" "$DEVICE_HEIGHT"
 }
 
-if [[ -n "$DEVICE_PROFILE" || -n "$SPECIAL_WORKSPACE" ]]; then
+if [[ -z "$host_workspace" && -n "$DEVICE_PROFILE$SPECIAL_WORKSPACE" ]]; then
   run_debug_session &
   DEBUG_SESSION_PID=$!
   nested_hyprland_pid=""

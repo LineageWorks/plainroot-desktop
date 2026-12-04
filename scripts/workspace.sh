@@ -55,7 +55,7 @@ export PKG_CONFIG_PATH="$LOCAL_PKGCONFIG_PATH"
 workspace_dependency_project() {
   case "$1" in
     plainroot-source) printf '%s\n' plainroot-core ;;
-    plainroot-toolkit-lua|plainroot-toolkit-graph-view) printf '%s\n' plainroot-toolkit ;;
+    plainroot-toolkit-lua|plainroot-toolkit-lua-canvas|plainroot-toolkit-graph-view) printf '%s\n' plainroot-toolkit ;;
     plainroot-storage-client|plainroot-storage-network-client) printf '%s\n' plainroot-storage ;;
     plainroot-appearance-operations) printf '%s\n' plainroot-appearance ;;
     plainroot-plugins-client) printf '%s\n' plainroot-plugins ;;
@@ -75,7 +75,8 @@ ensure_api_build() {
     printf 'error: plainroot-api workspace is missing: %s\n' "$API_ROOT" >&2; exit 1;
   }
   printf '\n==> Prepare API dependencies from %s\n' "$API_ROOT"
-  PLAINROOT_BUILD_ROOT="$API_BUILD_ROOT" \
+  PLAINROOT_SCRIPTS_ROOT="$(plainroot_shared_scripts_root "$ROOT_DIR")" \
+    PLAINROOT_BUILD_ROOT="$API_BUILD_ROOT" \
     PLAINROOT_BUILD_TESTS=false \
     "$API_ROOT/scripts/workspace.sh" build-if-needed
 }
@@ -108,7 +109,7 @@ configure_and_build() {
         printf 'error: Material Color Utilities source is missing: %s\n' "$mcu_source_dir" >&2; exit 1;
       }
       meson_args+=("-Dmaterial_color_utilities_source_dir=$mcu_source_dir") ;;
-    plainroot-cli) meson_args+=(-Dappearance_cli=enabled) ;;
+    plainroot-cli) meson_args+=(-Dappearance_cli=enabled -Dauth_cli=enabled) ;;
     plainroot-filechooser)
       local portal_registration="${PLAINROOT_FILECHOOSER_PORTAL_REGISTRATION:-true}"
       [[ "$portal_registration" == true || "$portal_registration" == false ]] || {
@@ -176,11 +177,11 @@ test_all() {
       summary+=("failed  $project  ($BUILD_ROOT/$project/meson-logs)")
     fi
   done
-  if "$ROOT_DIR/scripts/check-no-gio-runtime.sh" "$BUILD_ROOT" "$STAGE_ROOT"; then
-    summary+=("passed  no-GIO runtime audit")
+  if "$ROOT_DIR/scripts/check-runtime-dependencies.sh" "$BUILD_ROOT" "$STAGE_ROOT"; then
+    summary+=("passed  runtime dependency audit")
   else
     status=1
-    summary+=("failed  no-GIO runtime audit")
+    summary+=("failed  runtime dependency audit")
   fi
   printf '\n==> Test summary\n%s\n' "${summary[@]}"
   return "$status"

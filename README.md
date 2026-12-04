@@ -6,6 +6,11 @@ tools, and the default desktop stage. Reusable libraries live in the sibling
 `plainroot-desktop-consumers`; Billiards lives in
 `plainroot-desktop-consumers-extra`.
 
+Toolkit uses GIO (`libgio-2.0`, pkg-config module `gio-2.0`) for asynchronous
+XDG portal requests. Desktop applications that link Toolkit inherit this runtime
+dependency. The workspace dependency audit checks for unresolved libraries and
+json-glib. Storage and network components keep their GIO-free runtime checks.
+
 ## Checkout
 
 ```sh
@@ -28,7 +33,8 @@ Components tracked as submodules can also be cloned and developed independently.
 Workspace recipes use the pinned `plainroot-scripts/` submodule. The recursive
 clone above initializes it. In an existing clone, run
 `git submodule update --init plainroot-scripts` from the Desktop root.
-Set `PLAINROOT_SCRIPTS_ROOT` to use another checkout for development.
+Desktop passes this same scripts checkout to the API build. Set
+`PLAINROOT_SCRIPTS_ROOT` to use another checkout for development.
 
 ## Tasks
 
@@ -120,7 +126,11 @@ just test-project plainroot-ui "UI layout containers"
 Both focused runners reuse their existing build tree. `just test` in either
 root runs that root's broader suite and reports per-project outcomes.
 
-Localized run recipes default to English. Consumer applications select their
+Select a language with `just --set locale he run-filechooser` or
+`just --set locale de run-staged plainroot-ctl --help`. The selectors are
+`system`, `en`, `de`, `ru`, `ar`, and `he`. Direct app recipes default to
+English. Debug, headless, and staged sessions inherit the caller's locale by
+default. Consumer applications select their
 locale in the Consumers root, for example `just --set locale ru run-editor`.
 The toolkit showcase uses `just --set locale ru run-showcase` from the API root;
 use `system` there to follow the session locale.
@@ -275,6 +285,15 @@ prints both the Hyprland config path and the scale. Wallpaperd starts without
 Lua configuration and uses Settingsd assignments, with black for unassigned
 outputs. A consumer command after `--` runs the executable you name (for
 example, a build-tree or staged binary).
+
+On a Hyprland host, agents launch nested sessions with
+`just debug-session --agent-project plainroot-editor` (substitute the project
+under review). Each session opens in a hidden special workspace. Its button
+in the host Plainroot Panel shows the project and a session-specific number.
+Click it to inspect the session and click again to return. Closing the session
+removes its button. Codex launches select this mode automatically, using the
+Plainroot executable name or the invoking repository. Set
+`PLAINROOT_DEBUG_PROJECT` for wrappers that launch a helper or test program.
 
 Both `just debug-session` and `just headless-session` accept `--daemons`,
 `--enable-daemon`, and `--disable-daemon`. The nested session selects Settingsd

@@ -45,3 +45,10 @@ links under `.agents/skills/` resolve.
 
 For consumer work, use the localization skill and keep English source strings
 and complete German, Russian, Arabic, and Hebrew catalogs.
+
+## Nested debug sessions
+
+When opening a nested session on the user's Hyprland desktop, pass
+`--agent-project <project-name>` to `just debug-session`. Use the name of the
+project under review, including when testing it through a wrapper. Leave the
+special workspace hidden for the user to inspect from the panel.
