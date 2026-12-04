@@ -223,6 +223,8 @@ With a Wayland connection, the session also starts Wallpaperd, Pluginsd, and
 the FileChooser backend. Pluginsd launches the audio visualizer worker when
 the widget is present in its layout. Open the panel manually if needed. The
 FileChooser broker routing is still opt-in through `just staged-filechooser-session`.
+This recipe requires `xdg-desktop-portal`. Installing `xdg-desktop-portal-gtk`
+also makes the GTK fallback available.
 
 Use `just staged-session --help` to list the daemon options. All seven are
 selected by default. Options apply from left to right:

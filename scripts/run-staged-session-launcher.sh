@@ -100,16 +100,14 @@ fi
 
 if [[ "${PLAINROOT_STAGED_FILECHOOSER:-0}" == "1" ]]; then
   staged_filechooser="$PLAINROOT_STAGED_PREFIX/libexec/plainroot-filechooser-portal"
-  portal_broker=/usr/libexec/xdg-desktop-portal
-  gtk_portal_descriptor=/usr/share/xdg-desktop-portal/portals/gtk.portal
+  source "$ROOT_DIR/plainroot-filechooser/scripts/portal-broker.sh"
   if [[ ! -x "$staged_filechooser" ]]; then
     printf 'error: staged Plainroot FileChooser backend is missing: %s\n' \
       "$staged_filechooser" >&2
     exit 1
   fi
-  if [[ ! -x "$portal_broker" || ! -f "$gtk_portal_descriptor" ]]; then
-    printf 'error: staged FileChooser testing requires xdg-desktop-portal and its GTK backend\n' \
-      >&2
+  if ! portal_broker=$(find_portal_broker); then
+    printf 'error: install xdg-desktop-portal to run the staged FileChooser session\n' >&2
     exit 1
   fi
 
