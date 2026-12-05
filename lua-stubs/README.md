@@ -1,7 +1,7 @@
 # LuaLS stubs
 
 The workspace `.luarc.json` loads the declarations in `lua-stubs/` and sets
-the runtime version to Lua 5.4. These files describe the project Lua APIs for
+the analysis baseline to Lua 5.4 so shared scripts also run on LTS systems. These files describe the project Lua APIs for
 Lua Language Server (LuaLS); they do not add runtime modules or alter sandbox
 permissions.
 
