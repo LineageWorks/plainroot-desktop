@@ -14,7 +14,7 @@ json-glib. Storage and network components keep their GIO-free runtime checks.
 ## Checkout
 
 ```sh
-git clone --recurse-submodules git@github.com:LineageWorks/plainroot-desktop.git
+git clone --recurse-submodules https://github.com/LineageWorks/plainroot-desktop.git
 cd plainroot-desktop
 ```
 
@@ -23,9 +23,9 @@ and are needed when reviewing their applications or launching them from the
 debug session:
 
 ```sh
-git clone --recurse-submodules git@github.com:LineageWorks/plainroot-api.git ../plainroot-api
-git clone --recurse-submodules git@github.com:LineageWorks/plainroot-desktop-consumers.git ../plainroot-desktop-consumers
-git clone --recurse-submodules git@github.com:LineageWorks/plainroot-desktop-consumers-extra.git ../plainroot-desktop-consumers-extra
+git clone --recurse-submodules https://github.com/LineageWorks/plainroot-api.git ../plainroot-api
+git clone --recurse-submodules https://github.com/LineageWorks/plainroot-desktop-consumers.git ../plainroot-desktop-consumers
+git clone --recurse-submodules https://github.com/LineageWorks/plainroot-desktop-consumers-extra.git ../plainroot-desktop-consumers-extra
 ```
 
 Components tracked as submodules can also be cloned and developed independently.
@@ -35,7 +35,7 @@ Maintainers with access can clone it from the Desktop root to follow the
 roadmap links in this README:
 
 ```sh
-git clone git@github.com:LineageWorks/plainroot-docs.git plainroot-docs
+git clone https://github.com/LineageWorks/plainroot-docs.git plainroot-docs
 ```
 
 Workspace recipes use the pinned `plainroot-scripts/` submodule. The recursive

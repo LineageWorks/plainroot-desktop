@@ -1,10 +1,10 @@
 [submodule "plainroot-about"]
 	path = plainroot-about
-	url = git@github.com:LineageWorks/plainroot-about.git
+	url = https://github.com/LineageWorks/plainroot-about.git
 	branch = main
 [submodule "plainroot-appearance"]
 	path = plainroot-appearance
-	url = git@github.com:LineageWorks/plainroot-appearance.git
+	url = https://github.com/LineageWorks/plainroot-appearance.git
 	branch = main
 [submodule "plainroot-cli"]
 	path = plainroot-cli
@@ -12,19 +12,19 @@
 	branch = main
 [submodule "plainroot-storaged"]
 	path = plainroot-storaged
-	url = git@github.com:LineageWorks/plainroot-storaged.git
+	url = https://github.com/LineageWorks/plainroot-storaged.git
 	branch = main
 [submodule "plainroot-settingsd"]
 	path = plainroot-settingsd
-	url = git@github.com:LineageWorks/plainroot-settingsd.git
+	url = https://github.com/LineageWorks/plainroot-settingsd.git
 	branch = main
 [submodule "plainroot-panel"]
 	path = plainroot-panel
-	url = git@github.com:LineageWorks/plainroot-panel.git
+	url = https://github.com/LineageWorks/plainroot-panel.git
 	branch = main
 [submodule "plainroot-wallpaperd"]
 	path = plainroot-wallpaperd
-	url = git@github.com:LineageWorks/plainroot-wallpaperd.git
+	url = https://github.com/LineageWorks/plainroot-wallpaperd.git
 	branch = main
 [submodule "third_party/material-color-utilities"]
 	path = third_party/material-color-utilities
@@ -32,24 +32,24 @@
 	branch = main
 [submodule "plainroot-system-monitor"]
 	path = plainroot-system-monitor
-	url = git@github.com:LineageWorks/plainroot-system-monitor.git
+	url = https://github.com/LineageWorks/plainroot-system-monitor.git
 	branch = main
 [submodule "plainroot-filechooser"]
 	path = plainroot-filechooser
-	url = git@github.com:LineageWorks/plainroot-filechooser.git
+	url = https://github.com/LineageWorks/plainroot-filechooser.git
 	branch = main
 [submodule "plainroot-notifications"]
 	path = plainroot-notifications
-	url = git@github.com:LineageWorks/plainroot-notifications.git
+	url = https://github.com/LineageWorks/plainroot-notifications.git
 	branch = main
 [submodule "plainroot-plugins"]
 	path = plainroot-plugins
-	url = git@github.com:LineageWorks/plainroot-plugins.git
+	url = https://github.com/LineageWorks/plainroot-plugins.git
 	branch = main
 [submodule "plainroot-scripts"]
 	path = plainroot-scripts
 	url = https://github.com/LineageWorks/plainroot-scripts.git
 [submodule "plainroot-launcher"]
 	path = plainroot-launcher
-	url = git@github.com:LineageWorks/plainroot-launcher.git
+	url = https://github.com/LineageWorks/plainroot-launcher.git
 	branch = main
