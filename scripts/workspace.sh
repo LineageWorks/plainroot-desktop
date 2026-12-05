@@ -58,7 +58,7 @@ workspace_dependency_project() {
     plainroot-toolkit-lua|plainroot-toolkit-lua-canvas|plainroot-toolkit-graph-view|plainroot-toolkit-file-preview) printf '%s\n' plainroot-toolkit ;;
     plainroot-storage-client|plainroot-storage-network-client) printf '%s\n' plainroot-storage ;;
     plainroot-appearance-operations) printf '%s\n' plainroot-appearance ;;
-    plainroot-plugins-client) printf '%s\n' plainroot-plugins ;;
+    plainroot-plugins-client|plainroot-plugins-media) printf '%s\n' plainroot-plugins ;;
     plainroot-notifications-ui) printf '%s\n' plainroot-notifications ;;
     *) printf '%s\n' "$1" ;;
   esac
