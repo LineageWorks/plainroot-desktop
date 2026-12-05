@@ -17,8 +17,9 @@ change actually affects.
 - The workspace entry point and development workflows are documented in
   `plainroot-desktop/README.md` and its `Justfile`-related skills.
 - Project-family architecture, shared ownership, findings, and roadmaps live in
-  the `plainroot-docs` submodule. Read its `README.md`, `AGENTS.md`, and the
-  relevant roadmap before making cross-project claims.
+  the optional private `plainroot-docs/` checkout. When available, read its
+  `README.md`, `AGENTS.md`, and the relevant roadmap before making cross-project
+  claims. For a standalone checkout, use the owning project's documentation.
 - Implementation instructions belong with their owning project: inspect its
   `README.md`, `docs/`, public API comments, examples, and project-specific
   `AGENTS.md` as relevant. Do not move implementation detail into family

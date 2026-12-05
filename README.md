@@ -30,6 +30,14 @@ git clone --recurse-submodules git@github.com:LineageWorks/plainroot-desktop-con
 
 Components tracked as submodules can also be cloned and developed independently.
 
+Project-family roadmaps live in the private `plainroot-docs` repository.
+Maintainers with access can clone it from the Desktop root to follow the
+roadmap links in this README:
+
+```sh
+git clone git@github.com:LineageWorks/plainroot-docs.git plainroot-docs
+```
+
 Workspace recipes use the pinned `plainroot-scripts/` submodule. The recursive
 clone above initializes it. In an existing clone, run
 `git submodule update --init plainroot-scripts` from the Desktop root.
@@ -423,8 +431,8 @@ worktrees without building and launching a program.
 
 ## Desktop components
 
-Desktop submodules include desktop services, applications, documentation, and
-art assets. Shared APIs are pinned and built from `../plainroot-api`.
+Desktop submodules include desktop services and applications. Shared APIs are
+pinned and built from `../plainroot-api`.
 `plainroot-panel` provides a themed status bar on each enabled
 output, with volume and mute controls for the default audio output and input.
 The [status bar roadmap](plainroot-docs/plainroot-panel-roadmap.md) defines its

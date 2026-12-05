@@ -14,10 +14,6 @@
 	path = plainroot-storaged
 	url = git@github.com:LineageWorks/plainroot-storaged.git
 	branch = main
-[submodule "plainroot-docs"]
-	path = plainroot-docs
-	url = git@github.com:LineageWorks/plainroot-docs.git
-	branch = main
 [submodule "plainroot-settingsd"]
 	path = plainroot-settingsd
 	url = git@github.com:LineageWorks/plainroot-settingsd.git
