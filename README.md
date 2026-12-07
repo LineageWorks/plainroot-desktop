@@ -110,6 +110,9 @@ reports static prerequisites. Actual compositor support is determined at launch.
 the workspace build for nested sessions and the existing prefix for staged and
 headless sessions. `--require-daemon NAME` selects a daemon and fails startup if
 it cannot become ready. Later options that disable a required daemon are invalid.
+Agent debug sessions and headless sessions give applications a private `HOME`
+inside the session's artifact directory. This covers settings and exports that
+use home-relative paths outside XDG directories.
 
 When runtime startup begins, the launcher prints a run ID and artifact path.
 Use `just session-status --json RUN_ID` for its versioned result, including

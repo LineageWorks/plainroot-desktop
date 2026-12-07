@@ -6,3 +6,5 @@
   focus to the requesting application.
 - Qualified Notification Center expiry, retained actions, and keyboard focus
   in English and Arabic.
+- Give agent debug sessions and headless sessions a private home for
+  home-relative exports.

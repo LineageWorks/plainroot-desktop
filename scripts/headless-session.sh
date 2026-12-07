@@ -124,7 +124,7 @@ trap cleanup_runtime EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
 chmod 700 "$RUN_DIR"
-mkdir -m 700 "$RUN_DIR/config" "$RUN_DIR/data" "$RUN_DIR/cache" "$RUN_DIR/state"
+mkdir -m 700 "$RUN_DIR/config" "$RUN_DIR/data" "$RUN_DIR/cache" "$RUN_DIR/state" "$RUN_DIR/home"
 
 # Keep only transient sockets in the short runtime directory. Build and
 # persistent session artifacts remain in the workspace and home directory.
@@ -197,6 +197,7 @@ EOF
 export XDG_RUNTIME_DIR="$RUNTIME_DIR"
 export XDG_CONFIG_HOME="$RUN_DIR/config" XDG_DATA_HOME="$RUN_DIR/data"
 export XDG_CACHE_HOME="$RUN_DIR/cache" XDG_STATE_HOME="$RUN_DIR/state"
+export HOME="$RUN_DIR/home"
 export XDG_SESSION_TYPE=wayland XDG_CURRENT_DESKTOP=Hyprland DESKTOP_SESSION=hyprland
 export GSETTINGS_BACKEND=memory
 export HYPRLAND_NO_SD_VARS=1 HYPRLAND_NO_SD_TARGET=1 HYPRLAND_NO_SD_NOTIFY=1

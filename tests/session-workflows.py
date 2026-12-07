@@ -127,6 +127,9 @@ import socket
 from pathlib import Path
 
 assert "WAYLAND_DISPLAY" not in os.environ
+home = Path(os.environ["HOME"])
+assert home.is_dir() and home.parent == Path(os.environ["XDG_CONFIG_HOME"]).parent
+assert home.name == "home" and home.stat().st_mode & 0o777 == 0o700
 runtime = Path(os.environ["XDG_RUNTIME_DIR"])
 ipc = runtime / "hypr" / "fixture"
 ipc.mkdir(parents=True)

@@ -61,7 +61,7 @@ usage() {
   printf '  Without an override, orientation follows the profile dimensions.\n'
   printf '  --special-workspace NAME opens the nested window in a named host Hyprland special workspace.\n'
   printf '  -- APP [ARGS...] starts an additional consumer in the nested session; its output is saved in the run artifact directory.\n'
-  printf '  --agent-project NAME opens the session silently in its own project workspace on the Hyprland host.\n'
+  printf '  --agent-project NAME opens a hidden project workspace with a private application home.\n'
   print_session_preflight_options
   print_session_daemon_options
   printf 'The default is settingsd,wallpaperd. Set PLAINROOT_DEBUG_DAEMONS to choose a starting list.\n'
@@ -549,6 +549,10 @@ export XDG_CONFIG_HOME="$ISOLATION_ROOT/config"
 export XDG_DATA_HOME="$ISOLATION_ROOT/data"
 export XDG_CACHE_HOME="$ISOLATION_ROOT/cache"
 export XDG_STATE_HOME="$ISOLATION_ROOT/state"
+if [[ -n "$agent_project" ]]; then
+  install -d -m 700 "$ISOLATION_ROOT/home"
+  export HOME="$ISOLATION_ROOT/home"
+fi
 export GSETTINGS_BACKEND=memory
 export HYPRLAND_NO_SD_VARS=1
 export HYPRLAND_NO_SD_TARGET=1
