@@ -13,3 +13,5 @@
 - File Chooser reads Places bookmarks through the shared Toolkit reader.
 - Verified Panel's adaptive reservation during fractional scaling and output
   hotplug with Vulkan validation enabled.
+- Verified widget placement, keyboard nudging, and save-failure recovery
+  using English and Arabic widget layouts.
