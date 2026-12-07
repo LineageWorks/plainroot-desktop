@@ -1,7 +1,9 @@
 # Changelog
 
-## Unreleased
+## 0.1.0 (unreleased)
 
+- Establish the first versioned Desktop aggregate for the shell, Settingsd,
+  Appearance, System Monitor, and the native File Chooser.
 - The native File Chooser accepts Escape to cancel portal requests and return
   focus to the requesting application.
 - Qualified Notification Center expiry, retained actions, and keyboard focus
