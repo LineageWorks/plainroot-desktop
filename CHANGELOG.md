@@ -25,3 +25,5 @@
   image, or effects changed while the request was in progress.
 - Storaged cancels pending mount and unmount requests when their D-Bus
   requester disconnects before systemd dispatch.
+- `plainroot-ctl network disconnect` accepts mount IDs copied from
+  `plainroot-ctl network list`.
