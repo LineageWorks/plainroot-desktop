@@ -19,3 +19,5 @@
   providers return, preserving the selected network interface.
 - Appearance rejects a stale Apply when the output's wallpaper color,
   image, or effects changed while the request was in progress.
+- Storaged cancels pending mount and unmount requests when their D-Bus
+  requester disconnects before systemd dispatch.
