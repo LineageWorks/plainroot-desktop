@@ -19,6 +19,8 @@
   providers return, preserving the selected network interface.
 - System Monitor loads its manifest, views, and graph specifications through
   one open directory. Staged executables use their installed bundle.
+- System Monitor reflows enlarged CPU labels and wraps chart hints. Native
+  checks passed at phone, tablet, and laptop sizes in all five locales.
 - Appearance rejects a stale Apply when the output's wallpaper color,
   image, or effects changed while the request was in progress.
 - Storaged cancels pending mount and unmount requests when their D-Bus
