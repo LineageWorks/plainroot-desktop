@@ -6,6 +6,7 @@
   Appearance, System Monitor, and the native File Chooser.
 - The native File Chooser accepts Escape to cancel portal requests and return
   focus to the requesting application.
+- The File Chooser preview heading fits beside its compact close action.
 - Qualified Notification Center expiry, retained actions, and keyboard focus
   in English and Arabic.
 - Give agent debug sessions and headless sessions a private home for
