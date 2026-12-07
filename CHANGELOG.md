@@ -26,6 +26,8 @@
   checks passed at phone, tablet, and laptop sizes in all five locales.
 - Appearance rejects a stale Apply when the output's wallpaper color,
   image, or effects changed while the request was in progress.
+- Appearance announces Apply results through the screen reader without moving
+  keyboard focus.
 - Storaged cancels pending mount and unmount requests when their D-Bus
   requester disconnects before systemd dispatch.
 - `plainroot-ctl network disconnect` accepts mount IDs copied from
