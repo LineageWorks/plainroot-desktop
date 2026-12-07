@@ -27,3 +27,4 @@
   requester disconnects before systemd dispatch.
 - `plainroot-ctl network disconnect` accepts mount IDs copied from
   `plainroot-ctl network list`.
+- Storaged can shut down while its event loop is idle.
