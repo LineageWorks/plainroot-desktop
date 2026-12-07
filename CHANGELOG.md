@@ -14,6 +14,7 @@
 - File Chooser reads Places bookmarks through the shared Toolkit reader.
 - Verified Panel's adaptive reservation during fractional scaling and output
   hotplug with Vulkan validation enabled.
+- Fixed an idle CPU loop in Panel's Wayland workspace and title provider.
 - Verified widget placement, keyboard nudging, and save-failure recovery
   using English and Arabic widget layouts.
 - System Monitor clears unavailable live readings and recovers when its
