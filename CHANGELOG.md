@@ -17,6 +17,8 @@
   using English and Arabic widget layouts.
 - System Monitor clears unavailable live readings and recovers when its
   providers return, preserving the selected network interface.
+- System Monitor loads its manifest, views, and graph specifications through
+  one open directory. Staged executables use their installed bundle.
 - Appearance rejects a stale Apply when the output's wallpaper color,
   image, or effects changed while the request was in progress.
 - Storaged cancels pending mount and unmount requests when their D-Bus
