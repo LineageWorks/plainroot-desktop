@@ -11,3 +11,5 @@
 - Give agent debug sessions and headless sessions a private home for
   home-relative exports.
 - File Chooser reads Places bookmarks through the shared Toolkit reader.
+- Verified Panel's adaptive reservation during fractional scaling and output
+  hotplug with Vulkan validation enabled.
