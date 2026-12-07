@@ -10,3 +10,4 @@
   in English and Arabic.
 - Give agent debug sessions and headless sessions a private home for
   home-relative exports.
+- File Chooser reads Places bookmarks through the shared Toolkit reader.
