@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Restore the active palette in running GTK 4 applications after theme changes.
+
 ## 0.1.0 (unreleased)
 
 - Establish the first versioned Desktop aggregate for the shell, Settingsd,
