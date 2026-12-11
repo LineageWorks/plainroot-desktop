@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Keep the Russian File Chooser available at its default size by stacking
+  visibility and storage controls when their translated labels need more room.
 - Use the standard XDG config fallback in the standalone File Chooser and the portal.
 - Restore the active palette in running GTK 4 applications after theme changes.
 
