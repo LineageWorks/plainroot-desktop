@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Wrap localized About descriptions in narrow windows and support vertical keyboard scrolling.
+
 - Track component changes in About, Launcher, Wallpaperd, and the shared Scripts repository.
 
 - Preserve user Vim and WezTerm files when applying Appearance palettes.
