@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Preserve user Vim and WezTerm files when applying Appearance palettes.
+
 - Preserve Starship configuration values and custom colors in generated Appearance palettes.
 
 - Discover wallpapers in the configured XDG Pictures folder across Appearance and plainroot-ctl.
