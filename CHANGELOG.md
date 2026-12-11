@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Preserve Starship configuration values and custom colors in generated Appearance palettes.
+
 - Discover wallpapers in the configured XDG Pictures folder across Appearance and plainroot-ctl.
 
 - Undo and redo committed desktop widget moves and resizes with Ctrl+Z and Ctrl+Shift+Z.
