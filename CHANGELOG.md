@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Track component changes in About, Launcher, Wallpaperd, and the shared Scripts repository.
+
 - Preserve user Vim and WezTerm files when applying Appearance palettes.
 
 - Preserve Starship configuration values and custom colors in generated Appearance palettes.
