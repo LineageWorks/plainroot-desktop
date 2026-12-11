@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Keep desktop widget placement previews attached to their original widget and
+  discard them when the editor loses focus or its output changes.
+
 - Report the failed Appearance export in plainroot-ctl and document how to
   load the generated application and shell themes.
 - Give private session mounts time to close before removing runtime files,
