@@ -14,7 +14,7 @@
 - Use the standard XDG config fallback in the standalone File Chooser and the portal.
 - Restore the active palette in running GTK 4 applications after theme changes.
 
-## 0.1.0 (unreleased)
+## 0.1.0
 
 - Establish the first versioned Desktop aggregate for the shell, Settingsd,
   Appearance, System Monitor, and the native File Chooser.
