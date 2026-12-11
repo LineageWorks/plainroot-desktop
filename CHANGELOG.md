@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Undo and redo committed desktop widget moves and resizes with Ctrl+Z and Ctrl+Shift+Z.
+
 - Keep desktop widget placement previews attached to their original widget and
   discard them when the editor loses focus or its output changes.
 
