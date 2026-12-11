@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Report the failed Appearance export in plainroot-ctl and document how to
+  load the generated application and shell themes.
 - Give private session mounts time to close before removing runtime files,
   and record the session's exit status after cleanup.
 - Keep the Russian File Chooser available at its default size by stacking
