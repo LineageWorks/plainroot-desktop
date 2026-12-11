@@ -117,8 +117,7 @@ RUN_DIR="$PLAINROOT_SESSION_ARTIFACT_DIR"
 RUNTIME_DIR=""
 cleanup_runtime() {
   local status=$?
-  [[ -z "$RUNTIME_DIR" ]] || rm -rf -- "$RUNTIME_DIR"
-  finish_session_result "$status"
+  finish_session_result "$status" "$RUNTIME_DIR"
 }
 trap cleanup_runtime EXIT
 trap 'exit 130' INT

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Give private session mounts time to close before removing runtime files,
+  and record the session's exit status after cleanup.
 - Keep the Russian File Chooser available at its default size by stacking
   visibility and storage controls when their translated labels need more room.
 - Use the standard XDG config fallback in the standalone File Chooser and the portal.

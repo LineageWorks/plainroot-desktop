@@ -65,10 +65,7 @@ cleanup_session() {
   # A stop request can arrive while dbus-run-session is already exiting.
   trap '' INT TERM
   rm -f -- "$environment_file" "$pid_file"
-  if [[ -n "$session_root" ]]; then
-    rm -rf -- "$session_root"
-  fi
-  finish_session_result "$status"
+  finish_session_result "$status" "$session_root"
 }
 trap cleanup_session EXIT
 trap 'exit 143' TERM

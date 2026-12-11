@@ -472,9 +472,8 @@ cleanup() {
         break
       fi
     done
-    rm -rf -- "$DEBUG_RUNTIME_DIR"
   fi
-  finish_session_result "$status"
+  finish_session_result "$status" "$DEBUG_RUNTIME_DIR"
 }
 trap cleanup EXIT
 trap 'exit 130' INT

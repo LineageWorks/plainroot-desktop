@@ -119,6 +119,30 @@ class SessionWorkflows(unittest.TestCase):
         self.assertEqual(result["daemons"]["wallpaperd"]["status"], "disabled")
         self.assertFalse((self.root / "unbuilt").exists())
 
+    def test_staged_session_waits_for_private_runtime_cleanup(self):
+        attempted = self.root / "cleanup-attempts"
+        self.env["TEST_CLEANUP_ATTEMPTS"] = str(attempted)
+        self.fake(self.programs / "rm", """#!/bin/bash
+set -eu
+if [[ $1 == -rf && ${!#} == "${XDG_CONFIG_HOME%/config}" ]]; then
+    if [[ ! -f "$TEST_CLEANUP_ATTEMPTS" ]]; then
+        printf 'busy\n' > "$TEST_CLEANUP_ATTEMPTS"
+        printf 'rm: private document portal mount is busy\n' >&2
+        exit 1
+    fi
+    test "$2" = --one-file-system
+    printf 'retry\n' >> "$TEST_CLEANUP_ATTEMPTS"
+fi
+exec /usr/bin/rm "$@"
+""")
+        run = self.just("run-staged-session", "--existing-only", "--daemons", "none",
+                        "--", "/usr/bin/true", check=False)
+        self.assertEqual(run.returncode, 0, run.stderr)
+        self.assertEqual(attempted.read_text().splitlines(), ["busy", "retry"])
+        self.assertEqual(list(self.runtime.glob("pr.*")), [])
+        result, = self.runs()
+        self.assertEqual((result["status"], result["exit_code"]), ("stopped", 0))
+
     def test_capture_and_stop_target_the_identified_headless_session(self):
         self.fake(self.programs / "Hyprland", """#!/usr/bin/env python3
 import os
