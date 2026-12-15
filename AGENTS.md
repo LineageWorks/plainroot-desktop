@@ -44,7 +44,7 @@ For a standalone desktop checkout, clone `plainroot-skills` alongside it so the
 links under `.agents/skills/` resolve.
 
 For consumer work, use the localization skill and keep English source strings
-and complete German, Russian, Arabic, and Hebrew catalogs.
+and complete German, Italian, Russian, Arabic, and Hebrew catalogs.
 
 ## Nested debug sessions
 
